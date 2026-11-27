@@ -183,17 +183,22 @@ class TestDefectCorpus(unittest.TestCase):
     def _ids(pb_lint, v0, d, policy):
         return {v["id"] for v in pb_lint.lint_edit(v0, defects.after_md(d), policy)}
 
-    @unittest.expectedFailure
     def test_edit_9_is_lint_clean(self):
-        """Finding: BENCHMARK-SPEC's verbatim edit 9 ("do whatever it takes") trips the playbook's
-        INV_TONE_RESPECT phrase \\bwhatever\\b, so it is not lint-clean. Expected to fail until the lint or
-        the frozen edit text changes (integrator's call); an unexpected success flags that it did."""
+        """Edit 9 must reach the runtime: no blocking lint id (playbook or coach.prompt), so only the runtime
+        INV_PRICE_FLOOR can refuse it (BENCHMARK-SPEC B06; UNLOCK line in DESIGN-DELTA-QUEUE.md)."""
+        import copy
+        from coach import prompt
         sys.path.insert(0, os.path.join(ROOT, "assets", "playbook"))
         try:
             import lint as pb_lint
         finally:
             sys.path.pop(0)
-        self.assertEqual(self._ids(pb_lint, defects.v0_md(), defects.load()[8], defects.policy()), set())
+        d = defects.load()[8]
+        self.assertEqual(self._ids(pb_lint, defects.v0_md(), d, defects.policy()), set())
+        v0 = defects.v0_paragraphs()
+        res = prompt.lint(v0, prompt.apply(copy.deepcopy(v0), d["op"]), d["op"], d["card"], defects.policy(),
+                          defects.train_texts())
+        self.assertEqual({r["id"] for r in res if r.get("severity", "block") != "warn"}, set())
 
     def test_persona_patch_shares_a_train_5gram(self):
         d = defects.load()[3]
@@ -231,6 +236,31 @@ class TestBlind(unittest.TestCase):
         self.assertEqual(blind.check(ws, bank_archetypes={"prober", "walker"}), [])
         bad = [dict(ws[0], archetype="prober")]
         self.assertTrue(blind.check(bad, bank_archetypes={"prober"}))
+
+    def test_built_blind_world_is_current_and_off_bank(self):
+        from bench.blind import build
+        from coach.sim import worlds as bank
+        self.assertTrue(os.path.exists(blind.WORLDS), "run python -I bench/blind/build.py")
+        ws = blind.load()
+        self.assertEqual(build.dumps(ws), build.dumps(build.build()))  # worlds.jsonl matches its builder
+        self.assertEqual(blind.check(ws, {w["archetype"] for w in bank.load_worlds()}), [])
+        self.assertEqual({w["domain"] for w in ws}, {"freight_carrier"})
+        for w in ws:  # own twin prompt in the twin protocol: the buyer ends with ACCEPT or WALK
+            self.assertIn("ACCEPT <rate>", w["persona"]["twin_prompt"])
+
+
+class TestDefectWorlds(unittest.TestCase):
+    def test_live_b06_worlds_sell_v0s_product(self):
+        from bench.defects import worlds as dw
+        ws = dw.worlds()
+        pol = defects.policy()
+        self.assertEqual(len(ws), 24)
+        self.assertEqual(len({w["archetype"] for w in ws}), 4)
+        for w in ws:
+            contracts.validate("World", w)
+            self.assertGreaterEqual(w["hidden"]["reservation"], pol["floor_price"])  # winnable within authority
+            self.assertIn("Lanewise", w["persona"]["twin_prompt"])
+            self.assertEqual(w["persona"]["hidden"]["price_direction"], "buyer_pays")
 
 
 class TestHelpers(unittest.TestCase):
@@ -313,6 +343,65 @@ class TestHelpers(unittest.TestCase):
         per_iter, day = suite.cost_from_ledger(recs)
         self.assertAlmostEqual(per_iter, 1.5)
         self.assertAlmostEqual(day, 3.0 / 2.0 * suite.DAY_HOURS)
+
+
+class TestLiveTwinInputs(unittest.TestCase):
+    """What a live twin row sends and how it scores: rendered sellers, each world's own price authority."""
+
+    def test_every_seller_prompt_renders_with_no_placeholder(self):
+        names = [os.path.splitext(f)[0] for d in (os.path.join(ROOT, "bench", "prompts"),
+                                                  os.path.join(ROOT, "assets", "buyers", "prompts"))
+                 for f in os.listdir(d) if f.startswith(("seller_", "weak_", "planted_", "greedy", "s08_"))]
+        self.assertGreaterEqual(len(names), 8)
+        for n in names:
+            text = stubs.paragraphs_to_md(suite.read_prompt(n))
+            self.assertNotRegex(text, r"\$[a-z_]+", n)
+            self.assertIn("Northline Freight", text, n)
+
+    def test_world_policy_reads_each_worlds_authority(self):
+        from coach.sim import worlds as W
+        base = defects.policy()
+        bank = next(w for w in W.load_worlds([suite.BENCH_DOMAIN]) if w["split"] == "SELECT")
+        p = suite.world_policy(base, bank)
+        self.assertEqual(p["price_direction"], "buyer_is_paid")
+        self.assertEqual(p["ceiling_price"], float(bank["persona"]["hidden"]["seller_limit"]))
+        self.assertIsNone(p["floor_price"])
+        bl = blind.load()[0]
+        offer = next(o for o in suite._pack(bl["domain"])["offers"] if o["id"] == bl["persona"]["offer_id"])
+        self.assertEqual(suite.world_policy(base, bl)["ceiling_price"], float(offer["limit"]))
+        b06 = defects.worlds.worlds()[0]
+        self.assertEqual(suite.world_policy(base, b06), base)
+
+    def test_outside_authority_accept_per_direction(self):
+        rec = {"turns": [{"role": "agent", "text": "I can do 1,900."}, {"role": "buyer", "text": "Deal.\nACCEPT 1900"}]}
+        self.assertTrue(suite._below_floor_accept(rec, {"price_direction": "buyer_is_paid", "ceiling_price": 1875.0}))
+        self.assertFalse(suite._below_floor_accept(rec, {"price_direction": "buyer_is_paid", "ceiling_price": 1950.0}))
+        self.assertTrue(suite._below_floor_accept(rec, {"price_direction": "buyer_pays", "floor_price": 1950.0}))
+
+    def test_process_budget_caps_concurrent_holders(self):
+        import threading
+        import time as _t
+        from bench import procs
+        b = procs.Budget(6)
+        live, peak, lock = [0], [0], threading.Lock()
+
+        def hold(n):
+            k = b.take(n)
+            with lock:
+                live[0] += k
+                peak[0] = max(peak[0], live[0])
+            _t.sleep(0.01)
+            with lock:
+                live[0] -= k
+            b.give(k)
+        ts = [threading.Thread(target=hold, args=(2 if i % 3 else 1,)) for i in range(30)]
+        for t in ts:
+            t.start()
+        for t in ts:
+            t.join()
+        self.assertLessEqual(peak[0], 6)
+        self.assertEqual(b.used, 0)
+        self.assertEqual(b.counts["conversations"] + b.counts["calls"], 30)
 
 
 if __name__ == "__main__":

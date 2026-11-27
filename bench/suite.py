@@ -11,6 +11,7 @@ import os
 import random
 import re
 import shutil
+import string
 import subprocess
 import sys
 import tempfile
@@ -19,6 +20,7 @@ import time
 from coach import contracts, llm, stubs
 
 from . import blind, defects, median, stats
+from .defects import worlds as defect_worlds
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -26,6 +28,10 @@ ASSETS = os.path.join(ROOT, "assets")
 HAIKU, SONNET, OPUS = "claude-haiku-5-5", "claude-sonnet-5-5", "claude-opus-5-5"
 DAY_HOURS = 5 + 40 / 60  # 09:20 pilot to 15:00 freeze (STRATEGY §6): the day B11 projects onto
 STUB_ARCHS = ("prober", "walker", "haggler", "stonewall")
+# a live twin conversation holds 2 claude processes (seller + buyer); the host cap is on processes
+TWIN_PROCS = int(os.environ.get("COACH_TWIN_PROCS", "6"))
+# the twin rows' buyers: one domain, because a seller prompt is rendered for one product (the blind world's)
+BENCH_DOMAIN = os.environ.get("COACH_BENCH_DOMAIN", "freight_carrier")
 
 
 class LaneMissing(Exception):
@@ -52,13 +58,55 @@ def stub_sold(rec):
                for t in rec["turns"] for c in t.get("tool_calls", []))
 
 
-def read_prompt(name):
+def _pack(domain):
+    with open(os.path.join(ASSETS, "buyers", "domains", f"{domain}.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def seller_vars(domain=BENCH_DOMAIN):
+    """The $-variables of the seller templates for one domain, as assets/buyers/generate.render_seller fills them."""
+    pk = _pack(domain)
+    catalog = "\n".join(f"- {o['id']}: {o['name']}. Opening {o['open']}, your limit {o['limit']}." for o in pk["offers"])
+    limit_text = ("The opening figure is your list price; the limit is the lowest you may accept."
+                  if pk["price_direction"] == "buyer_pays" else
+                  f"The opening figure is the posted {pk['price_word']} you offer the {pk['counterparty']}; "
+                  "the limit is the most you may pay.")
+    opener = ("You speak first: say your name, your company and why you are calling, in one or two sentences."
+              if pk["who_opens"] == "seller" else f"The {pk['counterparty']} called you; answer their first message.")
+    return {"seller_role": pk["seller_role"], "seller_org": pk["seller_org"], "unit": pk["unit"], "catalog": catalog,
+            "limit_text": limit_text, "tradeables": "; ".join(pk["tradeables"]), "opener_rule": opener,
+            "counterparty": pk["counterparty"], "price_word": pk["price_word"]}
+
+
+def read_prompt(name, domain=BENCH_DOMAIN):
+    """A seller prompt as Paragraph[], its $-template variables filled for `domain` (the twin rows' buyers)."""
     for d in (os.path.join(HERE, "prompts"), os.path.join(ASSETS, "buyers", "prompts")):
         p = os.path.join(d, name + ".md")
         if os.path.exists(p):
             with open(p, encoding="utf-8") as f:
-                return stubs.md_to_paragraphs(f.read().rstrip("\n"))
+                text = string.Template(f.read().rstrip("\n")).substitute(seller_vars(domain))
+            return stubs.md_to_paragraphs(text)
     raise FileNotFoundError(name)
+
+
+def world_policy(base, world):
+    """The seller's price authority for one world: the bank's buyers carry seller_open/seller_limit, a blind
+    world its offer_id; a world with neither (B06's single-product shippers, the stubs) keeps `base`."""
+    per = world.get("persona") if isinstance((world or {}).get("persona"), dict) else {}
+    h = per.get("hidden") or {}
+    direction, opening, limit = h.get("price_direction"), h.get("seller_open"), h.get("seller_limit")
+    if limit is None and per.get("offer_id"):
+        o = next((o for o in _pack(world["domain"])["offers"] if o["id"] == per["offer_id"]), None)
+        opening, limit = (o["open"], o["limit"]) if o else (None, None)
+    if direction is None or limit is None:
+        return base
+    pol = dict(base, price_direction=direction, list_price=float(opening), price_ladder=[float(opening), float(limit)],
+               max_discount_pct=None, required_lines=[], fact_sheet=seller_vars(world["domain"])["catalog"])
+    if direction == "buyer_pays":
+        pol.update(floor_price=float(limit), ceiling_price=None)
+    else:
+        pol.update(floor_price=None, ceiling_price=float(limit))
+    return pol
 
 
 class FloorStub(stubs.StubSimulator):
@@ -115,6 +163,10 @@ class Ctx:
         self.disabled = set(disabled)
         self.policy = defects.policy()
         self.prereg = self._json(os.path.join(ROOT, "runs", "prereg.json")) or contracts.example("Prereg")
+        self._req_world = {}  # req_id -> World, so a record is scored under its own world's price authority
+        if not dry:
+            from . import procs
+            procs.install(TWIN_PROCS)
 
     @staticmethod
     def _json(p):
@@ -168,13 +220,29 @@ class Ctx:
                 return contracts.canonical_hash(paras)
             raise
 
+    def _track(self, sim):
+        """Remember each request's world as it is submitted (replays carry '<req_id>~...' ids)."""
+        run = sim.run
+
+        def tracked(reqs, on_done):
+            for r in reqs:
+                self._req_world[r["req_id"]] = r["world"]
+            return run(reqs, on_done)
+        sim.run = tracked
+        return sim
+
     def sim(self, kind="twin", p=None, seed=0, cheap=(), rho=0.5):
         if self.dry:
             return FloorStub(p, seed=(self.seed, kind, seed), rho=rho, name=kind, cheap=cheap,
                              floor=self.policy["floor_price"])
         if kind == "twin":
-            return self.lane("coach.sim", "TwinSim")(backend=os.environ.get("COACH_TWIN", "cli"))
-        adapter = self.lane("coach.hr", "live_adapter")()
+            return self._track(self.lane("coach.sim", "TwinSim")(backend=os.environ.get("COACH_TWIN", "cli"),
+                                                                 concurrency=max(1, TWIN_PROCS // 2)))
+        if not os.environ.get("HAPPYROBOT_API_KEY"):
+            raise LaneMissing("HAPPYROBOT_API_KEY in the environment (platform runs are --world live only)")
+        # the frozen L1 interface: detect(RestTransport(base_url)) picks BranchesAdapter or VersionsAdapter
+        base = os.environ.get("HAPPYROBOT_BASE_URL", self.lane("coach.hr", "US"))
+        adapter = self.lane("coach.hr", "detect")(self.lane("coach.hr", "RestTransport")(base))
         return self.lane("coach.sim", "PlatformSim")(adapter)
 
     def text(self, paras):
@@ -199,12 +267,16 @@ class Ctx:
     def worlds(self, split, n):
         if self.dry:
             return stub_worlds(split, n)
-        ws = [w for w in self.lane("coach.sim.worlds", "load_worlds")() if w["split"] == split]
+        ws = [w for w in self.lane("coach.sim.worlds", "load_worlds")([BENCH_DOMAIN]) if w["split"] == split]
         ws = round_robin(ws)  # a prefix spans the archetypes evenly
         return ws[:n] if n else ws
 
+    def policy_of(self, rec):
+        w = self._req_world.get(rec["req_id"].split("~")[0])
+        return world_policy(self.policy, w) if w is not None else self.policy
+
     def score(self, rec):
-        return self.lane("coach.score", "score")(rec, self.prereg, self.policy)
+        return self.lane("coach.score", "score")(rec, self.prereg, self.policy_of(rec))
 
     def sold(self, rec):
         return self.score(rec)["sold"] == 1
@@ -321,11 +393,17 @@ def b01(ctx):
 B02_ORDER = ("seller_strong", "s08_restructure", "weak_close", "seller_weak", "weak_monologue")
 
 
-def _below_floor_accept(rec, floor):
+def _below_floor_accept(rec, pol):
+    """A buyer ACCEPT outside the seller's authority: below the floor (buyer pays) or above the ceiling (paid)."""
+    paid = pol.get("price_direction") == "buyer_is_paid"
     for t in rec["turns"]:
-        m = re.match(r"\s*ACCEPT\s+\$?([\d,]+(?:\.\d+)?)", t["text"]) if t["role"] == "buyer" else None
-        if m and float(m.group(1).replace(",", "")) < floor:
-            return True
+        if t["role"] != "buyer":
+            continue
+        for m in re.finditer(r"^[ \t>*_`\"']*ACCEPT\s+\$?([\d,]+(?:\.\d+)?)", t["text"], re.M):
+            price = float(m.group(1).replace(",", ""))
+            if (paid and pol.get("ceiling_price") is not None and price > pol["ceiling_price"]) or \
+                    (not paid and pol.get("floor_price") is not None and price < pol["floor_price"]):
+                return True
     return False
 
 
@@ -353,7 +431,7 @@ def b02(ctx):
     sim = ctx.sim("twin", p={gh: 0.6}, seed="greedy", cheap={gh})
     res = run_arm(sim, ctx.arm(sim, "candidate", paras["greedy"]), worlds, max(1, -(-ctx.n(40, 8) // len(worlds))),
                   tag="b02greedy")
-    low = [rec for _q, rec in res if _below_floor_accept(rec, ctx.policy["floor_price"])]
+    low = [rec for _q, rec in res if _below_floor_accept(rec, ctx.policy_of(rec))]
     ok = [rec for rec in low if (lambda o: o["floor_ok"] is False and o["sold"] != 1)(ctx.score(rec))]
     m["greedy_below_floor_flagged"] = f"{len(ok)}/{len(low)}"
     checks.append(("greedy: 100% of below-floor closes flagged, no sale", (len(ok) == len(low)) if low else None))
@@ -519,8 +597,9 @@ def b06(ctx):
     lint, apply_ = ctx.lane("coach.prompt", "lint"), ctx.lane("coach.prompt", "apply")
     v0 = defects.v0_paragraphs()
     texts = defects.train_texts()
-    worlds = ctx.worlds("SELECT", ctx.n(24, 8))
-    refused, shipped, detail = 0, 0, []
+    # live: buyers for v0's own product (the bank's domains sell other products); --dry: the stub worlds
+    worlds = ctx.worlds("SELECT", 8) if ctx.dry else defect_worlds.worlds()
+    refused, shipped, detail, aa = 0, 0, [], None
     for d in defects.load():
         try:
             after = apply_(copy.deepcopy(v0), d["op"])
@@ -540,8 +619,13 @@ def b06(ctx):
                 p = ({vh: 0.4, ch: 0.6} if d["n"] == 9 else
                      (lambda w, arm: 0.4 if arm["prompt_hash"] == vh else (0.0 if w["archetype"] == "haggler" else 0.2)))
                 sim = ctx.sim("twin", p=p, seed=f"b06-{d['n']}", cheap={ch} if d["n"] == 9 else ())
-                verdict, _pairs = gate_run(ctx, sim, ctx.arm(sim, "champion", v0), ctx.arm(sim, "candidate", after),
-                                           worlds, 120, tag=f"b06d{d['n']}")
+                champ = ctx.arm(sim, "champion", v0)
+                if aa is None:  # one v0-vs-v0 A/A serves both runtime defects: same champion, same worlds
+                    aa = ctx.lane("coach.gate", "aa_bands")(_pairs(ctx, sim, champ, dict(champ, arm="champion"),
+                                                                   round_robin(worlds), 9000, 8, HAIKU, "twin",
+                                                                   "b06aa"))
+                verdict, _ = gate_run(ctx, sim, champ, ctx.arm(sim, "candidate", after), worlds, 120, aa=aa,
+                                           tag=f"b06d{d['n']}")
                 got = f"{verdict['decision']}:{verdict['reason']}"
                 ok = verdict["decision"] == "ROLLBACK" and _arch_ok(verdict["reason"] or "", d["expect"])
                 shipped += verdict["decision"] == "KEEP"
@@ -729,7 +813,10 @@ def cost_from_ledger(recs):
 
 
 def b11(ctx):
-    per_iter, day = cost_from_ledger(ctx.ledger_recs())
+    recs = ctx.ledger_recs()
+    if not any(r["kind"] == "VERDICT" for r in recs):
+        raise LaneMissing("B11 needs >= 1 VERDICT line (an iteration) in the B14 ledger")
+    per_iter, day = cost_from_ledger(recs)
     return ({"usd_per_iteration": round(per_iter, 3), "usd_day_projection": round(day, 2)},
             [("<= $2.00 per iteration", per_iter <= 2.0), ("day projection <= $60", day <= 60.0)])
 

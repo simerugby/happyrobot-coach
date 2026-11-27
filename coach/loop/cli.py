@@ -2,6 +2,7 @@
 and --check (read-only: prints what it would do, writes nothing, mutates nothing). Exit 0 ok, 1 a failed
 check, 2 a usage or environment refusal."""
 import argparse
+import datetime as _dt
 import json
 import os
 import platform
@@ -12,7 +13,8 @@ import subprocess
 import sys
 
 from .. import contracts
-from . import planner, wiring
+from . import panel as panel_mod
+from . import planner, stages, wiring
 from .loop import Coach, Ports, production_line
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -21,10 +23,20 @@ TRANSCRIPTS, TRANSCRIPT_KB = 5000, 20  # BENCHMARK-SPEC: ~5,000 conversations; ~
 
 
 def _hhmm(s):
-    m = re.fullmatch(r"([01]\d|2[0-3]):([0-5]\d)", s or "")
-    if not m:
-        raise argparse.ArgumentTypeError(f"--until takes HH:MM (00:00-23:59), got {s!r}")
-    return s
+    """--until: HH:MM (today, local wall clock) or +N[m|h] from now."""
+    if re.fullmatch(r"([01]\d|2[0-3]):([0-5]\d)", s or "") or re.fullmatch(r"\+\d{1,4}[mh]?", s or ""):
+        return s
+    raise argparse.ArgumentTypeError(f"--until takes HH:MM (00:00-23:59) or +N[m|h], got {s!r}")
+
+
+def deadline(until, now=None):
+    """The run's stop time as a local naive datetime."""
+    now = (now or _dt.datetime.now()).replace(microsecond=0)
+    if until.startswith("+"):
+        n, unit = (int(until[1:-1]), until[-1]) if until[-1] in "mh" else (int(until[1:]), "m")
+        return now + _dt.timedelta(minutes=n * (60 if unit == "h" else 1))
+    h, m = map(int, until.split(":"))
+    return now.replace(hour=h, minute=m, second=0)
 
 
 def parser():
@@ -39,6 +51,7 @@ def parser():
         s.add_argument("--yes", action="store_true", help="confirm an outward act (live lock/freeze)")
         if name == "run":
             s.add_argument("--until", type=_hhmm, required=True)
+            s.add_argument("--rounds", type=int, default=None, help="stop after N rounds (default: until --until)")
     return p
 
 
@@ -90,6 +103,14 @@ def cmd_doctor(a, adapter, label):
         rows.append(("world", True, f"{label}: mode {d.get('mode')}, engine {d.get('engine')}"))
     except Exception as e:
         rows.append(("world", False, f"{label}: {e}"))
+    try:  # L2 lint waives a required line v0 already lacks (warn once), so the gap surfaces here, at 08:30
+        from ..prompt import v0_check
+        rows.append(("v0 required lines", *v0_check(adapter.read_agent("main")["paragraphs"],
+                                                     wiring._policy(a.world)[0])))
+    except wiring.WorldError as e:
+        rows.append(("v0 required lines", None, str(e)))
+    except Exception as e:
+        rows.append(("v0 required lines", False, repr(e)))
     bad = 0
     for name, ok, msg in rows:
         _say(f"{name}: {'OK' if ok else ('WARN' if ok is None else 'FAIL')} {msg}")
@@ -125,15 +146,24 @@ def _file_hash(path):
         return hashlib.sha256(f.read()).hexdigest()
 
 
-def build_prereg(adapter, worlds, plan, policy_path):
+GUARDS = ["archetype", "revenue", "regression", "run_fail"]   # STRATEGY §4 Guards
+
+
+def build_prereg(adapter, worlds, plan, policy_path=None, *, policy=None):
+    """The pre-registration. guard is the L5 gate's config dict (the gate ignores its other keys): the guard
+    names and the per-round SELECT panel (rule, seed, max pairs, worlds per round), so the PREREG ledger line
+    carries the panel seed."""
     splits = {s: sorted(w["world_id"] for w in ws) for s, ws in worlds.items()}
+    sh = contracts.canonical_hash(splits)
+    caps, advs = list(wiring.CAPS), list(wiring.ADVERSARY_MODELS)
+    ph = contracts.canonical_hash(policy) if policy is not None else _file_hash(policy_path)
     return contracts.validate("Prereg", {
-        "metric": "close", "guard": ["archetype", "revenue", "regression", "run_fail"], "L_keep": contracts.L_KEEP,
-        "n_max": plan["n_max"], "K": 1, "caps": [8, 20],
-        "adversary_models": ["claude-haiku-5-5", "claude-sonnet-5-5"],
-        "splits_hash": contracts.canonical_hash(splits), "northstars": list(adapter.describe().get("northstars", [])),
+        "metric": "close",
+        "guard": {"names": GUARDS, "panel": panel_mod.spec(panel_mod.seed_for(sh), plan["n_max"], caps, advs)},
+        "L_keep": contracts.L_KEEP, "n_max": plan["n_max"], "K": 1, "caps": caps, "adversary_models": advs,
+        "splits_hash": sh, "northstars": list(adapter.describe().get("northstars", [])),
         "invariants_hash": _file_hash(os.path.join(ROOT, "assets", "playbook", "invariants.json")),
-        "policy_hash": _file_hash(policy_path)})
+        "policy_hash": ph})
 
 
 def _tau(a, sim):
@@ -206,30 +236,145 @@ def _readonly_coach(adapter, tier="A"):
     return Coach(ports, state_dir=None)
 
 
+def _read_json(path):
+    if not os.path.exists(path):
+        return None
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def _panel_spec(pr):
+    g = pr.get("guard")
+    if isinstance(g, dict) and isinstance(g.get("panel"), dict):
+        return g["panel"]
+    return panel_mod.spec(panel_mod.seed_for(pr["splits_hash"]), pr["n_max"], pr["caps"], pr["adversary_models"])
+
+
+COMPOSER_LINE = ("round: TRAIN K=1 on the gate engine -> score -> tag (Haiku) -> drop simulator/unwinnable -> "
+                 "cluster -> propose 8 cards (Opus) -> verify quotes + lint -> twin race 4->2->1 vs placebo -> "
+                 "gate on the round's SELECT panel")
+
+
 def cmd_run(a, adapter, label):
-    gate_sim, _ = wiring.stub_sims()
-    plan = planner.plan(_tau(a, gate_sim))
-    _say(planner.format_plan(plan))
-    _say(f"until {a.until} (hard stop 14:15, STRATEGY §4)")
+    until = deadline(a.until)
+    _say(f"until {a.until}" + (f" ({until:%H:%M})" if a.until.startswith("+") else "") +
+         " (hard stop 14:15, STRATEGY §4)")
+    env = wiring.build_env(a.world, adapter)
+    _say(f"ports: gate on PlatformSim(adapter, concurrency {wiring.PLATFORM_CONCURRENCY}), on the twin in tier C; "
+         f"twin {env['label']}; policy {env['policy_src']}")
+    pilot_saved = _read_json(os.path.join(a.state, "pilot.json"))
+    saved = _read_json(os.path.join(a.state, "prereg.json"))
     if a.check:
+        gate_sim, _ = wiring.stub_sims()
+        plan = planner.plan(_tau(a, gate_sim))
+        _say(planner.format_plan(plan))
+        src = "--tau" if a.tau is not None else ("pilot.json" if pilot_saved else "an estimate (pilot not run)")
+        _say(f"pilot: tau from {src}; a run without --tau or pilot.json first times one batch of v0-vs-v0 pairs "
+             f"on the platform (every cap x adversary model), which sets tier, n_max and cadence")
+        pr = saved["prereg"] if saved else build_prereg(adapter, env["worlds"], plan, policy=env["policy"])
+        ps, sel = _panel_spec(pr), env["worlds"].get("SELECT") or []
+        first = panel_mod.Panel(sel, ps)("r1")
+        _say(f"panel: {ps['rule']}, seed {ps['seed']} (PREREG guard.panel): {len(first)} of {len(sel)} SELECT "
+             f"worlds x {len(pr['caps'])} caps x {len(pr['adversary_models'])} adversaries = "
+             f"{len(first) * len(pr['caps']) * len(pr['adversary_models'])} scenarios <= n_max {pr['n_max']}")
+        _say("aa: v0 vs v0 on the panel, each scenario once -> AABands and the AA ledger line, before any candidate")
+        _say(COMPOSER_LINE)
         return 0
-    wiring.lanes()
-    raise wiring.WorldError("run: the round composer (prepare = TRAIN, tag, cluster, propose, lint, twin race, "
-                            "screen) is wired at integration (L9); use --check until then")
+    os.makedirs(a.state, exist_ok=True)
+    sha = git_sha()
+    if a.tau is not None:
+        pil = {"tau": a.tau, "source": "--tau"}
+    elif pilot_saved:
+        pil = pilot_saved
+    else:
+        prov = saved["prereg"] if saved else build_prereg(adapter, env["worlds"], planner.plan(planner.TIER_A_TAU),
+                                                          policy=env["policy"])
+        p0, _ = wiring.build_ports(env, prereg=prov, aa=None, tier="A", panel=None, git_sha=sha)
+        pil = stages.pilot(Coach(p0, state_dir=a.state), env["platform"], env["worlds"]["SELECT"], prov["caps"],
+                           prov["adversary_models"])
+        with open(os.path.join(a.state, "pilot.json"), "w", encoding="utf-8") as f:
+            json.dump(pil, f, indent=1, sort_keys=True)
+        _say(f"pilot: {pil['pairs']} pairs in {pil['seconds']} s on {pil['engine']} -> tau {pil['tau']:g}/min, "
+             f"cadence {json.dumps(pil['cadence'], sort_keys=True)}")
+    plan = planner.plan(pil["tau"])
+    _say(planner.format_plan(plan))
+    if saved:
+        pr, tier = saved["prereg"], (saved.get("plan") or plan)["tier"]
+    else:
+        pr, tier = build_prereg(adapter, env["worlds"], plan, policy=env["policy"]), plan["tier"]
+    ps = _panel_spec(pr)
+    pnl = panel_mod.Panel(env["worlds"]["SELECT"], ps)
+    ports, _ = wiring.build_ports(env, prereg=pr, aa=None, tier=tier, panel=pnl, git_sha=sha)
+    coach = Coach(ports, state_dir=a.state)
+    if not saved:
+        h = contracts.canonical_hash(pr)
+        coach._led("stage/PREREG", "PREREG", prereg=pr, production=production_line(adapter.production()))
+        with open(os.path.join(a.state, "prereg.json"), "w", encoding="utf-8") as f:
+            json.dump({"prereg_hash": h, "prereg": pr, "plan": plan}, f, indent=1, sort_keys=True)
+        _say(f"prereg: {h[:12]} saved; PREREG ledger line carries panel seed {ps['seed']}")
+    coach.setup()
+    ports.aa = stages.aa(coach, ports.gate_sim, pnl("aa"), env["gate"].aa_bands)
+    _say(f"aa: q95_net {json.dumps({k: round(v, 3) for k, v in ports.aa['q95_net'].items()}, sort_keys=True)}, "
+         f"rho {ports.aa['rho']:.3f}, {ports.aa['pairs']} pairs")
+    install_stop(coach)
+    res = coach.run(until=until, max_rounds=a.rounds)
+    for v in coach.verdicts:
+        _say(f"verdict: {v['decision']} reason={v['reason']} k={v['k']} m={v['m']} L={v['L']:.2f} "
+             f"pairs={v['pairs']}")
+    _say(f"run: {res['rounds']} rounds, champion {res['champion']}, stopped {res['stopped']}"
+         f"{' (' + str(res['stop_reason']) + ')' if res['stop_reason'] else ''}")
+    cov = res.get("select_coverage")
+    if cov:
+        _say(f"select coverage: {cov['worlds_seen']}/{cov['worlds_total']} worlds ({100 * cov['share']:.0f}%), "
+             f"{cov['worlds_per_round']} per round, seed {cov['seed']}")
+    return 0
+
+
+def _lock_coach(a, adapter):
+    env = wiring.build_env(a.world, adapter)
+    saved = _read_json(os.path.join(a.state, "prereg.json"))
+    if not saved:
+        raise wiring.WorldError(f"lock needs a pre-registered run in {a.state} (prereg.json): run `run` first")
+    pr = saved["prereg"]
+    pnl = panel_mod.Panel(env["worlds"]["SELECT"], _panel_spec(pr))
+    ports, _ = wiring.build_ports(env, prereg=pr, aa=None, tier=(saved.get("plan") or {}).get("tier", "A"),
+                                  panel=pnl, git_sha=git_sha())
+    coach = Coach(ports, state_dir=a.state)
+    aa = coach.journal.get(stages.AA_KEY)
+    if not aa:
+        raise wiring.WorldError("lock needs the run's A/A (journal stage/aa): run `run` first")
+    ports.aa = aa["aa"]
+    return coach
 
 
 def cmd_lock(a, adapter, label):
-    c = Coach(_readonly_coach(adapter).ports, state_dir=None if a.check else a.state)
-    used = len(c.lock_uses()) if not a.check else _peek_lock_uses(a.state)
+    used = _peek_lock_uses(a.state)
     _say(f"LOCK uses: {used} of 2; ship rule: point estimate > 0 ships, significance only if the CI excludes 0, "
          f"else LOCK the previous champion")
     if a.check:
+        _say("lock: replays the run from the journal, picks on the twin over SELECT + OOD (min of mean and "
+             "worst-archetype lift, shorter prompt on ties), then runs the pick against v0 on LOCK at K=3")
         return 0
     if a.world == "live" and not a.yes:
         _say("refused: LOCK is a human act on the holdout; re-run with --yes")
         return 2
-    wiring.lanes()
-    raise wiring.WorldError("lock: needs the merged run state (L9 integration); use --check until then")
+    coach = _lock_coach(a, adapter)
+    res = coach.replay()
+    _say(f"replay: {res['rounds']} rounds, champion {coach.champion['id']}, {len(coach.history)} KEEPs")
+    if not coach.history:
+        _say("lock: no KEEP in the run; v0 stays and no LOCK use is spent")
+        return 0
+    pick = coach.final_pick()
+    _say("final pick: " + pick["id"] + " " + json.dumps(pick["ranked"], sort_keys=True))
+    order = [c["id"] for c in coach.history]
+    i = order.index(pick["id"]) if pick["id"] in order else len(order) - 1
+    champ, previous = coach.history[i], (coach.history[i - 1] if i > 0 else None)
+    out = coach.lock(champ, previous=previous)
+    for u in out["uses"]:
+        _say(f"LOCK {u['id']}: lift {u['lift_pp']:+.1f} pp, CI {u.get('ci')}, n {u.get('n')}, ship {u['ship']}, "
+             f"significant {u['significant']}")
+    _say(f"lock: ships {out['ship']}{' (significant)' if out['significant'] else ''}")
+    return 0
 
 
 def _peek_lock_uses(state):

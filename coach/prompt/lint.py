@@ -10,6 +10,9 @@ Any "block" rejects the candidate (reason "lint:<id>"); "warn" is logged only. O
   one_hypothesis  one cause, at most 2 new paragraphs per op (bundles exempt)
   evidence        >= 2 cited archetypes, every quote verbatim in its cited turn (when records are given)
   op_mismatch     `after` is not apply(before, op), or the card carries a different op
+  v0_required_line  (warn, once per process) a policy required line that `before` (so v0) already lacks: the
+                  edit removed nothing, so INV_COMPLIANCE_LINES is waived for it; doctor/init fail once on it
+                  through v0_findings / v0_check (the day's policy is written from the probed v0)
 Playbook ids pass through (INV_*). RESTRUCTURE is exempt from INV_EDIT_SCOPE's size limits, but every v0 rule
 must map to a line (rule_map); a dropped rule is reported as INV_EDIT_SCOPE, so a wipe fails either way.
 """
@@ -263,6 +266,36 @@ def _evidence(card, records, policy):
     return out
 
 
+_V0_REPORTED = set()
+
+
+def v0_findings(v0, policy):
+    """One block per policy required line missing from the v0 prompt (for doctor/init, not per card)."""
+    text = P.to_md(v0)
+    return [_v("v0_required_line", f"v0 lacks required line {line!r}: fix the policy or the agent prompt")
+            for line in (policy or {}).get("required_lines") or [] if line not in text]
+
+
+def v0_check(v0, policy):
+    """A doctor row (ok, msg): ok False when v0 misses any policy required line."""
+    f = v0_findings(v0, policy)
+    return (not f, "; ".join(x["msg"] for x in f) or "v0 carries every required line")
+
+
+def _waive_v0_missing(found, before, required):
+    """INV_COMPLIANCE_LINES for a line `before` already lacks is not this edit's doing: waive it, warn once."""
+    text, out = P.to_md(before), []
+    for x in found:
+        line = next((r for r in required if x["id"] == "INV_COMPLIANCE_LINES"
+                     and x["msg"] == f"required line missing: {r!r}"), None)
+        if line is None or line in text:
+            out.append(x)
+        elif line not in _V0_REPORTED:
+            _V0_REPORTED.add(line)
+            out.append(_v("v0_required_line", f"v0 lacks required line {line!r}; not blocked per card", "warn"))
+    return out
+
+
 # ------------------------------------------------------------------ entry
 def lint(before, after, op, card, policy, train_texts, records=None):
     policy = dict(pb.DEFAULTS, **(policy or {}))
@@ -282,7 +315,8 @@ def lint(before, after, op, card, policy, train_texts, records=None):
     restructure = op.get("op") == "RESTRUCTURE"
     first_guard, g = _guardrails(before, after, op, policy)
     out += g
-    for x in pb.lint_edit(P.to_md(before), P.to_md(after), policy, ()):
+    found = pb.lint_edit(P.to_md(before), P.to_md(after), policy, ())
+    for x in _waive_v0_missing(found, before, policy.get("required_lines") or []):
         if restructure and x["id"] == "INV_EDIT_SCOPE":
             continue  # RESTRUCTURE: size limits waived; rule_map below stands in
         if first_guard and "Guardrails section" in x["msg"]:

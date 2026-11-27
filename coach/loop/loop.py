@@ -50,6 +50,7 @@ class Ports:
     regressions: Optional[Callable] = None         # (champion_arm, candidate_arm) -> [{champion, candidate}]: L5 reg
     base_slot: str = "main"
     git_sha: str = "unknown"
+    panel: Optional[Callable] = None               # gate id -> [World]: the round's SELECT sample (panel.Panel)
 
 
 class _Halt(Exception):
@@ -100,6 +101,7 @@ class Coach:
         self._stop = False
         self._spec = None
         self._ready = False
+        self.replay_only = False   # True: rebuild state from the journal (lock); never start a speculation
 
     # ------------------------------------------------------------ plumbing
     def request_stop(self, reason="stop"):
@@ -188,7 +190,8 @@ class Coach:
         No KEEP before every scenario ran once. At most n_max pairs are scheduled (each env-error pair's one
         re-queue rides on its slot), so an outage that fails every run cannot spin the gate forever."""
         pr = self.ports.prereg
-        worlds = worlds if worlds is not None else self.ports.worlds["SELECT"]
+        if worlds is None:
+            worlds = self.ports.panel(gid) if self.ports.panel else self.ports.worlds["SELECT"]
         caps, advs = pr["caps"], pr["adversary_models"]
         n_max = n_max or pr["n_max"]
         n_sc = scheduler.n_scenarios(worlds, caps, advs)
@@ -306,7 +309,7 @@ class Coach:
                     if self._stop:
                         raise _Halt()
                     now = self._now()
-                    if until is not None and planner._hm(now) >= _until_hm(until):
+                    if until is not None and _past(now, until):
                         break
                     self.journal.put(f"r{n}/now", now)
                 if not self._round(n, max_rounds):
@@ -319,8 +322,29 @@ class Coach:
             self.gate_live = None
         if self._stop:
             self.stopped = True
+        cov = getattr(self.ports.panel, "coverage", None)
         return {"rounds": n - 1, "champion": self.champion["id"], "verdicts": len(self.verdicts),
-                "stopped": self.stopped, "stop_reason": self.stop_reason, "counters": dict(self.counters)}
+                "stopped": self.stopped, "stop_reason": self.stop_reason, "counters": dict(self.counters),
+                "select_coverage": cov() if cov else None}
+
+    def rounds_done(self):
+        """Rounds whose outcome is journaled: a final VERDICT line or a NO_FINALIST line."""
+        done = 0
+        for k in self.journal.keys("ledger/r"):
+            head, _, tail = k[len("ledger/r"):].partition("/")
+            num = head.split("-", 1)[0]
+            if num.isdigit() and (tail == "VERDICT" or tail == "none"):
+                done = max(done, int(num))
+        return done
+
+    def replay(self):
+        """Rebuild champion, history and verdicts from the journal; makes no new run or write."""
+        self.replay_only = True
+        try:
+            n = self.rounds_done()
+            return self.run(max_rounds=n) if n else (self.setup() or {"rounds": 0, "champion": self.champion["id"]})
+        finally:
+            self.replay_only = False
 
     def _round(self, n, max_rounds):
         prep = self._prepare(n)
@@ -345,7 +369,7 @@ class Coach:
         else:
             card = finalists[0]
         self.gate_live = f"r{n}-{card['card_id']}"   # set before the speculation starts: it runs during this gate
-        if max_rounds is None or n < max_rounds:
+        if (max_rounds is None or n < max_rounds) and not self.replay_only:
             self._start_speculation(n + 1, card["mode"])
         v = self.gate(card, n, prep)
         d = v["decision"]
@@ -642,6 +666,17 @@ class Coach:
                   platform_refs={"deployment": prod["main_id"]}, production=production_line(prod))
         out("production: " + json.dumps(prod, sort_keys=True))
         return {"production": prod, "action": action}
+
+
+def _past(now, until):
+    """now (ISO string or datetime) is at or past until: a datetime compares in full (a deadline after
+    midnight works), HH:MM or a (h, m) tuple compares the wall clock."""
+    if isinstance(until, _dt.datetime):
+        t = now if isinstance(now, _dt.datetime) else _dt.datetime.fromisoformat(str(now).replace("Z", "+00:00"))
+        if (t.tzinfo is None) != (until.tzinfo is None):
+            t, until = t.replace(tzinfo=None), until.replace(tzinfo=None)
+        return t >= until
+    return planner._hm(now) >= _until_hm(until)
 
 
 def _until_hm(until):

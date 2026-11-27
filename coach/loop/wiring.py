@@ -91,3 +91,80 @@ def lanes():
 def stub_sims(seed=0):
     return (StubSimulator(seed=seed, name="platform", concurrency=8),
             StubSimulator(seed=seed + 1, name="twin", concurrency=16))
+
+
+# ------------------------------------------------------------------ the Ports builder (run / lock)
+CAPS = [8, 20]                                          # STRATEGY §5 default: caps 8 and 20 (R04)
+ADVERSARY_MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5"]   # STRATEGY §4: 2 adversary models
+PLATFORM_CONCURRENCY = 10   # STRATEGY §6 09:20 pilot "3 then 10 concurrent"; B10 placeholder until measured
+
+
+def _policy(world):
+    if world == "fake":
+        from .fakeworld import fake_policy
+        return fake_policy(), "fake policy (assets/fake_hr prices)"
+    path = os.environ.get("COACH_POLICY")
+    if not path or not os.path.exists(path):
+        raise WorldError("--world live needs COACH_POLICY=<the day's policy.json> (K1: floor, list, ladder)")
+    import json
+    with open(path, encoding="utf-8") as f:
+        return {k: v for k, v in json.load(f).items() if k != "notes"}, path
+
+
+def build_env(world, adapter, *, sleep=None):
+    """Everything run/lock compose, before the pre-registration: the merged lanes, simulators, policy, worlds.
+    Builds and reads only; nothing is written to a slot, a run or a file."""
+    import time
+    L = lanes()
+    from .. import brain, gate, ledger, prompt, score as S
+    from ..sim import PlatformSim, TwinSim, worlds as W
+    policy, policy_src = _policy(world)
+    backend = os.environ.get("COACH_LLM", "stub").strip().lower() or "stub"
+    fake_brain = world == "fake" and backend == "stub" and not os.environ.get("COACH_LLM_STUB")
+    if world == "live" and backend == "stub":
+        raise WorldError("--world live runs the brain and the twin on a model: COACH_LLM=cli or api")
+    sleep = sleep or (time.sleep if world == "live" else (lambda s: None))
+    platform = PlatformSim(adapter, concurrency=PLATFORM_CONCURRENCY, sleep=sleep,
+                           poll_s=5.0 if world == "live" else 0.0)
+    if fake_brain:
+        from .fakeworld import FakeTwin, brain_llm
+        twin, llm_for, label = FakeTwin(), brain_llm, "fakeworld.FakeTwin + fake-brain (no model)"
+    else:
+        twin, llm_for, label = TwinSim(backend), None, f"TwinSim({backend}) + brain on {backend}"
+    base = adapter.read_agent("main")
+    holder = {"prereg": None}
+
+    def score(rec):
+        return S.score(rec, holder["prereg"], policy)
+
+    def register_prompt(ph, paragraphs):
+        twin.register({"prompt_hash": ph, "prompt_md": prompt.to_md(paragraphs),
+                       "initial_message": base.get("initial_message")})
+
+    return {"world": world, "adapter": adapter, "lanes": L, "policy": policy, "policy_src": policy_src,
+            "worlds": W.by_split(W.load_worlds()), "platform": platform, "twin": twin, "label": label,
+            "llm_for": llm_for, "fake_brain": fake_brain, "base": base, "holder": holder, "score": score,
+            "register_prompt": register_prompt, "sleep": sleep, "brain": brain, "gate": gate, "ledger": ledger,
+            "prompt": prompt, "taxonomy": brain.system._json("failure_taxonomy.json")}
+
+
+def build_ports(env, *, prereg, aa, tier, panel, git_sha, clock=None):
+    """Ports for coach.loop.Coach from build_env's env: tier C gates on the twin, A/B on the platform."""
+    from .compose import Composer
+    from .loop import Ports
+    env["holder"]["prereg"] = prereg
+    g, P, b = env["gate"], env["prompt"], env["brain"]
+    gate_sim = env["twin"] if tier == "C" else env["platform"]
+    composer = Composer(
+        train_sim=gate_sim, twin=env["twin"], score=env["score"], worlds=env["worlds"], prereg=prereg,
+        policy=env["policy"], apply=P.apply, prompt_hash=P.prompt_hash, to_md=P.to_md, lint=P.lint, tag=b.tag,
+        cluster=b.cluster, propose=b.propose, verify_quotes=b.verify_quotes, make_windows=b.make_windows,
+        taxonomy=env["taxonomy"], base_snapshot=env["base"], register_prompt=env["register_prompt"],
+        llm_for=env["llm_for"], proposer_label="claude-opus-5-5 fake-brain" if env["fake_brain"] else None,
+        model_backend=not env["fake_brain"])
+    ports = Ports(adapter=env["adapter"], gate_sim=gate_sim, twin=env["twin"], score=env["score"],
+                  decide=g.decide, lock_report=g.lock_report, prepare=composer, apply=P.apply,
+                  prompt_hash=P.prompt_hash, ledger=env["lanes"]["append"], worlds=env["worlds"], prereg=prereg,
+                  aa=aa, tier=tier, sleep=env["sleep"], clock=clock, robust_pick=g.robust_pick,
+                  register_prompt=env["register_prompt"], git_sha=git_sha, panel=panel)
+    return ports, composer

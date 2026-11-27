@@ -8,9 +8,13 @@ Python 3.11, standard library only, nothing to install. From this folder:
 python -I coach.py doctor --world fake          # python, disk, RAM, claude CLI, assets, world
 python -I coach.py probe  --world fake --check  # read-only: describe(), the agent, production()
 python -I coach.py init   --world fake          # pre-registration: prereg.json + the PREREG ledger line
-python -I coach.py run    --world fake --until 14:15 --check   # prints the tier plan and its cost line
+python -I coach.py run    --world fake --until 14:15 --check   # prints the tier plan, the panel and the stages
+python -I coach.py run    --world fake --until +3m             # pilot, pre-registration, A/A, then rounds
+python -I coach.py lock   --world fake                         # final pick and LOCK from the run's journal
 ```
-For HappyRobot, set `HAPPYROBOT_API_KEY` in the environment (never on the command line) and use `--world live`; `HAPPYROBOT_BASE_URL` picks the cluster (default US).
+For HappyRobot, set `HAPPYROBOT_API_KEY` in the environment (never on the command line) and use `--world live`; `HAPPYROBOT_BASE_URL` picks the cluster (default US). A live `run` also needs `COACH_POLICY=<the day's policy.json>` and `COACH_LLM=cli` or `api`.
+
+`--world fake` runs the real lanes on the L1 adapter over `assets/fake_hr`; with `COACH_LLM=stub` (the default) the twin is `FakeTwin` (the fake's scripted buyer, run locally) and the brain answers from rules and the playbook fixes (proposer label `fake-brain`): no model is called.
 
 ## Commands
 Every command takes `--world fake|live` and `--check`. `--check` is read-only: it prints what the command would do and writes nothing. Exit 0 = ok, 1 = a failed check, 2 = a refusal (bad arguments, missing key, unmerged lane).
@@ -20,13 +24,14 @@ Every command takes `--world fake|live` and `--check`. `--check` is read-only: i
 | `doctor` | environment check before the day (STRATEGY §6, 08:30) |
 | `probe` | read-only probe; without `--check` it also writes the prompt back, unchanged, to a scratch fork and compares the read-back |
 | `init` | pre-registration: metric, guards, splits hash, caps, adversary models, northstars, invariants and policy hashes; refuses a different prereg once one exists |
-| `run --until HH:MM` | the loop until the given time (hard stop 14:15); SIGINT/SIGTERM stop at the next safe point, and re-running resumes from the journal |
-| `lock` | LOCK: the pick against v0, K=3; ships if the point estimate is > 0, claims significance only if the CI excludes 0, else LOCKs the previous champion; two uses at most |
+| `run --until HH:MM\|+Nm [--rounds N]` | pilot (one timed batch of v0-vs-v0 pairs: tau, tier, n_max, cadence; skipped with `--tau` or a saved `pilot.json`), pre-registration and its PREREG line, A/A, then rounds until the given time (hard stop 14:15); SIGINT/SIGTERM stop at the next safe point, and re-running resumes from the journal |
+| `lock` | replays the run from the journal, final pick on the twin, then LOCK: the pick against v0, K=3; ships if the point estimate is > 0, claims significance only if the CI excludes 0, else LOCKs the previous champion; two uses at most |
 | `freeze` | production to 100% champion with no experiment, then prints `production()`; live needs `--yes` |
 
 ## How the loop decides
 - **Tiers** from the pilot's τ (completed pairs/min): A at τ ≥ 3 (n_max 120), B at τ 1–3 (n_max = what fits in 25 min, bundles on), C below 1 (twin gate labelled TWIN, needs twin–platform Spearman ≥ 0.5).
-- **Pairs**: both arms run each scenario × replicate in one batch, in alternating order, round-robin over archetypes; no KEEP before every scenario ran once. An env-error pair is re-queued once and never counted; a 429/5xx storm pauses and counts nothing.
+- **Panel**: each round gates on a stratified sample of SELECT by archetype, at most n_max scenarios (whole worlds × caps × adversary models), drawn from the seed the PREREG line pre-registers (`prereg.guard.panel`); the run reports how much of SELECT the rounds covered.
+- **Pairs**: both arms run each panel scenario × replicate in one batch, in alternating order, round-robin over archetypes; no KEEP before every panel scenario ran once. An env-error pair is re-queued once and never counted; a 429/5xx storm pauses and counts nothing.
 - **Rounds**: the next round's preparation runs while the gate decides; a KEEP discards it and re-prepares on the new champion. A rejected bundle is bisected on the twin; its clean bullets return to the queue. A watch re-tests the new champion against the previous one and rolls back on a reversed L ≥ 20.
 - **Resume**: every step goes through `runs/loop/journal.jsonl`; a stopped run replays it and makes 0 duplicate writes.
 

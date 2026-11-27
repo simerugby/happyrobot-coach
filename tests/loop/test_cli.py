@@ -79,6 +79,21 @@ class CLI(unittest.TestCase):
         out = self.run_ok("doctor")
         for k in ("python", "disk", "ram", "claude cli", "assets", "world"):
             self.assertIn(k, out)
+        self.assertIn("v0 required lines: OK", out)
+
+    def test_doctor_fails_on_v0_missing_a_required_line(self):
+        import argparse
+        import contextlib
+        import io
+        from unittest import mock
+        from coach.loop import cli as C, wiring
+        from coach.stubs import StubAdapter
+        pol = {"required_lines": ["This call may be recorded for quality purposes."]}
+        buf = io.StringIO()
+        with mock.patch.object(wiring, "_policy", return_value=(pol, "test")), contextlib.redirect_stdout(buf):
+            rc = C.cmd_doctor(argparse.Namespace(world="fake"), StubAdapter(), "fake")
+        self.assertEqual(rc, 1, buf.getvalue())
+        self.assertIn("v0 required lines: FAIL v0 lacks required line", buf.getvalue())
 
 
 if __name__ == "__main__":

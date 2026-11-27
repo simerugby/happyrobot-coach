@@ -15,6 +15,8 @@ decide() order, first match wins:
          regression net flips (champ pass->cand fail minus the reverse) <= aa.F95, else 0
          run_fail   net failures (cand-only minus champ-only) <= 1.645*sqrt(m_f); the one place a champion
                     failure counts as environment evidence, so G05 property 3 holds for every other path
+       hold       an archetype with 1..BLIND_M discordant pairs, all lost, sits where the pre-A/A bound
+                  cannot fire -> CONTINUE (INCONCLUSIVE n_max at n_max) until it wins one or trips (B05)
        all pass                                   -> KEEP
   4. pairs >= n_max                               -> INCONCLUSIVE n_max
   5. otherwise                                    -> CONTINUE
@@ -31,6 +33,7 @@ Z95 = 1.645           # one-sided 95% normal quantile (STRATEGY §4 pre-A/A arch
 BOOT = 1000           # bootstrap resamples for the revenue guard (Prereg.guard.boot overrides)
 LOCK_BOOT = 10000     # R07: paired bootstrap, 10,000 resamples
 SEED = 20261128       # fixed bootstrap seed: identical inputs give identical verdicts
+BLIND_M = int(Z95 ** 2)  # 2: at m_s <= 2, net_s <= m_s <= 1.645*sqrt(m_s): the pre-A/A bound cannot fire
 
 
 class GateError(ValueError):
@@ -167,6 +170,8 @@ def _decide(pairs, aa, prereg, reg, n_max):
             return out("ROLLBACK", "guard:regression", ci)
         if (kf - (mf - kf)) > Z95 * math.sqrt(mf):
             return out("ROLLBACK", "guard:run_fail", ci)
+        if any(v["k"] == 0 and 1 <= v["m"] <= BLIND_M for v in per_arch.values()):
+            return out("CONTINUE", None, ci) if n < n_max else out("INCONCLUSIVE", "n_max", ci)
         return out("KEEP", None, ci)
     if n >= n_max:
         return out("INCONCLUSIVE", "n_max")

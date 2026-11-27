@@ -183,6 +183,16 @@ class Guards(unittest.TestCase):
         self.assertEqual(v["decision"], "KEEP")
         self.assertAlmostEqual(v["per_arch"]["a3"]["bound"], 3.0 * 6 ** 0.5)
 
+    def test_blind_archetype_holds_keep(self):
+        # a3 lost its only 1 or 2 discordant pairs: the pre-A/A bound cannot fire there yet, so no KEEP
+        ps = strong_pairs(30, archs=("a0", "a1", "a2"))
+        for j in (1, 2):
+            held = ps + [pair(f"x{i}", 1, 0, arch="a3", world="a3-w0", rep=i) for i in range(j)]
+            self.assertEqual(decide(held, None, prereg(), None, 120)["decision"], "CONTINUE", j)
+            self.assertEqual(decide(held, None, prereg(n_max=len(held)), None, len(held))["reason"], "n_max")
+        won = ps + [pair("x0", 1, 0, arch="a3", world="a3-w0"), pair("x1", 0, 1, arch="a3", world="a3-w0", rep=1)]
+        self.assertEqual(decide(won, None, prereg(), None, 120)["decision"], "KEEP")
+
     def test_revenue_guard(self):
         # more closes, at a much lower price: close metric passes L, revenue guard rejects
         ps = []

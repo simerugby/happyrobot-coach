@@ -1,0 +1,91 @@
+"""The per-round SELECT panel (orchestrator decision, 2026-11-27).
+
+Each round gates on a stratified sample of SELECT: at most n_max scenarios (world x cap x adversary model),
+whole worlds only, allocated over archetypes by largest remainder, and drawn deterministically from the panel
+seed that the PREREG ledger line carries (Prereg.guard.panel). Every world of the sample therefore runs once
+inside n_max, so the gate's "no KEEP before every scenario ran once" rule can be met and a KEEP is reachable.
+Different rounds draw different samples (the seed is salted with the round key); Coverage reports how much
+of SELECT the rounds have touched.
+"""
+import hashlib
+
+RULE = "stratified_by_archetype"
+
+
+def _u(*parts):
+    return hashlib.sha256("|".join(str(p) for p in parts).encode()).hexdigest()
+
+
+def seed_for(splits_hash):
+    """The panel seed, derived from the pre-registered splits hash (no free constant)."""
+    return _u("panel", splits_hash)[:16]
+
+
+def spec(seed, n_max, caps, adversary_models):
+    """Prereg.guard.panel: what the PREREG line pre-registers about the per-round panel."""
+    per_world = len(caps) * len(adversary_models)
+    return {"rule": RULE, "seed": seed, "max_pairs": int(n_max), "worlds": max(1, int(n_max) // max(1, per_world))}
+
+
+def allocate(counts, n):
+    """{archetype: quota} summing to min(n, total), proportional by largest remainder; ties by name.
+    With n >= the number of archetypes every archetype gets at least one world."""
+    total = sum(counts.values())
+    n = min(int(n), total)
+    if n <= 0 or not total:
+        return {a: 0 for a in counts}
+    names = sorted(counts)
+    floor = {a: 0 for a in names}
+    if n >= len(names):
+        floor = {a: 1 for a in names}
+    rest = n - sum(floor.values())
+    room = {a: counts[a] - floor[a] for a in names}
+    room_total = sum(room.values())
+    exact = {a: (rest * room[a] / room_total if room_total else 0.0) for a in names}
+    q = {a: floor[a] + min(room[a], int(exact[a])) for a in names}
+    left = n - sum(q.values())
+    order = sorted(names, key=lambda a: (-(exact[a] - int(exact[a])), a))
+    i = 0
+    while left > 0 and order:
+        a = order[i % len(order)]
+        if q[a] < counts[a]:
+            q[a] += 1
+            left -= 1
+        i += 1
+        if i > 4 * len(order) * max(1, n):   # pragma: no cover - only when every archetype is full
+            break
+    return q
+
+
+def sample(worlds, n_worlds, seed, key):
+    """n_worlds of `worlds`, stratified by archetype, the same for the same (seed, key)."""
+    by = {}
+    for w in worlds:
+        by.setdefault(w["archetype"], []).append(w)
+    quota = allocate({a: len(v) for a, v in by.items()}, n_worlds)
+    out = []
+    for a in sorted(by):
+        ranked = sorted(by[a], key=lambda w: _u(seed, key, w["world_id"]))
+        out += ranked[:quota[a]]
+    return sorted(out, key=lambda w: w["world_id"])
+
+
+class Panel:
+    """panel(key) -> the worlds a gate runs on. key is the gate id ("r3-card-...", "watch-...")."""
+
+    def __init__(self, select_worlds, panel_spec):
+        self.worlds = list(select_worlds)
+        self.spec = dict(panel_spec)
+        self.seen = set()
+
+    def __call__(self, key):
+        ws = sample(self.worlds, self.spec["worlds"], self.spec["seed"], key)
+        self.seen |= {w["world_id"] for w in ws}
+        return ws
+
+    def coverage(self):
+        """Full-SELECT coverage across the rounds drawn so far."""
+        total = len({w["world_id"] for w in self.worlds})
+        return {"worlds_seen": len(self.seen), "worlds_total": total,
+                "share": round(len(self.seen) / total, 4) if total else 0.0, "rule": self.spec["rule"],
+                "seed": self.spec["seed"], "worlds_per_round": self.spec["worlds"]}

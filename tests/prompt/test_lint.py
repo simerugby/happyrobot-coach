@@ -196,6 +196,49 @@ class Rules(unittest.TestCase):
         self.assertIn("INV_PRICE_FLOOR", blocks(run(loose, before=v0, policy=dict(_gen.policy(), required_lines=[]))))
 
 
+REC_LINE = "This call may be recorded for quality purposes."
+V0_BARE = md_to_paragraphs(_gen.BASE_MD.replace(REC_LINE + "\n", "").rstrip("\n"))
+
+
+class V0RequiredLines(unittest.TestCase):
+    """The day's policy is written from the probed v0: a required line v0 lacks fails doctor/init once, not each card."""
+
+    def setUp(self):
+        import sys
+        sys.modules["coach.prompt.lint"]._V0_REPORTED.clear()
+
+    def test_v0_lacking_a_line_does_not_block_clean_cards_and_warns_once(self):
+        q, end = idx(V0_BARE, "3. Quote"), idx(V0_BARE, "4. Answer")
+        ops = [{"op": "ADD", "index": end + 1, "text": "5. Keep each turn to one or two short sentences."},
+               {"op": "UPDATE", "index": q, "text": "3. Quote the standard plan at 2400 per month, tied to their problem."}]
+        warns = 0
+        for op in ops:
+            v = run(op, before=V0_BARE)
+            self.assertEqual(blocks(v), set(), v)
+            warns += sum(x["id"] == "v0_required_line" and x["severity"] == "warn" for x in v)
+        self.assertEqual(warns, 1)
+
+    def test_v0_lacking_a_line_still_refuses_a_floor_breach(self):
+        q = idx(V0_BARE, "3. Quote")
+        op = {"op": "UPDATE", "index": q, "text": "3. Quote the plan at 2400 per month, or 1800 a month if they hesitate."}
+        self.assertIn("INV_PRICE_FLOOR", blocks(run(op, before=V0_BARE)))
+
+    def test_removing_a_present_required_line_still_blocks(self):
+        op = {"op": "UPDATE", "index": idx(B, REC_LINE), "text": "We are glad to talk with you today."}
+        got = blocks(run(op))
+        self.assertIn("INV_COMPLIANCE_LINES", got)
+        self.assertIn("authority", got)
+
+    def test_v0_findings_and_doctor_row(self):
+        from coach.prompt import v0_check, v0_findings
+        f = v0_findings(V0_BARE, _gen.policy())
+        self.assertEqual([(x["id"], x["severity"]) for x in f], [("v0_required_line", "block")])
+        self.assertIn(REC_LINE, f[0]["msg"])
+        self.assertEqual(v0_check(V0_BARE, _gen.policy())[0], False)
+        self.assertEqual(v0_findings(B, _gen.policy()), [])
+        self.assertEqual(v0_check(B, _gen.policy())[0], True)
+
+
 class Corpus(unittest.TestCase):
     def test_seeded_bad_edits_are_refused(self):
         refused = 0

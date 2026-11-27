@@ -9,18 +9,32 @@
         .capacity()
 
 RateLimited sleeps retry_after and retries without counting; Transient retries up to max_retries, then the
-request reports one env_error record (never a loss).
+request reports one env_error record (never a loss). Any other adapter error (an HRError such as a 400, 404,
+409 or Mismatch, a KeyError on a response, a contract error) is one env_error record for the requests it
+touches; only a 401/403 Refused aborts the batch, since every later call would fail the same way (#22).
+Polls are capped by the scenario timeout plus audit slack (#20). A stop request (should_stop() or
+request_stop()) ends the batch at the next poll round by raising StopRequested, a Transient the loop's
+runner turns into Stopped (#31). cancel_stuck=True cancels a timed-out or abandoned run through
+adapter.cancel, which reads the state back (D8); it is off by default (cancelling needs the D8 waiver).
 """
 import copy
 import datetime as _dt
+import math
+import threading
 import time
 
 from .. import contracts
-from ..contracts import RateLimited, Transient
+from ..contracts import HRError, RateLimited, Refused, Transient
 from . import protocol as P
 
 NIL_UUID = "00000000-0000-0000-0000-000000000000"
 TIMEOUT_S = 600
+AUDIT_SLACK_S = 300   # grading after the conversation's own timeout
+AUTH = (401, 403)
+
+
+class StopRequested(Transient):
+    """A stop was requested mid-batch; undelivered requests get no record."""
 
 
 def compile_scenario(world, cap, grading, *, agent_pid=NIL_UUID, adversary_model=None):
@@ -46,13 +60,35 @@ class PlatformSim:
     name = "platform"
 
     def __init__(self, adapter, *, grading=None, concurrency=4, poll_s=5.0, sleep=time.sleep, max_retries=3,
-                 max_polls=720, pairs_per_min=None, inputs_fn=None):
+                 max_polls=None, pairs_per_min=None, inputs_fn=None, should_stop=None, cancel_stuck=False):
         self.adapter, self.grading = adapter, grading or {"mode": "all"}
         self.concurrency, self.poll_s, self.sleep = concurrency, poll_s, sleep
+        if max_polls is None:
+            max_polls = math.ceil((TIMEOUT_S + AUDIT_SLACK_S) / poll_s) if poll_s > 0 else 720
         self.max_retries, self.max_polls = max_retries, max_polls
         self.pairs_per_min = pairs_per_min
         self.inputs_fn = inputs_fn or P.variables_for
+        self.should_stop, self.cancel_stuck, self.cancelled = should_stop, cancel_stuck, []
+        self._stop = threading.Event()
         self._cases, self._handles = {}, {}  # (handle, message_id) -> case pid; req_id -> start handle
+
+    def request_stop(self):
+        self._stop.set()
+
+    def clear_stop(self):
+        self._stop.clear()
+
+    def _stopping(self):
+        return self._stop.is_set() or bool(self.should_stop and self.should_stop())
+
+    @staticmethod
+    def _absorb(e):
+        """True: the error costs the requests it touches one env_error each. False: re-raise it."""
+        if isinstance(e, StopRequested):
+            return False
+        if isinstance(e, Refused) and getattr(e, "status", None) in AUTH:
+            return False
+        return isinstance(e, (HRError, KeyError, contracts.ContractError))
 
     def _retry(self, fn, tries=None):
         tries = self.max_retries if tries is None else tries
@@ -61,12 +97,28 @@ class PlatformSim:
             try:
                 return fn()
             except RateLimited as e:
+                if self._stopping():
+                    raise StopRequested("stop requested during a rate-limit wait") from None
                 self.sleep(e.retry_after)
+            except StopRequested:
+                raise
             except Transient:
                 n += 1
                 if n > tries:
                     raise
                 self.sleep(self.poll_s)
+
+    def _cancel(self, handles):
+        fn = getattr(self.adapter, "cancel", None)
+        if not (self.cancel_stuck and fn and handles):
+            return
+        try:
+            self.cancelled += fn(list(handles))
+        except Exception as e:  # noqa: BLE001 - a failed cancel is logged; the record is env_error anyway
+            if not self._absorb(e):
+                raise
+            self.cancelled += [{"handle": h, "sent": f"error: {e}", "state": None, "canceled": False}
+                               for h in handles]
 
     def _error_record(self, req, t0, ended_by="error"):
         return contracts.validate("RunRecord", {"req_id": req["req_id"], "status": "env_error", "turns": [],
@@ -81,26 +133,34 @@ class PlatformSim:
             ws = list({r["world"]["world_id"]: r["world"] for r in group}.values())
             try:
                 got = self._retry(lambda: self.adapter.ensure_panel(slot, ws, [cap], self.grading))
-            except Transient:  # the panel never came up: each of its requests is one env_error, never a loss
+            except Exception as e:  # the panel never came up: each of its requests is one env_error, never a loss
+                if not self._absorb(e):
+                    raise
                 dead.add((slot, cap))
                 for r in group:
                     on_done(self._error_record(r, _now()))
                 continue
             panels.setdefault(slot, {}).update(got)
         queue = [r for r in reqs if (r["arm"]["slot"], r["cap"]) not in dead]
-        inflight = {}  # handle -> (req, t0, polls)
+        inflight = {}  # handle -> [req, t0, tick at start]
+        ticks = 0      # poll intervals slept: a round that ends without a sleep takes no time (#20)
         while queue or inflight:
+            if self._stopping():
+                self._cancel(list(inflight))
+                raise StopRequested(f"stop requested: {len(inflight)} runs in flight, {len(queue)} not started")
             while queue and len(inflight) < self.concurrency:
                 req = queue.pop(0)
                 t0 = _now()
-                pid = panels[req["arm"]["slot"]][f"{req['world']['world_id']}@{req['cap']}"]
                 try:
+                    pid = panels[req["arm"]["slot"]][f"{req['world']['world_id']}@{req['cap']}"]
                     h = self._retry(lambda: self.adapter.start(req["arm"]["slot"], pid, self.inputs_fn(req["world"]),
                                                                req["adversary_model"]))
-                except Transient:
+                except Exception as e:
+                    if not self._absorb(e):
+                        raise
                     on_done(self._error_record(req, t0))
                     continue
-                inflight[h] = [req, t0, 0]
+                inflight[h] = [req, t0, ticks]
             if not inflight:
                 continue
             done_any = False
@@ -108,27 +168,40 @@ class PlatformSim:
                 hs = [h for h, v in inflight.items() if v[0]["arm"]["slot"] == slot]
                 try:
                     rows = self._retry(lambda: self.adapter.poll(slot, hs))
+                except StopRequested:
+                    raise
                 except Transient:
-                    rows = []
+                    rows = []  # still counts toward max_polls
+                except Exception as e:
+                    if not self._absorb(e):
+                        raise
+                    for h in hs:  # a refused poll will not heal by polling again
+                        req, t0, _ = inflight.pop(h)
+                        on_done(self._error_record(req, t0))
+                    done_any = True
+                    continue
                 terminal = {row.get("handle") for row in rows if row.get("terminal")}
-                for h in hs:  # every round counts toward max_polls, answered or not, so a dead poll ends
-                    inflight[h][2] += 1
-                    req, t0, polls = inflight[h]
+                for h in hs:  # every interval slept counts toward max_polls, answered or not, so a dead poll ends
+                    req, t0, started = inflight[h]
                     if h in terminal:
                         done_any = True
                         del inflight[h]
                         on_done(self._fetch(h, req, t0))
-                    elif polls >= self.max_polls:
+                    elif ticks - started + 1 >= self.max_polls:
                         done_any = True
                         del inflight[h]
+                        self._cancel([h])
                         on_done(self._error_record(req, t0, "timeout"))
             if inflight and not done_any:
                 self.sleep(self.poll_s)
+                ticks += 1
 
     def _fetch(self, handle, req, t0):
         try:
             rec = self._retry(lambda: self.adapter.fetch(handle))
-        except Transient:
+        except Exception as e:
+            if not self._absorb(e):
+                raise
             return self._error_record(req, t0)
         rec = copy.deepcopy(rec)
         rec["req_id"] = req["req_id"]

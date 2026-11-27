@@ -1,5 +1,5 @@
-"""coach CLI entry (L7): python -I coach.py doctor | probe | init | run --until HH:MM | lock | freeze
-[--world fake|live] [--check]. See README.md."""
+"""coach CLI entry (L7): python -I coach.py doctor | probe | init | run --until HH:MM | lock | freeze |
+bench variant [--world fake|live] [--check]. See README.md."""
 import os
 import sys
 

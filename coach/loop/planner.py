@@ -5,11 +5,13 @@ tau = completed platform pairs per minute measured in the pilot.
 import datetime as _dt
 import math
 
+from . import panel
+
 TIER_A_TAU = 3.0             # STRATEGY §4: tier A at tau >= 3
 TIER_B_TAU = 1.0             # STRATEGY §4: tier B at tau 1-3, C below
 N_MAX_A = 120                # STRATEGY §4 tier A; B03-B04 simulated at n_max 120
 B_WINDOW_MIN = 25            # STRATEGY §4 tier B: n_max is what fits in 25 minutes
-MEAN_PAIRS = 70              # STRATEGY §4: eight decisions of about 70 pairs
+S06_MEAN_PAIRS = 56.8        # CONTRACT L5 S06 cross-check: mean pairs for a +20 pt edit, unconstrained
 DAY_MINUTES = 225            # STRATEGY §6: iteration 1 at 10:30, hard stop 14:15
 TWIN_CONV_PER_MIN = 36.5     # BENCHMARK-SPEC rules, SPIKE §3: 16 CLI twins in parallel
 VETO_PAIRS = 20              # STRATEGY §4 tier C: 20-pair platform veto per KEEP
@@ -23,6 +25,12 @@ BUNDLE_MIN_KEEPS = 2
 DAY_CAP_USD = 60.0           # DECISIONS M1: the coach's Claude spend is capped at $60 for the day (B11)
 
 
+def mean_pairs(n_max):
+    """Pairs per decision, re-derived (REVIEW-FINDINGS #4 #40): no KEEP before every panel scenario ran once,
+    so a decision takes at least the panel (about n_max / 2) and at least S06's +20 pt mean; at most n_max."""
+    return min(int(n_max), max(panel.scenarios(n_max), math.ceil(S06_MEAN_PAIRS)))
+
+
 def plan(tau, minutes=DAY_MINUTES, credits_per_run=None):
     tau = float(tau)
     if tau >= TIER_A_TAU:
@@ -32,7 +40,7 @@ def plan(tau, minutes=DAY_MINUTES, credits_per_run=None):
     else:
         tier, engine, n_max, bundles = "C", "twin", N_MAX_A, True
     gate_ppm = tau if engine == "platform" else TWIN_CONV_PER_MIN / 2
-    pairs_per_decision = min(MEAN_PAIRS, n_max)
+    pairs_per_decision = mean_pairs(n_max)
     fit = math.floor(minutes * gate_ppm / pairs_per_decision) if gate_ppm > 0 else 0
     usd = OPUS_STEP_USD + CONVS_PER_ITERATION * HAIKU_CONV_USD
     if engine == "twin":

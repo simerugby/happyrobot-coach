@@ -24,8 +24,11 @@ LOCK_USES = 2          # STRATEGY §4 LOCK: 2 uses at most
 LOCK_K = 3             # STRATEGY §4 LOCK: K=3
 BUNDLE_SIZE = 3        # STRATEGY §4 Bundles: the top 3 screened bullets
 NO_KEEP_MODE_SWITCH = 2  # STRATEGY §4 Stop: two rounds without a KEEP move to the next mode
+NO_FINALIST_STOP = 2     # REVIEW-FINDINGS #37: stop after 2 rounds in a row without a finalist
+LINT_MSGS = 5            # lint messages carried per rejected card into the retry (the proposer's digest)
 # Named stop reasons (run()["stop_reason"]); a requested stop carries its signal name (SIGTERM, ...).
 STOP_TIME_BOX, STOP_MAX_ROUNDS, STOP_DECISION_CAP, STOP_BUDGET = "time_box", "max_rounds", "decision_cap", "budget"
+STOP_NO_FINALIST = "no_finalist"
 
 
 @dataclasses.dataclass
@@ -53,16 +56,31 @@ class Ports:
     base_slot: str = "main"
     git_sha: str = "unknown"
     panel: Optional[Callable] = None               # gate id -> [World]: the round's SELECT sample (panel.Panel)
+    lint_bundle: Optional[Callable] = None         # (champion, card) -> [{id, severity, msg}]: L2 lint on a bundle
 
 
 class _Halt(Exception):
     """A requested stop reached a safe point."""
 
 
+class FreezeRefused(RuntimeError):
+    """freeze would promote a prompt other than the one LOCK shipped (REVIEW-FINDINGS #3 #11)."""
+
+
 def production_line(prod):
     """adapter.production() as the ledger and feed carry it: {main_id, pct, experiment_active}."""
     pct = next((t.get("pct") for t in prod.get("traffic", []) if t.get("id") == prod.get("main_id")), 0)
     return {"main_id": prod["main_id"], "pct": pct, "experiment_active": bool(prod.get("experiment_active"))}
+
+
+def gate_prereg(prereg, worlds, n_scenarios):
+    """The prereg one gate decides on (REVIEW-FINDINGS #4 #40): its guard carries this gate's own coverage,
+    n_min = the panel's scenario count and worlds = the panel's world ids, so L5 answers CONTINUE (no KEEP,
+    no guard rollback) until every panel scenario has run once. Other guard keys pass through unchanged."""
+    g = prereg.get("guard")
+    g = dict(g) if isinstance(g, dict) else {"names": g}
+    g.update(n_min=int(n_scenarios), worlds=sorted({w["world_id"] for w in worlds}))
+    return dict(prereg, guard=g)
 
 
 def words(paragraphs):
@@ -74,10 +92,46 @@ def rank_pick(cands):
     return max(cands, key=lambda c: (min(c["mean_lift"], c["worst_lift"]), -c["words"]))["id"]
 
 
-def make_bundle(cards, champion_paragraphs, apply):
-    ids, p = [c["card_id"] for c in cards], champion_paragraphs
+def _at(op, n):
+    """The champion index an op acts on; an ADD without an index appends (index n)."""
+    i = op.get("index")
+    return n if i is None else int(i)
+
+
+def bundle_members(cards):
+    """The cards a bundle may carry, in their given order (REVIEW-FINDINGS #10 #38): never a RESTRUCTURE (it
+    replaces the whole prompt, so the other bullets would vanish), and at most one UPDATE or REMOVE per
+    champion paragraph (a second one would edit the first one's result)."""
+    out, taken = [], set()
     for c in cards:
-        p = apply(p, c["op"])
+        op = c["op"]
+        if op["op"] == "RESTRUCTURE":
+            continue
+        if op["op"] in ("UPDATE", "REMOVE"):
+            if op.get("index") in taken:
+                continue
+            taken.add(op.get("index"))
+        out.append(c)
+    return out
+
+
+def apply_cards(paragraphs, cards, apply):
+    """Every card's op on the champion's own indices: applied in descending index order (an UPDATE or REMOVE
+    before an ADD at the same index), so no op shifts a paragraph a later op points at."""
+    n = len(paragraphs)
+    order = sorted(range(len(cards)), key=lambda j: (-_at(cards[j]["op"], n),
+                                                     0 if cards[j]["op"]["op"] in ("UPDATE", "REMOVE") else 1, j))
+    p = paragraphs
+    for j in order:
+        p = apply(p, cards[j]["op"])
+    return p
+
+
+def make_bundle(cards, champion_paragraphs, apply):
+    ids = [c["card_id"] for c in cards]
+    if any(c["op"]["op"] == "RESTRUCTURE" for c in cards):
+        raise ValueError("a bundle never carries a RESTRUCTURE (REVIEW-FINDINGS #10 #38)")
+    p = apply_cards(champion_paragraphs, cards, apply)
     return contracts.validate("Card", {
         "card_id": "bundle-" + "+".join(ids), "mode": "bundle", "share": min(1.0, sum(c["share"] for c in cards)),
         "cause": "+".join(c["cause"] for c in cards), "op": {"op": "RESTRUCTURE", "paragraphs": p},
@@ -105,6 +159,9 @@ class Coach:
         self.counters = {"speculation_used": 0, "speculation_discarded": 0, "storms": 0}
         self.streak = {"no_keep": 0, "inconclusive": 0, "keeps": 0, "empty": 0}
         self.skip_modes = []
+        self.retry = None      # after a round without finalists: its lint messages, for the next round (#37)
+        self.last_keep = None  # the kept lever {card_id, mode, op}: the next bundle doubles down on it
+        self._loaded = set(self.journal.data)   # steps an earlier process journaled (a restart's replay)
         self.attempts = 0      # final main-gate verdicts so far: the day-wide false-keep bound's union count
         self._stop = False
         self._spec = None
@@ -203,11 +260,13 @@ class Coach:
         caps, advs = pr["caps"], pr["adversary_models"]
         n_max = n_max or pr["n_max"]
         n_sc = scheduler.n_scenarios(worlds, caps, advs)
+        gate_pr = gate_prereg(pr, worlds, n_sc)
         runner = PairRunner(sim, self.ports.score, sleep=self.ports.sleep, should_stop=lambda: self._stop,
                             on_env=lambda ev: self._env(gid, ev))
         reg = (self.journal.once(f"{gid}/reg", lambda: list(self.ports.regressions(champ_arm, cand_arm)))
                if self.ports.regressions else [])
-        pairs, pending, next_idx, dropped, credits, b = [], [], 0, 0, 0.0, 0
+        pairs, failed, pending, next_idx, dropped, credits, b = [], [], [], 0, 0, 0.0, 0
+        ok_sc = set()          # scenarios with a pair whose arms both ran: coverage counts only these (#5)
         size = self._batch_pairs(sim)
         while True:
             key = f"{gid}/b{b}"
@@ -228,15 +287,21 @@ class Coach:
                     cr = sum(float((r.get("platform") or {}).get("credits") or 0) for r in out["records"].values())
                     res = self.journal.put(key, {"pairs": out["pairs"], "requeue": out["requeue"],
                                                  "dropped": len(out["dropped"]), "next_idx": next_idx + fresh,
-                                                 "credits": cr})
+                                                 "credits": cr, "failed": out.get("failed", []),
+                                                 "ok_idx": out.get("ok_idx", [])})
             if res is not None:
+                prev = next_idx
                 pairs += res["pairs"]
+                failed += res.get("failed", [])
+                ok = res["ok_idx"] if "ok_idx" in res else range(prev, res["next_idx"])  # a pre-#5 journal line
+                ok_sc |= {i % n_sc for i in ok} if n_sc else set()
                 pending, next_idx = res["requeue"], res["next_idx"]
                 dropped += res["dropped"]
                 credits += res["credits"]
                 b += 1
-            covered = next_idx >= n_sc and not pending
-            v = self.ports.decide(pairs, self.ports.aa, pr, reg, n_max)
+            covered = len(ok_sc) >= n_sc and not pending
+            # a pair dropped after its re-queue reaches the gate with its failed arm(s): guard:run_fail sees it
+            v = self.ports.decide(pairs + failed, self.ports.aa, gate_pr, reg, n_max)
             exhausted = res is None or (next_idx >= n_max and not pending)
             if v["decision"] == "KEEP" and not covered:
                 if not exhausted:
@@ -266,6 +331,10 @@ class Coach:
                "skip_modes": skip}
         if self.train_epoch:
             ctx["train_epoch"] = self.train_epoch   # absent at 0: round keys before any empty round stay put
+        if self.retry and not speculative:
+            ctx["retry"] = copy.deepcopy(self.retry)   # the empty round's lint messages (#37)
+        if self.last_keep:
+            ctx["double_down"] = dict(self.last_keep)   # AI-ALPHA 2: push the kept lever further
         return ctx
 
     def _prep_key(self, n, champ, ctx):
@@ -323,9 +392,10 @@ class Coach:
         return None
 
     def run(self, until=None, max_rounds=None):
-        """Rounds until a named stop: `until` (HH:MM or datetime), max_rounds, the decision or budget cap, or a
-        requested stop. An empty queue never ends the run: the next round re-reads TRAIN and moves to the
-        next mode."""
+        """Rounds until a named stop: `until` (HH:MM or datetime), max_rounds, the decision or budget cap,
+        no_finalist, or a requested stop. A round without finalists is retried once: the next round re-reads
+        TRAIN with the lint messages and skips the rejected modes; a second empty round in a row stops the run
+        (no_finalist), and a restart after that stop retries again instead of replaying it (#37)."""
         if until is None and max_rounds is None:
             raise ValueError("run() needs until or max_rounds: it stops only at the time box or a named stop")
         self.setup()
@@ -348,6 +418,13 @@ class Coach:
                     self.journal.put(f"r{n}/now", now)
                 self._round(n, max_rounds)
                 n += 1
+                if self.streak["empty"] >= NO_FINALIST_STOP:
+                    if f"r{n - 1}/stop" in self._loaded:
+                        self.streak["empty"] = 0    # an earlier process stopped here: this restart is the retry
+                    else:
+                        self.journal.once(f"r{n - 1}/stop", lambda: STOP_NO_FINALIST)
+                        reason = STOP_NO_FINALIST
+                        break
         except _Halt:
             self.stopped = True
         finally:
@@ -383,6 +460,7 @@ class Coach:
 
     def _round(self, n, max_rounds):
         prep = self._prepare(n)
+        self.retry = None
         for r in prep.get("rejected", []):
             c = r.get("card") or {}
             valid = contracts.is_valid("Card", c)
@@ -396,14 +474,18 @@ class Coach:
             self._led(f"r{n}/none", "CANDIDATE", candidate_id=f"r{n}-none", parent=self.champion["id"],
                       decision="NO_FINALIST", lint=[], proposer=prep.get("proposer") or "none",
                       cost=self._cost(prep.get("cost_usd", 0.0)))
-            self._empty_round(prep)
+            self._empty_round(prep, n)
             return False
         due = planner.bundle_due(self.ports.tier, self.streak["inconclusive"], self.journal.get(f"r{n}/now"),
                                  self.streak["keeps"])
-        if due and len(finalists) >= 2:
-            card = make_bundle(finalists[:BUNDLE_SIZE], self.champion["paragraphs"], self.ports.apply)
-        else:
-            card = finalists[0]
+        members = self._bundle_pick(finalists) if due else []
+        card = None
+        if len(members) >= 2:
+            card = make_bundle(members, self.champion["paragraphs"], self.ports.apply)
+            if self._bundle_rejected(n, card, prep):
+                card, members = None, []
+        if card is None:
+            card, members = finalists[0], []
         self.gate_live = f"r{n}-{card['card_id']}"   # set before the speculation starts: it runs during this gate
         replaying = f"r{n}-{card['card_id']}/verdict" in self.journal   # a known verdict: nothing to overlap
         if (max_rounds is None or n < max_rounds) and not self.replay_only and not replaying:
@@ -419,20 +501,61 @@ class Coach:
             if self.streak["no_keep"] >= NO_KEEP_MODE_SWITCH and card["mode"] not in self.skip_modes:
                 self.skip_modes.append(card["mode"])
         if d == "ROLLBACK" and card.get("bundle_of"):
-            self.bisect([c for c in finalists[:BUNDLE_SIZE]], f"r{n}")
+            self.bisect(members, f"r{n}")
         return True
 
-    def _empty_round(self, prep):
-        """READINESS risk 3: an empty queue moves on instead of ending the run. The next round re-reads TRAIN
-        (fresh conversations) and skips this round's top mode; once every mode is skipped, all come back."""
+    def _bundle_pick(self, finalists):
+        """The bundle's bullets: the top BUNDLE_SIZE bundle_members in race order, one of them on the kept
+        lever's (mode, op) when a finalist has it (AI-ALPHA 2: double down on a kept lever)."""
+        pool = bundle_members(finalists)
+        top = pool[:BUNDLE_SIZE]
+        lk = self.last_keep
+        same = lambda c: lk and (c["mode"], c["op"]["op"]) == (lk["mode"], lk["op"])  # noqa: E731
+        if lk and len(top) >= 2 and not any(same(c) for c in top):
+            more = next((c for c in pool[BUNDLE_SIZE:] if same(c)), None)
+            if more is not None:
+                top = top[:-1] + [more]
+        return top
+
+    def _bundle_rejected(self, n, card, prep):
+        """REVIEW-FINDINGS #38: the composed bundle is linted before the gate; a blocking item rejects it (its
+        own REJECTED_LINT line) and the round gates its top finalist alone."""
+        if not self.ports.lint_bundle:
+            return False
+        lint = self.journal.once(f"r{n}/bundle-lint/{card['card_id']}",
+                                 lambda: list(self.ports.lint_bundle(self.champion, card)))
+        blocks = [x for x in lint if x.get("severity", "block") == "block"]
+        if not blocks:
+            prep.setdefault("lint", {})[card["card_id"]] = lint
+            return False
+        self._led(f"r{n}/rej/{card['card_id']}", "CANDIDATE", candidate_id=card["card_id"],
+                  parent=self.champion["id"], card=card, diff=self._diff(card["op"]), lint=lint,
+                  decision="REJECTED_LINT", proposer=prep.get("proposer") or "none")
+        return True
+
+    def _empty_round(self, prep, n):
+        """REVIEW-FINDINGS #37: a round without finalists is retried once. The next round re-reads TRAIN (fresh
+        conversations), carries this round's lint messages (ctx retry) and skips the modes whose cards were
+        rejected, else this round's top mode; once every mode is skipped, all come back. run() stops after
+        NO_FINALIST_STOP such rounds in a row."""
         self.streak["empty"] += 1
         self.train_epoch += 1
+        lint, rejected_modes = [], []
+        for r in prep.get("rejected") or []:
+            c = r.get("card") or {}
+            msgs = [f"{x.get('id')}: {x.get('msg')}" for x in r.get("lint") or []
+                    if x.get("severity", "block") == "block"]
+            lint.append({"card_id": c.get("card_id"), "mode": c.get("mode"),
+                         "decision": r.get("decision", "REJECTED_LINT"), "lint": msgs[:LINT_MSGS]})
+            if c.get("mode") and c["mode"] not in rejected_modes:
+                rejected_modes.append(c["mode"])
+        self.retry = {"after_round": n, "rejected": lint} if lint else None
         modes = (prep.get("train") or {}).get("modes") or []
-        if modes:
-            if modes[0] not in self.skip_modes:
-                self.skip_modes.append(modes[0])
-        elif self.skip_modes:
-            self.skip_modes = []
+        skip = rejected_modes or modes[:1]
+        if skip and not set(modes) <= set(skip):
+            self.skip_modes += [m for m in skip if m not in self.skip_modes]
+        elif self.skip_modes or skip:
+            self.skip_modes = []   # skipping would leave the retry no mode: all come back, with the lint messages
 
     def _diff(self, op):
         """The frozen diff of an op on the champion; an op that does not apply has none."""
@@ -484,6 +607,8 @@ class Coach:
             self.history.append(new)
             self.watch_target = (new, champ)
             self.champion = new
+            self.last_keep = ({"card_id": card["card_id"], "mode": card["mode"], "op": card["op"]["op"]}
+                              if not card.get("bundle_of") else None)
         else:
             self._write(f"{gid}/reset", b1, champ["paragraphs"])
             dec = "INCONCLUSIVE" if v["decision"] == "INCONCLUSIVE" else "ROLLED_BACK"
@@ -508,10 +633,7 @@ class Coach:
         culprits, clean = [], []
 
         def para(sub):
-            p = self.champion["paragraphs"]
-            for c in sub:
-                p = self.ports.apply(p, c["op"])
-            return p
+            return apply_cards(self.champion["paragraphs"], sub, self.ports.apply)
 
         def test(sub):
             return self._twin_gate(f"{prefix}/bisect/" + "+".join(c["card_id"] for c in sub), para(sub))
@@ -568,6 +690,8 @@ class Coach:
                   platform_refs={"commit": cid}, cost=self._cost(hr_credits=credits))
         self.champion = prev
         self.history = [h for h in self.history if h["id"] != new["id"]]
+        if self.last_keep and self.last_keep["card_id"] == new["id"]:
+            self.last_keep = None     # the lever is refuted: no double down on it
         return {"decision": "ROLLED_BACK", "verdict": rv}
 
     # ------------------------------------------------------------ final pick
@@ -682,22 +806,77 @@ class Coach:
                 self._find_use(previous) or len(self.lock_uses()) < LOCK_USES):
             uses.append(self._lock_use(previous, K))
         shipped = next((u for u in uses if u["ship"]), None)
+        ship_p = (pick if shipped is uses[0] else previous)["paragraphs"] if shipped else self.v0["paragraphs"]
+        seal = self._seal_ship(shipped["id"] if shipped else "v0", ship_p)
         return {"uses": uses, "ship": shipped["id"] if shipped else "v0",
-                "significant": bool(shipped and shipped["significant"])}
+                "significant": bool(shipped and shipped["significant"]), "ship_hash": seal["prompt_hash"]}
+
+    def _seal_ship(self, ship_id, paragraphs):
+        """REVIEW-FINDINGS #3 #11: LOCK writes and seals the prompt it ships into the champion slot and journals
+        {id, prompt_hash, adapter_hash, seal}; freeze promotes that slot only while it still holds that hash."""
+        ph = self.ports.prompt_hash(paragraphs)
+        slot = self._slot(SLOT_CHAMPION)
+        self._write(f"lock/ship@{ph}/write", slot, paragraphs)
+        sid = self._seal(f"lock/ship@{ph}/seal", slot, f"LOCK ship {ship_id}")
+        rec = self.journal.once("lock/ship", lambda: {
+            "id": ship_id, "prompt_hash": ph, "seal": sid,
+            "adapter_hash": self.ports.adapter.read_agent(slot)["prompt_hash"]})
+        if rec["prompt_hash"] != ph:
+            raise RuntimeError(f"LOCK already shipped {rec['id']} ({rec['prompt_hash'][:12]}), not {ship_id}")
+        return rec
+
+    def lock_seal(self):
+        """The journaled LOCK ship seal, or None before any LOCK."""
+        return self.journal.get("lock/ship")
 
     # ------------------------------------------------------------ freeze
-    def freeze(self, check=False, out=print):
-        """Production to 100% champion, no experiment; prints production() either way."""
+    def _seal_check(self, slot, require_lock):
+        """None when freeze may promote the champion slot, else the refusal (REVIEW-FINDINGS #3 #11): once LOCK
+        sealed a prompt the slot must hold exactly it; before any LOCK, require_lock (the CLI) allows only v0
+        (a day without a KEEP ships v0), never an unLOCKed KEEP."""
+        seal = self.lock_seal()
+        if seal is None and not require_lock:
+            return None
+        try:
+            snap = self.ports.adapter.read_agent(slot) if slot else None
+        except contracts.HRError as e:
+            return f"the champion slot {slot} does not read back ({e})"
+        if seal is None:
+            v0 = self.journal.get("v0")
+            if snap and v0 is not None and self.ports.prompt_hash(snap["paragraphs"]) == self.ports.prompt_hash(v0):
+                return None
+            return "no LOCK seal in the journal and the champion slot is not v0: run `lock` first"
+        got = snap["prompt_hash"] if snap else None
+        if got != seal.get("adapter_hash"):
+            return (f"the champion slot holds {str(got)[:12]}, but LOCK shipped {seal['id']} "
+                    f"({str(seal.get('adapter_hash'))[:12]}): re-run `lock`, which re-seals the shipped prompt")
+        return None
+
+    def freeze(self, check=False, out=print, require_lock=False):
+        """Production to 100% champion, no experiment; prints production() either way. Once a LOCK has sealed
+        its shipped prompt, freeze refuses (FreezeRefused) while the champion slot holds any other prompt;
+        require_lock (the CLI) also refuses an unLOCKed champion other than v0."""
         import json
         ad = self.ports.adapter
+        known = self.champion["slot"] if self.champion else self.journal.get(f"slot/{SLOT_CHAMPION}")
         if check:
             prod = ad.production()
+            seal = self.lock_seal()
+            why = self._seal_check(known, require_lock)
             out(f"freeze --check: would put 100% on the champion ({self.champion['id'] if self.champion else 'current'})"
-                ", experiment off")
+                ", experiment off" + (f"; LOCK seal {seal['id']} {seal['prompt_hash'][:12]}" if seal else
+                                      "; no LOCK seal"))
+            if why:
+                out(f"freeze --check: would refuse: {why}")
             out("production: " + json.dumps(prod, sort_keys=True))
-            return {"production": prod, "action": "none"}
+            return {"production": prod, "action": "none", "refuse": why}
+        if require_lock and not known:
+            raise FreezeRefused(self._seal_check(None, True))     # no run in this journal: no slot is created
         # no setup(): it writes v0 into the champion slot, and freeze must promote what that slot holds
-        slot = self.champion["slot"] if self.champion else self._slot(SLOT_CHAMPION)
+        slot = known or self._slot(SLOT_CHAMPION)
+        why = self._seal_check(slot, require_lock)
+        if why:
+            raise FreezeRefused(why)
         prod = ad.production()
         champ_hash = ad.read_agent(slot)["prompt_hash"]
         label = self.champion["id"] if self.champion else f"champion@{champ_hash[:12]}"

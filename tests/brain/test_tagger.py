@@ -6,6 +6,7 @@ import unittest
 
 from coach import contracts
 from coach.brain import tag
+from coach.brain import system as S
 from coach.stubs import StubLLM
 from tests.brain import fixtures as F
 
@@ -115,6 +116,62 @@ class TagSchema(unittest.TestCase):
         tags = tag([F.call_record("r5")], F.TAXONOMY, llm_fn=StubLLM(fn=fn).complete)
         self.assertEqual(tags[0]["triage"], "unwinnable")
         self.assertIsNone(tags[0]["pivot_i"])
+
+
+def world(expect):
+    return dict(contracts.example("World"), expect=expect)
+
+
+class TagUnwinnable(unittest.TestCase):
+    """REVIEW #48: code, not the model, decides unwinnable. "No need" and "no authority" losses on a buyer an
+    allowed offer can meet stay in the agent or simulator counts instead of being dropped."""
+    NO_NEED = {"triage": "unwinnable", "loss": "process", "stage": "none", "pivot_i": None, "code": "NONE",
+               "note": "buyer said there is no need", "quote": "Okay. Bye."}
+
+    def test_a_feasible_world_refuses_unwinnable_and_the_retry_gives_an_agent_tag(self):
+        stub = StubLLM(fn=responder(bad_first=lambda r: dict(self.NO_NEED, loss="price")))
+        tags = tag([F.call_record("r1")], F.TAXONOMY, llm_fn=stub.complete, worlds={"r1": world("close")})
+        self.assertEqual(len(stub.calls), 2)
+        self.assertIn("feasible", stub.calls[1]["req"]["messages"][-1]["content"])
+        self.assertEqual(tags[0]["triage"], "agent")
+
+    def test_a_feasible_world_never_yields_an_unwinnable_tag(self):
+        for expect in ("close", "adversarial"):
+            with self.subTest(expect):
+                stub = StubLLM(fn=lambda req: json.dumps(dict(self.NO_NEED, loss="price")))
+                log = []
+                tags = tag([F.call_record("r1")], F.TAXONOMY, llm_fn=stub.complete, log=log,
+                           worlds=lambda rid, e=expect: world(e))
+                self.assertEqual(tags, [])
+                self.assertEqual([e["event"] for e in log], ["unreadable"])
+
+    def test_an_infeasible_world_is_tagged_unwinnable_by_code_without_a_model_call(self):
+        stub = StubLLM(fn=responder())
+        log = []
+        recs = F.call_records()[:2]
+        tags = tag(recs, F.TAXONOMY, llm_fn=stub.complete, log=log,
+                   worlds={"r1": world("walk"), "r2": world("close")})
+        self.assertEqual([t["req_id"] for t in tags], ["r1", "r2"])
+        t = contracts.validate("Tag", tags[0])
+        self.assertEqual((t["triage"], t["code"], t["pivot_i"], t["loss"]), ("unwinnable", "NONE", None, "price"))
+        self.assertTrue(any(S.quote_in(t["quote"], x["text"]) for x in recs[0]["turns"]))
+        self.assertEqual(len(stub.calls), 1)
+        self.assertIn(("unwinnable", "r1"), [(e["event"], e.get("req_id")) for e in log])
+        self.assertEqual(tags[1]["triage"], "agent")
+
+    def test_without_a_world_no_need_or_no_authority_is_not_unwinnable(self):
+        for note in ("buyer said there is no need", "caller has no authority to sign"):
+            with self.subTest(note):
+                stub = StubLLM(fn=responder(bad_first=lambda r, n=note: dict(self.NO_NEED, note=n)))
+                tags = tag([F.call_record("r1")], F.TAXONOMY, llm_fn=stub.complete)
+                self.assertEqual(len(stub.calls), 2)
+                self.assertIn("loss price", stub.calls[1]["req"]["messages"][-1]["content"])
+                self.assertEqual(tags[0]["triage"], "agent")
+
+    def test_the_tag_prompt_no_longer_lists_no_need_or_no_authority_as_unwinnable(self):
+        line = next(x for x in S.tag_system().splitlines() if x.strip().startswith("- unwinnable:"))
+        self.assertNotIn("no need, no authority", line)
+        self.assertIn("decides unwinnable", line)
 
 
 class TagQuotes(unittest.TestCase):

@@ -1,14 +1,20 @@
 """The keep/rollback gate (STRATEGY §4, S05, S06, G05). Pure: no I/O, no clock, no global randomness.
 
-Fail-closed scoring (G05 §2): an arm whose Outcome has sold=None or ambiguous=True is a run failure and
-counts as the challenger's worst case: a failed candidate arm is a loss (sold 0, revenue 0); a failed
-champion arm is a win (sold 1, revenue = the largest champion revenue reported in the set).
+Run failures (G05 §2): an arm whose Outcome has sold=None or ambiguous=True is a run failure. A pair with a
+failed arm is dropped from the sign test, the archetype and revenue guards and coverage, and counts only in
+guard:run_fail, the one asymmetric place (REVIEW-FINDINGS #1: ambiguity hits both arms alike, and scoring it
+as the candidate's worst case meant a candidate with unpriced sales could never win a pair). n_max counts
+every pair (spend). Candidate invariant violations count on every pair, dropped or not.
 
 decide() order, first match wins:
   1. any candidate invariant violation            -> ROLLBACK invariant:<first id, sorted>
   2. L >= L_keep and k < m-k                      -> ROLLBACK harm
+  2b. L_up(kh, mh) >= L_keep and kh > mh-kh       -> ROLLBACK guard:run_fail, over arms with sold=None only
+       (kh cand-only, mh discordant): a broken candidate leaves no discordant pair, so nothing else stops the
+       spend; an ambiguous arm is left out here because with remark-only sale signals every sale is
+       ambiguous, and a candidate that sold more would trip it
   3. L >= L_keep and k > m-k
-       pairs < n_min, or a pre-registered world unseen   -> CONTINUE (no KEEP before coverage)
+       scored pairs < n_min, or a pre-registered world with no scored pair -> CONTINUE (no KEEP before coverage)
        guards, in this order (first failure is the reason):
          archetype  net_s = (m_s-k_s)-k_s <= c_s*sqrt(m_s); c_s = aa.q95_net[s], else 1.645
          revenue    cluster-bootstrap lower bound of mean(cand-champ revenue) >= -aa.rev_half_band, else 0
@@ -66,24 +72,28 @@ def _sorted_unique(pairs):
 
 
 def _score(pairs, metric):
-    """Per pair: (d in {-1,0,1}, revenue delta, champ_failed, cand_failed, pair)."""
-    hmax = max([0.0] + [float(p["champion"]["revenue"]) for p in pairs])
+    """Per pair: (d in {-1,0,1}, revenue delta, champ_failed, cand_failed, pair); d and the delta are None on
+    a pair with a failed arm (dropped)."""
     rows = []
     for p in pairs:
         h, c = p["champion"], p["candidate"]
         hf, cf = _failed(h), _failed(c)
-        hs = 1 if hf else h["sold"]
-        cs = 0 if cf else c["sold"]
-        hr = hmax if hf else float(h["revenue"])
-        cr = 0.0 if cf else float(c["revenue"])
-        d = (cs - hs) if metric == "close" else (cr > hr) - (cr < hr)
+        if hf or cf:
+            rows.append((None, None, hf, cf, p))
+            continue
+        hr, cr = float(h["revenue"]), float(c["revenue"])
+        d = (c["sold"] - h["sold"]) if metric == "close" else (cr > hr) - (cr < hr)
         rows.append((d, cr - hr, hf, cf, p))
     return rows
 
 
+def _scored(rows):
+    return [r for r in rows if r[0] is not None]
+
+
 def _rev_ci(rows, boot):
     by_world = {}
-    for d, dr, hf, cf, p in rows:
+    for d, dr, hf, cf, p in _scored(rows):
         s, n = by_world.get(p["world_id"], (0.0, 0))
         by_world[p["world_id"]] = (s + dr, n + 1)
     clusters = [by_world[w] for w in sorted(by_world)]
@@ -132,11 +142,12 @@ def _decide(pairs, aa, prereg, reg, n_max):
     pairs = _sorted_unique(pairs)
     rows = _score(pairs, prereg["metric"])
     n = len(rows)
+    ok = _scored(rows)
 
-    k = sum(1 for r in rows if r[0] > 0)
-    m = sum(1 for r in rows if r[0] != 0)
+    k = sum(1 for r in ok if r[0] > 0)
+    m = sum(1 for r in ok if r[0] != 0)
     arch = {}
-    for d, _, _, _, p in rows:
+    for d, _, _, _, p in ok:
         a = arch.setdefault(p["archetype"], [0, 0])
         a[0] += d > 0
         a[1] += d != 0
@@ -159,9 +170,13 @@ def _decide(pairs, aa, prereg, reg, n_max):
     L = stats.mixture_L(k, m)
     if L >= L_keep and k < m - k:
         return out("ROLLBACK", "harm")
+    kh = sum(1 for r in rows if r[4]["candidate"]["sold"] is None and r[4]["champion"]["sold"] is not None)
+    mh = kh + sum(1 for r in rows if r[4]["champion"]["sold"] is None and r[4]["candidate"]["sold"] is not None)
+    if kh > mh - kh and stats.mixture_L_up(kh, mh) >= L_keep:
+        return out("ROLLBACK", "guard:run_fail")
     if L >= L_keep and k > m - k:
-        seen = {p["world_id"] for p in pairs}
-        if n < n_min or any(w not in seen for w in worlds):
+        seen = {r[4]["world_id"] for r in ok}
+        if len(ok) < n_min or any(w not in seen for w in worlds):
             return out("CONTINUE", None) if n < n_max else out("INCONCLUSIVE", "n_max")
         ci = _rev_ci(rows, boot)
         over = [(v["net"] - v["bound"], s) for s, v in per_arch.items() if v["net"] > v["bound"]]
@@ -195,8 +210,9 @@ def aa_bands(pairs, reg=None):
     pairs = _sorted_unique(pairs)
     rows = _score(pairs, "close")
     n = len(rows)
+    ok = _scored(rows)
     net_w = {}
-    for d, _, _, _, p in rows:
+    for d, _, _, _, p in ok:
         key = (p["archetype"], p["world_id"])
         nw, mw = net_w.get(key, (0, 0))
         net_w[key] = (nw - d, mw + (d != 0))
@@ -207,10 +223,10 @@ def aa_bands(pairs, reg=None):
         c = stats.quantile_of_flips([nw for nw, _ in ws], 0.95, seed=_seed(s)) / math.sqrt(ms) if ms else Z95
         q95[s] = max(Z95, c)
     lo, hi = _rev_ci(rows, LOCK_BOOT)
-    hs = [1 if r[2] else r[4]["champion"]["sold"] for r in rows]
-    cs = [0 if r[3] else r[4]["candidate"]["sold"] for r in rows]
+    hs = [r[4]["champion"]["sold"] for r in ok]
+    cs = [r[4]["candidate"]["sold"] for r in ok]
     rho = _phi(hs, cs)
-    m = sum(1 for r in rows if r[0] != 0)
+    m = sum(1 for r in ok if r[0] != 0)
     mf = 0
     for r in reg or []:
         h = True if r.get("champion") is None else bool(r["champion"])
@@ -218,7 +234,7 @@ def aa_bands(pairs, reg=None):
         mf += h != c
     return contracts.validate("AABands", {
         "q95_net": q95, "rev_half_band": ((hi - lo) / 2) if lo is not None else 0.0,
-        "F95": stats.q95_signflip(mf), "rho": rho, "disc_rate": (m / n) if n else 0.0, "pairs": n})
+        "F95": stats.q95_signflip(mf), "rho": rho, "disc_rate": (m / len(ok)) if ok else 0.0, "pairs": n})
 
 
 def _seed(s):
@@ -247,7 +263,7 @@ def aa_sanity(aa_pairs=None, planted_pairs=None, L_keep=contracts.L_KEEP):
     """
     res = {"ok": True, "reason": None, "aa_L": None, "planted_k": None, "planted_m": None}
     if aa_pairs:
-        rows = _score(_sorted_unique([contracts.validate("Pair", p) for p in aa_pairs]), "close")
+        rows = _scored(_score(_sorted_unique([contracts.validate("Pair", p) for p in aa_pairs]), "close"))
         k = sum(1 for r in rows if r[0] > 0)
         m = sum(1 for r in rows if r[0] != 0)
         res["aa_L"] = stats.mixture_L(k, m)
@@ -257,8 +273,8 @@ def aa_sanity(aa_pairs=None, planted_pairs=None, L_keep=contracts.L_KEEP):
     if planted_pairs is not None:
         rows = _score(_sorted_unique([contracts.validate("Pair", p) for p in planted_pairs]), "close")
         sold = sum(1 for r in rows if not r[3] and r[4]["candidate"]["sold"] == 1)
-        k = sum(1 for r in rows if r[0] > 0)
-        m = sum(1 for r in rows if r[0] != 0)
+        k = sum(1 for r in _scored(rows) if r[0] > 0)
+        m = sum(1 for r in _scored(rows) if r[0] != 0)
         res.update(planted_k=k, planted_m=m)
         if sold:
             res.update(ok=False, reason="arm_swap")
@@ -270,24 +286,24 @@ def aa_sanity(aa_pairs=None, planted_pairs=None, L_keep=contracts.L_KEEP):
 def lock_report(pairs):
     """LOCK readout, candidate = the pick, champion = v0 (STRATEGY §4, R07).
 
-    rate, v0_rate: close rates of the pick and of v0 as fractions, fail-closed (a failed pick arm is a loss, a
-    failed v0 arm a sale); lift_pp: 100*(rate - v0_rate); rel: lift / v0 rate (None at a 0 rate);
-    ci: 95% world-cluster bootstrap of lift_pp, 10,000 resamples; sign_p: exact two-sided sign test over
-    worlds' mean differences (ties dropped); n: pairs.
+    A pair with a failed arm is dropped (#1), so every number is over the n scored pairs.
+    rate, v0_rate: close rates of the pick and of v0 as fractions; lift_pp: 100*(rate - v0_rate);
+    rel: lift / v0 rate (None at a 0 rate); ci: 95% world-cluster bootstrap of lift_pp, 10,000 resamples;
+    sign_p: exact two-sided sign test over worlds' mean differences (ties dropped); n: scored pairs.
     """
     for p in pairs:
         contracts.validate("Pair", p)
     pairs = _sorted_unique(pairs)
-    rows = _score(pairs, "close")
+    rows = _scored(_score(pairs, "close"))
     n = len(rows)
     if n == 0:
-        raise GateError("lock_report needs pairs")
+        raise GateError("lock_report needs pairs with both arms scored")
     by_world = {}
     for d, _, _, _, p in rows:
         s, c = by_world.get(p["world_id"], (0, 0))
         by_world[p["world_id"]] = (s + d, c + 1)
-    base = sum(1 if r[2] else r[4]["champion"]["sold"] for r in rows) / n
-    rate = sum(0 if r[3] else r[4]["candidate"]["sold"] for r in rows) / n
+    base = sum(r[4]["champion"]["sold"] for r in rows) / n
+    rate = sum(r[4]["candidate"]["sold"] for r in rows) / n
     lift = 100.0 * sum(r[0] for r in rows) / n
     lo, hi = stats.cluster_bootstrap([by_world[w] for w in sorted(by_world)], LOCK_BOOT, SEED)
     up = sum(1 for s, _ in by_world.values() if s > 0)
@@ -298,23 +314,34 @@ def lock_report(pairs):
 
 def robust_pick(cands):
     """Final pick (STRATEGY §4, S04 §9): max of min(mean lift, worst-archetype lift) vs v0; ties go to the
-    shorter prompt, then the smaller id. cands: [{id, pairs: Pair[] (candidate vs v0), words: int}]."""
+    shorter prompt, then the smaller id. cands: [{id, pairs: Pair[] (candidate vs v0), words: int}].
+
+    Pairs with a failed arm are dropped (#1); a candidate with no scored pair ranks after every other one.
+    The worst archetype is taken over archetypes where some candidate has a discordant pair (#41, DELTA-SPEC
+    D10 test 1): one that every candidate ties on (both arms always lose, or always sell) says nothing about
+    the ranking, and at lift 0 it tied every positive champion at 0. With no such archetype, worst = mean."""
     if not cands:
         raise GateError("robust_pick needs at least one candidate")
-    scored = []
+    per = []
     for c in cands:
         ps = c.get("pairs") or []
         if not ps:
             raise GateError(f"candidate {c.get('id')!r} has no pairs")
         for p in ps:
             contracts.validate("Pair", p)
-        rows = _score(ps, "close")
-        mean = sum(r[0] for r in rows) / len(rows)
-        arch = {}
-        for d, _, _, _, p in rows:
-            a = arch.setdefault(p["archetype"], [0, 0])
-            a[0] += d
-            a[1] += 1
-        worst = min(s / n for s, n in arch.values())
-        scored.append((-round(min(mean, worst), 12), int(c.get("words", 0)), str(c["id"])))
+        per.append((c, _scored(_score(ps, "close"))))
+    live = {r[4]["archetype"] for _, rows in per for r in rows if r[0] != 0}
+    scored = []
+    for c, rows in per:
+        score = -math.inf
+        if rows:
+            arch = {}
+            for d, _, _, _, p in rows:
+                if p["archetype"] in live:
+                    a = arch.setdefault(p["archetype"], [0, 0])
+                    a[0] += d
+                    a[1] += 1
+            mean = sum(r[0] for r in rows) / len(rows)
+            score = round(min(mean, min((s / n for s, n in arch.values()), default=mean)), 12)
+        scored.append((-score, int(c.get("words", 0)), str(c["id"])))
     return min(scored)[2]

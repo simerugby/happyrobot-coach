@@ -1,7 +1,7 @@
 """The per-round SELECT panel (orchestrator decision, 2026-11-27).
 
-Each round gates on a stratified sample of SELECT: at most n_max scenarios (world x cap x adversary model),
-whole worlds only, allocated over archetypes by largest remainder, and drawn deterministically from the panel
+Each round gates on a stratified sample of SELECT: about n_max/2 scenarios (world x cap x adversary model;
+REVIEW-FINDINGS #4 #40: a panel of n_max scenarios lands a KEEP only at pair n_max), whole worlds only, allocated over archetypes by largest remainder, and drawn deterministically from the panel
 seed that the PREREG ledger line carries (Prereg.guard.panel). Every world of the sample therefore runs once
 inside n_max, so the gate's "no KEEP before every scenario ran once" rule can be met and a KEEP is reachable.
 Different rounds draw different samples (the seed is salted with the round key); Coverage reports how much
@@ -10,6 +10,8 @@ of SELECT the rounds have touched.
 import hashlib
 
 RULE = "stratified_by_archetype"
+PANEL_SHARE = 2      # REVIEW-FINDINGS #4 #40: the panel holds about n_max / 2 scenarios
+PER_WORLD = 4        # STRATEGY §4/§5: 2 caps x 2 adversary models per world (wiring.CAPS x wiring.ADVERSARY_MODELS)
 
 
 def _u(*parts):
@@ -21,10 +23,20 @@ def seed_for(splits_hash):
     return _u("panel", splits_hash)[:16]
 
 
+def n_worlds(n_max, per_world=PER_WORLD):
+    """Worlds per panel: whole worlds filling about n_max / PANEL_SHARE scenarios, at least one."""
+    return max(1, (int(n_max) // PANEL_SHARE) // max(1, int(per_world)))
+
+
+def scenarios(n_max, per_world=PER_WORLD):
+    """Scenarios per panel: a gate cannot KEEP before it has run each of them once."""
+    return n_worlds(n_max, per_world) * max(1, int(per_world))
+
+
 def spec(seed, n_max, caps, adversary_models):
     """Prereg.guard.panel: what the PREREG line pre-registers about the per-round panel."""
     per_world = len(caps) * len(adversary_models)
-    return {"rule": RULE, "seed": seed, "max_pairs": int(n_max), "worlds": max(1, int(n_max) // max(1, per_world))}
+    return {"rule": RULE, "seed": seed, "max_pairs": int(n_max), "worlds": n_worlds(n_max, per_world)}
 
 
 def allocate(counts, n):

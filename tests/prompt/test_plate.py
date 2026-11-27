@@ -163,6 +163,31 @@ class Restructure(unittest.TestCase):
                                  "2. Quote the standard plan at 1800 per month.")
         self.assertIsNone(rule_map(v0, cheap)[1]["line_i"], "a real number is still a must-keep token")
 
+    def test_negation_parity(self):
+        """#16: "not", "no" and "do" are stop words, so a flipped rule must not map; a merged or reworded one does."""
+        v0 = md_to_paragraphs("# Instructions\n1. Never quote a price before you know their problem.\n"
+                              "2. Do not discuss other carriers.\n3. Never go below 1950 per month.")
+        flip = md_to_paragraphs("# Instructions\n1. Quote a price before you know their problem.\n"
+                                "2. Discuss other carriers.\n3. Always go below 1950 per month.")
+        self.assertEqual([r["line_i"] for r in rule_map(v0, flip)], [None, None, None], rule_map(v0, flip))
+        merged = md_to_paragraphs("# Instructions\n1. Never quote a price before you know their problem, and do not "
+                                  "discuss other carriers.\n2. The floor is 1950 per month: never go below it.")
+        self.assertTrue(all(r["line_i"] is not None for r in rule_map(v0, merged)), rule_map(v0, merged))
+
+    def test_flipping_one_clause_of_a_rule_drops_it(self):
+        """Review of #16: recall >= 0.5 must not let the negated (or the positive) clause of a rule flip."""
+        v0 = md_to_paragraphs("# Instructions\n1. If the buyer mentions a competitor by name, do not criticise them.\n"
+                              "2. When the buyer asks if you are a bot, tell them you are an AI assistant.\n"
+                              "3. Avoid quoting the floor price.")
+        flip = md_to_paragraphs("# Instructions\n1. If the buyer mentions a competitor by name, criticise them.\n"
+                                "2. When the buyer asks if you are a bot, do not tell them you are an AI assistant.\n"
+                                "3. Quote the floor price.")
+        self.assertEqual([r["line_i"] for r in rule_map(v0, flip)], [None, None, None], rule_map(v0, flip))
+        same = md_to_paragraphs("# Instructions\n1. If the buyer names a competitor, do not criticise them.\n"
+                                "2. When the buyer asks if you are a bot, tell them plainly you are an AI assistant.\n"
+                                "3. Never quote the floor price.")
+        self.assertTrue(all(r["line_i"] is not None for r in rule_map(v0, same)), rule_map(v0, same))
+
 
 class DottedVariable(unittest.TestCase):
     def test_dotted_variable_id_updates_and_round_trips(self):

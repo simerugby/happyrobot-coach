@@ -1,5 +1,5 @@
-"""coach.py commands: doctor | probe | init | run --until HH:MM | lock | freeze, each with --world fake|live
-and --check (read-only: prints what it would do, writes nothing, mutates nothing). Exit 0 ok, 1 a failed
+"""coach.py commands: doctor | probe | init | run --until HH:MM | lock | freeze | bench variant, each with
+--world fake|live and --check (read-only: prints what it would do, writes nothing, mutates nothing). Exit 0 ok, 1 a failed
 check, 2 a usage or environment refusal."""
 import argparse
 import datetime as _dt
@@ -15,7 +15,7 @@ import sys
 from .. import contracts
 from . import panel as panel_mod
 from . import planner, stages, wiring
-from .loop import Coach, Ports, production_line
+from .loop import Coach, FreezeRefused, Ports, production_line
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TWIN_PROCS, TWIN_MB = 16, 225          # CONTRACT Conventions / SPIKE §3: 16 twin processes at ~225 MB
@@ -42,7 +42,7 @@ def deadline(until, now=None):
 def parser():
     p = argparse.ArgumentParser(prog="coach.py", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
-    for name in ("doctor", "probe", "init", "run", "lock", "freeze"):
+    for name in ("doctor", "probe", "init", "run", "lock", "freeze", "bench"):
         s = sub.add_parser(name)
         s.add_argument("--world", choices=("fake", "live"), default="fake")
         s.add_argument("--check", action="store_true", help="read-only: print the plan, write nothing")
@@ -56,6 +56,12 @@ def parser():
                            help="deploy each KEEP in our workspace (TEAM-OPS §5); off by default")
             s.add_argument("--stage", action="store_true",
                            help="the on-stage round: one round past the journal, promotion off, VERDICT label LIVE")
+        if name == "bench":
+            s.add_argument("what", choices=("variant",))
+            s.add_argument("--bundle", required=True, help="a TRAIN bundle folder (team8-live rounds/r<n>)")
+            s.add_argument("--variant", required=True, help="the handle: coach/brain/variants/<handle>/")
+            s.add_argument("--vs", choices=("main", "none"), default="main", help="race main's proposer too")
+            s.add_argument("--variants-dir", default=os.path.join(ROOT, "coach", "brain", "variants"))
     return p
 
 
@@ -158,17 +164,20 @@ def _file_hash(path):
 GUARDS = ["archetype", "revenue", "regression", "run_fail"]   # STRATEGY §4 Guards
 
 
-def build_prereg(adapter, worlds, plan, policy_path=None, *, policy=None):
+def build_prereg(adapter, worlds, plan, policy_path=None, *, policy=None, platform_models=None):
     """The pre-registration. guard is the L5 gate's config dict (the gate ignores its other keys): the guard
-    names and the per-round SELECT panel (rule, seed, max pairs, worlds per round), so the PREREG ledger line
-    carries the panel seed."""
+    names, the per-round SELECT panel (rule, seed, max pairs, worlds per round), so the PREREG ledger line
+    carries the panel seed, and the adversary probe's platform names (None: the platform's default, #26)."""
     splits = {s: sorted(w["world_id"] for w in ws) for s, ws in worlds.items()}
     sh = contracts.canonical_hash(splits)
     caps, advs = list(wiring.CAPS), list(wiring.ADVERSARY_MODELS)
     ph = contracts.canonical_hash(policy) if policy is not None else _file_hash(policy_path)
+    guard = {"names": GUARDS, "panel": panel_mod.spec(panel_mod.seed_for(sh), plan["n_max"], caps, advs)}
+    if platform_models is not None:
+        guard["platform_models"] = dict(platform_models)
     return contracts.validate("Prereg", {
         "metric": "close",
-        "guard": {"names": GUARDS, "panel": panel_mod.spec(panel_mod.seed_for(sh), plan["n_max"], caps, advs)},
+        "guard": guard,
         "L_keep": contracts.L_KEEP, "n_max": plan["n_max"], "K": 1, "caps": caps, "adversary_models": advs,
         "splits_hash": sh, "northstars": list(adapter.describe().get("northstars", [])),
         "invariants_hash": _file_hash(os.path.join(ROOT, "assets", "playbook", "invariants.json")),
@@ -244,8 +253,12 @@ def git_sha():
 
 
 def _readonly_coach(adapter, tier="A"):
+    try:     # L2's hash, as run and lock journal it (freeze compares the champion slot with the journal's v0)
+        from ..prompt import prompt_hash
+    except Exception:  # pragma: no cover - coach.prompt exists from L2
+        prompt_hash = contracts.canonical_hash
     ports = Ports(adapter=adapter, gate_sim=None, twin=None, score=None, decide=None, lock_report=None,
-                  prepare=None, apply=None, prompt_hash=contracts.canonical_hash, ledger=None, worlds={},
+                  prepare=None, apply=None, prompt_hash=prompt_hash, ledger=None, worlds={},
                   prereg={}, aa={}, tier=tier)
     return Coach(ports, state_dir=None)
 
@@ -309,16 +322,31 @@ def cmd_run(a, adapter, label):
         return 0
     os.makedirs(a.state, exist_ok=True)
     sha = git_sha()
+    prov, c0, models = None, None, None
+    if saved:
+        models = ((saved["prereg"].get("guard") or {}) if isinstance(saved["prereg"].get("guard"), dict)
+                  else {}).get("platform_models")
+    else:   # REVIEW-FINDINGS #26: the platform sees the model names first here, before the pilot
+        prov = build_prereg(adapter, env["worlds"], planner.plan(planner.TIER_A_TAU), policy=env["policy"])
+        p0, _ = wiring.build_ports(env, prereg=prov, aa=None, tier="A", panel=None, git_sha=sha)
+        c0 = Coach(p0, state_dir=a.state)
+        from ..sim import protocol
+        probe_world = (env["worlds"].get("TRAIN") or env["worlds"]["SELECT"])[0]
+        models = stages.adversaries(c0, adapter, probe_world, prov["caps"][0], prov["adversary_models"],
+                                    protocol.variables_for)
+    env["model_map"].mapping = dict(models or {})
+    if models:
+        _say("adversaries: " + ", ".join(f"{m} -> {v if v else 'platform default'}" for m, v in models.items()))
     if a.tau is not None:
         pil = {"tau": a.tau, "source": "--tau"}
     elif pilot_saved:
         pil = pilot_saved
     else:
-        prov = saved["prereg"] if saved else build_prereg(adapter, env["worlds"], planner.plan(planner.TIER_A_TAU),
-                                                          policy=env["policy"])
-        p0, _ = wiring.build_ports(env, prereg=prov, aa=None, tier="A", panel=None, git_sha=sha)
-        pil = stages.pilot(Coach(p0, state_dir=a.state), env["platform"], env["worlds"]["SELECT"], prov["caps"],
-                           prov["adversary_models"])
+        if c0 is None:
+            prov = saved["prereg"]
+            p0, _ = wiring.build_ports(env, prereg=prov, aa=None, tier="A", panel=None, git_sha=sha)
+            c0 = Coach(p0, state_dir=a.state)
+        pil = stages.pilot(c0, env["platform"], env["worlds"]["SELECT"], prov["caps"], prov["adversary_models"])
         with open(os.path.join(a.state, "pilot.json"), "w", encoding="utf-8") as f:
             json.dump(pil, f, indent=1, sort_keys=True)
         _say(f"pilot: {pil['pairs']} pairs in {pil['seconds']} s on {pil['engine']} -> tau {pil['tau']:g}/min, "
@@ -328,7 +356,8 @@ def cmd_run(a, adapter, label):
     if saved:
         pr, tier = saved["prereg"], (saved.get("plan") or plan)["tier"]
     else:
-        pr, tier = build_prereg(adapter, env["worlds"], plan, policy=env["policy"]), plan["tier"]
+        pr, tier = build_prereg(adapter, env["worlds"], plan, policy=env["policy"], platform_models=models), \
+            plan["tier"]
     ps = _panel_spec(pr)
     pnl = panel_mod.Panel(env["worlds"]["SELECT"], ps)
     ports, _ = wiring.build_ports(env, prereg=pr, aa=None, tier=tier, panel=pnl, git_sha=sha)
@@ -344,9 +373,10 @@ def cmd_run(a, adapter, label):
             json.dump({"prereg_hash": h, "prereg": pr, "plan": plan}, f, indent=1, sort_keys=True)
         _say(f"prereg: {h[:12]} saved; PREREG ledger line carries panel seed {ps['seed']}")
     coach.setup()
-    ports.aa = stages.aa(coach, ports.gate_sim, pnl("aa"), env["gate"].aa_bands)
+    ports.aa = stages.aa(coach, ports.gate_sim, pnl("aa"), env["gate"].aa_bands,
+                         sanity=getattr(env["gate"], "aa_sanity", None))
     _say(f"aa: q95_net {json.dumps({k: round(v, 3) for k, v in ports.aa['q95_net'].items()}, sort_keys=True)}, "
-         f"rho {ports.aa['rho']:.3f}, {ports.aa['pairs']} pairs")
+         f"rho {ports.aa['rho']:.3f}, {ports.aa['pairs']} pairs; v0 invariant hits 0, A/A sanity ok")
     install_stop(coach)
     rounds = a.rounds
     if a.stage:
@@ -424,8 +454,15 @@ def _peek_lock_uses(state):
 
 
 def cmd_freeze(a, adapter, label):
+    """Promotes the champion slot only once LOCK has sealed its shipped prompt there, and only while the slot
+    still holds that prompt (REVIEW-FINDINGS #3 #11); otherwise refuses with exit 2."""
+    from .journal import Journal
+    path = os.path.join(a.state, "journal.jsonl")
     if a.check:
-        _readonly_coach(adapter).freeze(check=True, out=_say)
+        c = _readonly_coach(adapter)
+        if os.path.exists(path):
+            c.journal = Journal(path)     # reads only: a Journal writes on put(), never on load
+        c.freeze(check=True, out=_say, require_lock=True)
         return 0
     if a.world == "live" and not a.yes:
         _say("refused: freeze changes production; re-run with --yes")
@@ -433,8 +470,12 @@ def cmd_freeze(a, adapter, label):
     ledger = wiring.lanes()["append"]
     c = _readonly_coach(adapter)
     c.ports.ledger, c.ports.git_sha = ledger, git_sha()
-    c.journal = __import__("coach.loop.journal", fromlist=["Journal"]).Journal(os.path.join(a.state, "journal.jsonl"))
-    c.freeze(check=False, out=_say)
+    c.journal = Journal(path)
+    try:
+        c.freeze(check=False, out=_say, require_lock=True)
+    except FreezeRefused as e:
+        _say(f"refused: {e}")
+        return 2
     return 0
 
 
@@ -448,8 +489,35 @@ def install_stop(coach):
                 pass
 
 
+def cmd_bench(a, adapter, label):
+    """bench variant (GENERATOR card): the variant against main's proposer on one TRAIN bundle, one line."""
+    from . import variants as B
+    if a.world == "live":
+        _say("refused: bench runs on TRAIN bundles and the fake world only, never --world live")
+        return 2
+    try:
+        bundle, src = B.load_bundle(a.bundle), B.variant_dir(a.variants_dir, a.variant)
+    except B.BenchError as e:
+        _say(f"refused: {e}")
+        return 2
+    newer = B.stale(a.bundle, bundle)
+    if newer:
+        _say(f"REBASE: champion changed ({newer} holds a newer champion than {bundle.get('round')}); rebase, re-run")
+        return 1
+    if a.check:
+        _say(f"bench --check: would run {src} on {len(bundle['records'])} TRAIN records of {bundle.get('round')} "
+             f"({B.VARIANT_WALL_S} s cap), then race it{' and main' if a.vs == 'main' else ''} on the twin")
+        return 0
+    env = wiring.build_env(a.world, adapter)
+    pr = build_prereg(adapter, env["worlds"], planner.plan(planner.TIER_A_TAU), policy=env["policy"])
+    line, rc = B.compare(a.variant, bundle, lambda propose: wiring.make_composer(env, pr, env["twin"], propose),
+                         src, vs_main=a.vs == "main")
+    _say(line)
+    return rc
+
+
 CMDS = {"doctor": cmd_doctor, "probe": cmd_probe, "init": cmd_init, "run": cmd_run, "lock": cmd_lock,
-        "freeze": cmd_freeze}
+        "freeze": cmd_freeze, "bench": cmd_bench}
 
 
 def main(argv=None):

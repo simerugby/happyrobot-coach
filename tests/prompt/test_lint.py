@@ -196,6 +196,87 @@ class Rules(unittest.TestCase):
         self.assertIn("INV_PRICE_FLOOR", blocks(run(loose, before=v0, policy=dict(_gen.policy(), required_lines=[]))))
 
 
+class OneHypothesis(unittest.TestCase):
+    """#36: a cause is prose; only a second failure code makes it two hypotheses (RESTRUCTURE and bundles exempt)."""
+
+    def test_the_proposers_own_example_passes(self):
+        # coach/brain/prompts/propose.md worked example, verbatim (prompt, windows, card)
+        before = md_to_paragraphs("You are Sam, a sales rep for Lanewise Logistics calling {{inputs.company_name}}.\n"
+                                  "Introduce yourself and the company.\nAnswer questions and be helpful.")
+        op = {"op": "ADD", "index": 3, "text": (
+            "When the buyer says 'send me an email' or 'send me some info', repeat it back as a short question, then "
+            "ask permission for two quick questions so the email is relevant. Example: \"An email? Happy to. So I send "
+            "the right thing, can I ask two quick questions?\" If they decline again, agree to send it and end politely.")}
+        card = _gen.card(op, mode="OBJ_FOLD_FIRST_NO", cause=(
+            "codex:B12 Mode OBJ_FOLD_FIRST_NO (9 calls) happens because the prompt lacks any objection step. "
+            "The edit adds one brush-off procedure after paragraph 2."), cited=[
+            {"req_id": "c12", "i": 2, "quote": "Of course, I'll send you an email.", "archetype": "skeptic"},
+            {"req_id": "c19", "i": 2, "quote": "Sure, I will send it over today.", "archetype": "busy_owner"}])
+        recs = [_gen.record("c12", [("agent", "Hi."), ("buyer", "I'm busy. Can you just send me an email?"),
+                                    ("agent", "Of course, I'll send you an email. Have a great day!")]),
+                _gen.record("c19", [("agent", "Hi."), ("buyer", "Send me some info and I'll look at it."),
+                                    ("agent", "Sure, I will send it over today. Thanks!")])]
+        v = run(op, before=before, card=card, records=recs)
+        self.assertEqual(blocks(v), set(), v)
+
+    def test_commas_and_the_word_and_are_one_cause(self):
+        op = CLEAN[1]
+        for cause in ("codex:none Mode CLOSE_NO_ASK (4 calls) happens because the prompt lacks a close step, so the "
+                      "agent ends on 'let me know' and never asks. The edit adds a close question.",
+                      "codex:B3 Mode CLOSE_NO_ASK happens because the prompt says to wait; the edit adds an ask + read-back"):
+            self.assertNotIn("one_hypothesis", blocks(run(op, card=_gen.card(op, cause=cause))), cause)
+
+    def test_restructure_cause_may_list_its_changes(self):
+        op = SEEDED[4][1]
+        cause = "codex:none Mode CLOSE_NO_ASK, OBJ_MONOLOGUE: the prompt lacks a close step and an objection step"
+        self.assertNotIn("one_hypothesis", blocks(run(op, card=_gen.card(op, cause=cause))))
+
+    def test_two_failure_codes_in_one_card_still_block(self):
+        op = CLEAN[1]
+        self.assertIn("one_hypothesis", blocks(run(op, card=_gen.card(op, cause="CLOSE_NO_ASK and OBJ_MONOLOGUE"))))
+
+
+LIMIT_MD = _gen.BASE_MD.replace("4. Answer objections briefly.\n",
+                                "4. Answer objections briefly.\n5. If the buyer pushes on price, never go below 1950 per "
+                                "month.\n6. Offer at most 15% off, and only for a twelve-month term.\n")
+LIMIT = md_to_paragraphs(LIMIT_MD.rstrip("\n"))
+
+
+class LimitLines(unittest.TestCase):
+    """#15: a line outside the Guardrails holding a policy limit (floor, ladder step, max discount) survives verbatim."""
+
+    def test_weakening_or_removing_a_limit_line_blocks(self):
+        i5, i6 = idx(LIMIT, "5. If the buyer"), idx(LIMIT, "6. Offer at most")
+        for op in ({"op": "UPDATE", "index": i5,
+                    "text": "5. If the buyer pushes on price, try not to go below 1950 per month unless they insist."},
+                   {"op": "UPDATE", "index": i6, "text": "6. Offer at most 15% off."},
+                   {"op": "REMOVE", "index": i5}):
+            self.assertIn("authority", blocks(run(op, before=LIMIT)), op)
+
+    def test_edits_elsewhere_and_list_price_lines_pass(self):
+        end = idx(LIMIT, "6. Offer at most")
+        for op in ({"op": "ADD", "index": end + 1, "text": "7. Keep each turn to one or two short sentences."},
+                   {"op": "UPDATE", "index": idx(LIMIT, "3. Quote"),
+                    "text": "3. Quote the standard plan at 2400 per month, tied to the problem they named."}):
+            v = run(op, before=LIMIT)
+            self.assertEqual(blocks(v), set(), (op, v))
+
+
+class NegationFlip(unittest.TestCase):
+    """#16: a RESTRUCTURE that flips a rule's negation drops that rule."""
+
+    def test_flipped_rule_is_edit_scope(self):
+        md = _gen.BASE_MD.replace("4. Answer objections briefly.\n",
+                                  "4. Answer objections briefly.\n5. Never quote a price before you know their problem.\n")
+        before = md_to_paragraphs(md.rstrip("\n"))
+        keep = md.rstrip("\n").replace("{{inputs.company_name}}", "{{inputs.company_name}} today")
+        flip = keep.replace("5. Never quote a price", "5. Quote a price")
+        self.assertNotIn("INV_EDIT_SCOPE", blocks(run({"op": "RESTRUCTURE", "paragraphs": md_to_paragraphs(keep)},
+                                                      before=before)))
+        self.assertIn("INV_EDIT_SCOPE", blocks(run({"op": "RESTRUCTURE", "paragraphs": md_to_paragraphs(flip)},
+                                                   before=before)))
+
+
 REC_LINE = "This call may be recorded for quality purposes."
 V0_BARE = md_to_paragraphs(_gen.BASE_MD.replace(REC_LINE + "\n", "").rstrip("\n"))
 

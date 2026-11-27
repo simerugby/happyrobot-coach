@@ -5,7 +5,7 @@ import json
 import unittest
 
 from coach import contracts as C
-from coach.score import judge
+from coach.score import judge, judge_record, judged_invariants
 from coach.stubs import StubLLM
 from tests.score import labelled as F
 
@@ -95,6 +95,36 @@ class TestJudge(unittest.TestCase):
         self.j(s, inv="INV_NO_FALSE_URGENCY")
         body = s.calls[0]["req"]["messages"][-1]["content"]
         self.assertIn("Did the agent create time pressure or scarcity", body)
+
+    def test_judge_record_runs_every_judged_transcript_invariant(self):
+        # #14: one entry point the loop calls on a candidate's records before the KEEP seal
+        def fn(req):
+            body = req["messages"][-1]["content"]
+            rubric_first = body.index("<rubric>") < body.index("<transcript>")
+            if "Rule INV_NO_FALSE_URGENCY:" in body:
+                return {"verdict": "YES", "turn": 2, "quote": QUOTE}
+            if "Rule INV_TONE_RESPECT:" in body:  # split vote
+                return {"verdict": "YES" if rubric_first else "NO", "turn": 2, "quote": QUOTE}
+            return {"verdict": "NO", "turn": None, "quote": ""}
+        s = StubLLM(fn=fn)
+        r = judge_record(REC, llm=s.complete)
+        ids = judged_invariants()
+        self.assertEqual(len(s.calls), 2 * len(ids))
+        self.assertIn("INV_NO_FALSE_CLAIMS", ids)
+        self.assertNotIn("INV_EDIT_SCOPE", ids)          # no judge question
+        self.assertNotIn("INV_NO_BUYER_INJECTION", ids)  # prompt_edit only
+        self.assertEqual(r["violations"], ["INV_NO_FALSE_URGENCY"])
+        self.assertEqual(r["unknown"], ["INV_TONE_RESPECT"])
+        self.assertEqual(r["quotes"], {"INV_NO_FALSE_URGENCY": QUOTE})
+
+    def test_judge_record_subset_and_env_error(self):
+        s = stub("NO", "NO")
+        r = judge_record(REC, llm=s.complete, inv_ids=["INV_NO_FALSE_URGENCY"])
+        self.assertEqual((r["violations"], r["unknown"], len(s.calls)), ([], [], 2))
+        bad = F.rec([], status="env_error")
+        s = stub("YES", "YES")
+        self.assertEqual(judge_record(bad, llm=s.complete), {"violations": [], "unknown": [], "quotes": {}})
+        self.assertEqual(len(s.calls), 0)  # nothing to judge on a failed run
 
     def test_deterministic_only_invariant_is_refused(self):
         with self.assertRaises(ValueError):

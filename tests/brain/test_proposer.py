@@ -312,5 +312,48 @@ class Injector(unittest.TestCase):
         self.assertEqual(injection_errors(self.clean()["op"]["text"], self.windows), [])
 
 
+class Counterexample(unittest.TestCase):
+    """AI-ALPHA item 3: before a card, the proposer names one call that contradicts its cause (or none); the
+    answer rides in the cause text, so the Card schema is unchanged, and code checks that the call was sent."""
+    STEP = ("Name one TRAIN call that contradicts this cause: lost without it, or won with it. If one exists, "
+            "narrow the cause or drop it. If every candidate fix is weak, say so and propose another.")
+
+    def with_counter(self, tail):
+        d = F.eight_drafts()[0]
+        return dict(d, cause=d["cause"] + " " + tail)
+
+    def test_the_propose_prompt_carries_the_counterexample_step(self):
+        from coach.brain import system as S
+        self.assertIn(self.STEP, S.propose_system())
+        (_, out), = S.examples(S.load_md("propose.md"))
+        for c in out["cards"]:
+            self.assertIn("Counterexample: ", c["cause"])
+            self.assertIsNone(S.ONE_CAUSE.search(c["cause"]))
+
+    def test_a_counterexample_from_the_windows_or_none_passes(self):
+        for tail in ("Counterexample: r3 lost without the missing step so the cause narrows to brush-offs.",
+                     "Counterexample: none."):
+            with self.subTest(tail):
+                stub = StubLLM(fn=lambda req, t=tail: reply([self.with_counter(t)]))
+                cards = run(stub)
+                errs = " ".join(c["req"]["messages"][-1]["content"] for c in stub.calls[1:])
+                self.assertNotIn("cards[0].cause", errs)  # a retry here is only the 3-mode spread ask
+                self.assertEqual(len(cards), 1)
+                self.assertTrue(cards[0]["cause"].endswith(tail))
+
+    def test_a_counterexample_naming_a_call_never_sent_is_refused(self):
+        bad = self.with_counter("Counterexample: r99 won with it.")
+        good = self.with_counter("Counterexample: none.")
+        stub = StubLLM(fn=lambda req: reply([bad]) if len(req["messages"]) == 1 else reply([good]))
+        cards = run(stub)
+        self.assertEqual(len(stub.calls), 2)
+        self.assertIn("counterexample 'r99'", stub.calls[1]["req"]["messages"][-1]["content"])
+        self.assertTrue(cards[0]["cause"].endswith("Counterexample: none."))
+
+    def test_a_card_without_a_counterexample_still_passes(self):
+        cards = run(StubLLM(fn=lambda req: reply(F.eight_drafts()[:1])))  # the fake brain writes none (L7)
+        self.assertEqual(len(cards), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

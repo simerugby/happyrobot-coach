@@ -24,10 +24,13 @@ class Transport:
         raise NotImplementedError
 
 
+SLOW = ("/publish", "/deployments", "/traffic-split")  # publish-class writes (#33): the platform may take minutes
+
+
 class RestTransport(Transport):
-    def __init__(self, base_url=US, key_env="HAPPYROBOT_API_KEY", timeout=30.0):
+    def __init__(self, base_url=US, key_env="HAPPYROBOT_API_KEY", timeout=30.0, slow_timeout=180.0):
         self.base_url = base_url.rstrip("/")
-        self.key_env, self.timeout = key_env, timeout
+        self.key_env, self.timeout, self.slow_timeout = key_env, timeout, slow_timeout
         self.cluster = "eu" if ".eu." in self.base_url else ("us" if "happyrobot.ai" in self.base_url else "local")
         if not os.environ.get(key_env):
             raise RuntimeError(f"{key_env} is not set")
@@ -39,8 +42,9 @@ class RestTransport(Transport):
         req = urllib.request.Request(url, data=data, method=method.upper(), headers={
             "Authorization": "Bearer " + os.environ[self.key_env], "Accept": "application/json",
             **({"Content-Type": "application/json"} if data is not None else {})})
+        slow = method.upper() != "GET" and path.rstrip("/").endswith(SLOW)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as r:
+            with urllib.request.urlopen(req, timeout=self.slow_timeout if slow else self.timeout) as r:
                 return r.status, dict(r.headers.items()), _json(r.read())
         except urllib.error.HTTPError as e:
             return e.code, dict(e.headers.items()) if e.headers else {}, _json(e.read())

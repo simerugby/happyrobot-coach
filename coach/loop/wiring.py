@@ -42,6 +42,31 @@ def _hr():
         raise WorldError(f"coach.hr does not import: {e}")
 
 
+def compile_fn():
+    """L3's compile_scenario: the adapter builds every E2E scenario body with it, so a live scenario carries the
+    twin protocol (ACCEPT <price> / WALK) instead of raw persona JSON (REVIEW-FINDINGS, outside the 51)."""
+    try:
+        from ..sim import compile_scenario
+    except Exception as e:  # pragma: no cover - coach.sim exists from L3
+        raise WorldError(f"coach.sim (L3) does not import: {e}")
+    return compile_scenario
+
+
+class ModelMap:
+    """The adapter as PlatformSim sees it: start() sends the platform name the adversary probe found for each
+    pre-registered model (None: the platform's own adversary, REVIEW-FINDINGS #26). Everything else passes
+    through. The twin keeps the pre-registered names."""
+
+    def __init__(self, adapter, mapping=None):
+        self._adapter, self.mapping = adapter, dict(mapping or {})
+
+    def start(self, slot, scenario_pid, inputs, adversary_model=None):
+        return self._adapter.start(slot, scenario_pid, inputs, self.mapping.get(adversary_model, adversary_model))
+
+    def __getattr__(self, name):
+        return getattr(self._adapter, name)
+
+
 def build_adapter(world):
     """-> (adapter, label)."""
     if world == "fake":
@@ -49,7 +74,7 @@ def build_adapter(world):
         hr = _hr() if impl == "hr" else None
         if hr is not None and hasattr(hr, "detect") and hasattr(hr, "FakeTransport"):
             try:
-                return hr.detect(hr.FakeTransport()), "fake (coach.hr on assets.fake_hr)"
+                return hr.detect(hr.FakeTransport(), compile_fn=compile_fn()), "fake (coach.hr on assets.fake_hr)"
             except Exception as e:
                 raise WorldError(f"coach.hr fake adapter failed ({e!r}); COACH_FAKE_IMPL=stub uses coach.stubs")
         why = "COACH_FAKE_IMPL=stub" if impl == "stub" else "coach.hr not merged"
@@ -61,7 +86,7 @@ def build_adapter(world):
         if not (hasattr(hr, "detect") and hasattr(hr, "RestTransport")):
             raise WorldError("--world live needs coach.hr (L1) merged: detect, RestTransport")
         base = os.environ.get("HAPPYROBOT_BASE_URL", CLUSTERS["us"])
-        return hr.detect(hr.RestTransport(base)), f"live ({base})"
+        return hr.detect(hr.RestTransport(base), compile_fn=compile_fn()), f"live ({base})"
     raise WorldError(f"unknown world {world!r}: fake or live")
 
 
@@ -132,7 +157,8 @@ def build_env(world, adapter, *, sleep=None):
         raise WorldError("--world live runs the brain and the twin on a model: COACH_LLM=cli or api")
     sleep = sleep or (time.sleep if world == "live" else (lambda s: None))
     store = transcripts.Store(transcripts_dir())     # every conversation -> runs/transcripts/<req_id>.json
-    platform = transcripts.Recording(PlatformSim(adapter, concurrency=PLATFORM_CONCURRENCY, sleep=sleep,
+    models = ModelMap(adapter)                       # filled by stages.adversaries before the pilot (#26)
+    platform = transcripts.Recording(PlatformSim(models, concurrency=PLATFORM_CONCURRENCY, sleep=sleep,
                                                  poll_s=5.0 if world == "live" else 0.0), store)
     if fake_brain:
         from .fakeworld import FakeTwin, brain_llm
@@ -154,26 +180,36 @@ def build_env(world, adapter, *, sleep=None):
             "worlds": W.by_split(W.load_worlds()), "platform": platform, "twin": twin, "label": label,
             "llm_for": llm_for, "fake_brain": fake_brain, "base": base, "holder": holder, "score": score,
             "register_prompt": register_prompt, "sleep": sleep, "brain": brain, "gate": gate, "ledger": ledger,
-            "prompt": prompt, "taxonomy": brain.system._json("failure_taxonomy.json"), "transcripts": store}
+            "prompt": prompt, "taxonomy": brain.system._json("failure_taxonomy.json"), "transcripts": store,
+            "model_map": models}
+
+
+def make_composer(env, prereg, train_sim, propose=None):
+    """The round composer on build_env's lanes; `propose` replaces the brain's (bench variant)."""
+    from .compose import Composer
+    env["holder"]["prereg"] = prereg
+    P, b = env["prompt"], env["brain"]
+    return Composer(
+        train_sim=train_sim, twin=env["twin"], score=env["score"], worlds=env["worlds"], prereg=prereg,
+        policy=env["policy"], apply=P.apply, prompt_hash=P.prompt_hash, to_md=P.to_md, lint=P.lint, tag=b.tag,
+        cluster=b.cluster, propose=propose or b.propose, verify_quotes=b.verify_quotes,
+        make_windows=b.make_windows, taxonomy=env["taxonomy"], base_snapshot=env["base"],
+        register_prompt=env["register_prompt"], llm_for=env["llm_for"],
+        proposer_label="claude-opus-5-5 fake-brain" if env["fake_brain"] else None,
+        model_backend=not env["fake_brain"])
 
 
 def build_ports(env, *, prereg, aa, tier, panel, git_sha, clock=None):
     """Ports for coach.loop.Coach from build_env's env: tier C gates on the twin, A/B on the platform."""
-    from .compose import Composer
     from .loop import Ports
     env["holder"]["prereg"] = prereg
-    g, P, b = env["gate"], env["prompt"], env["brain"]
+    g, P = env["gate"], env["prompt"]
     gate_sim = env["twin"] if tier == "C" else env["platform"]
-    composer = Composer(
-        train_sim=gate_sim, twin=env["twin"], score=env["score"], worlds=env["worlds"], prereg=prereg,
-        policy=env["policy"], apply=P.apply, prompt_hash=P.prompt_hash, to_md=P.to_md, lint=P.lint, tag=b.tag,
-        cluster=b.cluster, propose=b.propose, verify_quotes=b.verify_quotes, make_windows=b.make_windows,
-        taxonomy=env["taxonomy"], base_snapshot=env["base"], register_prompt=env["register_prompt"],
-        llm_for=env["llm_for"], proposer_label="claude-opus-5-5 fake-brain" if env["fake_brain"] else None,
-        model_backend=not env["fake_brain"])
+    composer = make_composer(env, prereg, gate_sim)
     ports = Ports(adapter=env["adapter"], gate_sim=gate_sim, twin=env["twin"], score=env["score"],
                   decide=g.decide, lock_report=g.lock_report, prepare=composer, apply=P.apply,
                   prompt_hash=P.prompt_hash, ledger=env["lanes"]["append"], worlds=env["worlds"], prereg=prereg,
                   aa=aa, tier=tier, sleep=env["sleep"], clock=clock, robust_pick=g.robust_pick,
-                  register_prompt=env["register_prompt"], git_sha=git_sha, panel=panel)
+                  register_prompt=env["register_prompt"], git_sha=git_sha, panel=panel,
+                  lint_bundle=composer.lint_bundle)
     return ports, composer

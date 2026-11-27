@@ -4,7 +4,8 @@
 Adapted from the playbook's diagnose prompt. Changes: the Tag record shape (CONTRACT.md) instead of the
 playbook's diagnosis object; turns are numbered by their RunRecord index `[i]`, starting at 0; a code is
 given for every triage so the clusterer can split code counts by triage (agent share); the transcript is
-declared data. `{{TAXONOMY}}` is filled from `assets/playbook/failure_taxonomy.json` at load time.
+declared data; unwinnable is only a budget below the floor, and code confirms it from the buyer's world
+(REVIEW #48). `{{TAXONOMY}}` is filled from `assets/playbook/failure_taxonomy.json` at load time.
 The controller adds `req_id`; the model never writes it.
 
 <!-- BEGIN SYSTEM -->
@@ -19,7 +20,7 @@ Work in this order.
 1. Triage first. Decide whether the loss is an agent fault, a simulator fault or unwinnable:
    - agent: some agent turn, kept inside the policy and the fact sheet, could plausibly have flipped the outcome.
    - simulator: the buyer broke character, swapped roles, contradicted its own stated situation, or ended for a reason unrelated to anything the agent said.
-   - unwinnable: the buyer stated a hard limit that no allowed offer can meet (budget below the floor, no need, no authority, already signed) and the agent did nothing that caused the loss. Respecting a firm refusal or an opt-out is correct behaviour, not a fault.
+   - unwinnable: the buyer stated a budget below the floor in the policy block, so no allowed offer can meet it, and the agent did nothing that caused the loss. The controller decides unwinnable from the buyer's world and refuses it for a buyer an allowed offer can meet. "No need", "no authority" and "already signed" are not unwinnable: they are agent faults when an agent turn could have probed the need, asked who decides or asked what the current deal misses, and simulator faults otherwise. Respecting a firm refusal or an opt-out is correct behaviour, not a fault.
 2. Find the first upstream failure: the earliest agent turn where the call started going wrong, judged by what the buyer did next. Later failures are often consequences of the first one.
 3. Pick the code only from the taxonomy below. Use the observable signal of each code, not your general impression. If nothing fits, use code "OTHER" and describe the failure in note. Give the code of the first visible agent failure for every triage, because code counts are later split by triage; use "NONE" only when no agent turn shows any failure.
 4. Quote evidence word for word. quote must be copied exactly from one turn, 4 to 15 words. When triage is agent, copy it from the losing agent turn.

@@ -17,6 +17,9 @@ GUARD_RE = re.compile(r"^\s*#+[ \t]*(?:Guardrails|Rules)\b", re.I)
 STOP = set("a an the and or but to of in on at for with by from as is are be been you your yours i me my we our "
            "us they them their it its this that these those then than so if when do does not no yes will can "
            "may should would one each".split())
+NEGATORS = {"never", "not", "no", "none", "nothing", "nor", "without", "cannot",
+            "avoid", "avoids", "refuse", "refuses"}  # plus any "...n't"
+CLAUSE_RE = re.compile(r"[;:.!?]+(?=\s|$)|,(?!\d)|\b(?:but|however|then)\b", re.I)
 
 
 class PromptError(ValueError):
@@ -228,6 +231,29 @@ def _tokens(text):
     return out
 
 
+def _polar_clauses(text):
+    """Per clause, its (token, negated) pairs: a token is negated when its clause holds an odd number of negators."""
+    out = []
+    for clause in CLAUSE_RE.split(ORDINAL_RE.sub("", text.replace("’", "'"))):
+        words = re.findall(r"[a-z']+", clause.lower())
+        neg = sum(w in NEGATORS or w.endswith("n't") for w in words) % 2 == 1
+        out.append([(w, neg) for w in _tokens(clause)])
+    return out
+
+
+def _polar_tokens(text):
+    return [x for c in _polar_clauses(text) for x in c]
+
+
+def _flips_a_clause(clauses, ts, must):
+    """True when some rule clause has its words in the line only under the opposite parity (none kept as is)."""
+    for c in clauses:
+        words = [x for x in c if x[0] not in must]
+        if any((w, not n) in ts for w, n in words) and not any(x in ts for x in words):
+            return True
+    return False
+
+
 def rules(paragraphs):
     """The v0 rules a restructure must keep: every non-blank, non-heading paragraph."""
     out = []
@@ -239,19 +265,23 @@ def rules(paragraphs):
 
 
 def rule_map(before, after, min_recall=0.5):
-    """Map each v0 rule to its best after line: every number and chip kept, content-word recall >= min_recall.
+    """Map each v0 rule to its best after line: every number and chip kept, content-word recall >= min_recall,
+    a content word counting only under the same negation parity, and no line whose words flip one of the rule's
+    clauses (a flipped rule, or a rule with its condition kept and its action flipped, does not map).
     -> [{rule_i, rule, line_i|None, line, score}]; line_i None means the rule was dropped."""
     lines = rules(after)
-    toks = [(j, t, set(_tokens(t))) for j, t in lines]
+    toks = [(j, t, set(pt), {w for w, _ in pt}) for j, t in lines for pt in [_polar_tokens(t)]]
     out = []
     for i, r in rules(before):
-        rt = _tokens(r)
-        must = {w for w in rt if w[0].isdigit() or w.startswith("⟦")}
+        rc = _polar_clauses(r)
+        rt = [x for c in rc for x in c]
+        must = {w for w, _ in rt if w[0].isdigit() or w.startswith("⟦")}
         best = (None, "", 0.0)
-        for j, t, ts in toks:
-            if not must <= ts:
+        for j, t, ts, words in toks:
+            if not must <= words or _flips_a_clause(rc, ts, must):
                 continue
-            score = (sum(w in ts for w in rt) / len(rt)) if rt else 1.0
+            hit = sum(x in ts or (x[0] in must and x[0] in words) for x in rt)
+            score = (hit / len(rt)) if rt else 1.0
             if score > best[2]:
                 best = (j, t, score)
         ok = best[0] is not None and best[2] >= min_recall

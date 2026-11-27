@@ -104,16 +104,61 @@ class Determinism(unittest.TestCase):
         self.assertEqual(before, contracts.canonical_json(ps))
 
 
-class FailClosed(unittest.TestCase):
-    """G05 properties 2, 3 and 6."""
+def _without_failed(ps):
+    bad = lambda o: o["sold"] is None or o["ambiguous"]  # noqa: E731
+    return [p for p in ps if not (bad(p["champion"]) or bad(p["candidate"]))]
 
-    def test_null_is_worst_case(self):
-        # candidate null counts as a candidate loss, champion null as a champion win
-        ps = [pair("p0", 0, None), pair("p1", None, 0), pair("p2", None, 1), pair("p3", 1, None)]
+
+class FailClosed(unittest.TestCase):
+    """G05 properties 2, 3 and 6. A pair with a failed arm (sold None or ambiguous) is dropped from the sign
+    test, the guards and coverage; run failures count only in guard:run_fail (REVIEW-FINDINGS #1)."""
+
+    def test_failed_pairs_are_dropped(self):
+        ps = [pair("p0", 0, None), pair("p1", None, 0), pair("p2", None, 1), pair("p3", 1, None),
+              pair("q0", 0, 1, cand_amb=True), pair("q1", 1, 0, champ_amb=True),
+              pair("q2", 1, 1, champ_amb=True, cand_amb=True)]
         v = decide(ps, None, prereg(), None, 120)
-        self.assertEqual((v["k"], v["m"]), (0, 2))
-        amb = [pair("q0", 0, 1, cand_amb=True)]
-        self.assertEqual(decide(amb, None, prereg(), None, 120)["k"], 0)
+        self.assertEqual((v["k"], v["m"], v["pairs"]), (0, 0, 7))
+        self.assertEqual(v["per_arch"], {})
+
+    def test_both_arms_ambiguous_never_count_against_the_candidate(self):
+        # #1: an unpriced sale under a floor is ambiguous; with remark-only sale signals both arms are
+        # ambiguous wherever both sold, and the old rule scored each such pair as a candidate loss
+        ps = strong_pairs(12, 12)
+        ps += [pair(f"z{i:02d}", 1, 1, arch=("a0", "a1", "a2")[i % 3], world=f"{('a0', 'a1', 'a2')[i % 3]}-w0",
+                    rep=10 + i, champ_amb=True, cand_amb=True) for i in range(20)]
+        v = decide(ps, None, prereg(), None, 120)
+        self.assertEqual((v["decision"], v["k"], v["m"]), ("KEEP", 12, 12))
+
+    def test_failures_are_neutral_outside_run_fail(self):
+        rng = random.Random(31)
+        for t in range(800):
+            ps = random_pairs(rng, rng.randint(1, 100), p_c=rng.choice((0.4, 0.7, 0.9)), null_rate=0.08)
+            for p in ps:
+                if rng.random() < 0.05:
+                    p[rng.choice(("champion", "candidate"))]["ambiguous"] = True
+            full = decide(ps, None, prereg(n_max=1000), None, 1000)
+            clean = decide(_without_failed(ps), None, prereg(n_max=1000), None, 1000)
+            for key in ("k", "m", "L", "per_arch", "violations"):
+                self.assertEqual(full[key], clean[key], (t, key))
+            if full["reason"] != "guard:run_fail":
+                self.assertEqual((full["decision"], full["reason"], full["rev_ci"]),
+                                 (clean["decision"], clean["reason"], clean["rev_ci"]), t)
+
+    def test_run_fail_stops_a_broken_candidate(self):
+        # every candidate arm fails: no discordant pair is left, so only run_fail can stop the spend
+        ps = [pair(f"p{i:02d}", i % 2, None, arch=ARCHS[i % 4], world=f"w{i % 6}") for i in range(12)]
+        v = decide(ps, None, prereg(), None, 120)
+        self.assertEqual((v["decision"], v["reason"]), ("ROLLBACK", "guard:run_fail"))
+        self.assertGreaterEqual(v["run_fail_L"], 20)
+        self.assertEqual(decide(ps[:4], None, prereg(), None, 120)["decision"], "CONTINUE")  # L_up(4,4) < 20
+        # remark-only sale signals: a sale is unpriced, so ambiguous; a candidate that sells more must not
+        # trip the early stop, which counts only arms with no outcome at all (sold None)
+        unpriced = [pair(f"u{i:02d}", 0, 1, arch=ARCHS[i % 4], world=f"w{i % 6}", cand_amb=True) for i in range(40)]
+        self.assertEqual(decide(unpriced, None, prereg(), None, 120)["decision"], "CONTINUE")
+        both = [pair(f"p{i:02d}", None, None, arch=ARCHS[i % 4]) for i in range(40)]  # environment, not the edit
+        self.assertEqual(decide(both, None, prereg(), None, 120)["decision"], "CONTINUE")
+        self.assertEqual(decide(both, None, prereg(n_max=40), None, 40)["reason"], "n_max")
 
     def test_no_keep_below_n_min_or_unseen_worlds(self):
         ps = strong_pairs(12, 12)
@@ -124,10 +169,20 @@ class FailClosed(unittest.TestCase):
         g = {"revenue": True, "n_min": 24, "worlds": ["a0-w0", "a1-w1"]}
         self.assertEqual(decide(ps, None, prereg(guard=g), None, 120)["decision"], "KEEP")
 
+    def test_failed_pairs_do_not_count_as_coverage(self):
+        # #5: a pair with a failed arm covers neither n_min nor its world
+        ps = strong_pairs(12, 12)
+        ps[-1]["champion"]["sold"] = None
+        g = {"revenue": True, "n_min": 24}
+        self.assertEqual(decide(ps, None, prereg(guard=g), None, 120)["decision"], "CONTINUE")
+        ps = strong_pairs(12, 12) + [pair("x0", 1, 1, arch="a0", world="a0-w9", cand_amb=True)]
+        g = {"revenue": True, "worlds": ["a0-w0", "a0-w9"]}
+        self.assertEqual(decide(ps, None, prereg(guard=g), None, 120)["decision"], "CONTINUE")
+
     def test_weakening_never_creates_keep(self):
         rng = random.Random(23)
         checked = 0
-        for _ in range(1500):
+        for _ in range(4500):
             ps = random_pairs(rng, rng.randint(5, 80), p_c=rng.choice((0.55, 0.7, 0.9)), null_rate=0.03)
             b = decide(ps, None, prereg(), None, 120)
             if b["decision"] == "KEEP":
@@ -142,11 +197,10 @@ class FailClosed(unittest.TestCase):
             elif w[j]["candidate"]["sold"] == 1:
                 w[j]["candidate"]["sold"], w[j]["candidate"]["revenue"] = 0, 0.0
             a = decide(w, None, prereg(), None, 120)
-            self.assertLessEqual(a["k"], b["k"])
+            self.assertLessEqual(a["k"], b["k"])  # a failure drops a pair: it never adds a candidate win
+            if kind != 2:
+                continue  # failures are neutral outside run_fail: test_failures_are_neutral_outside_run_fail
             self.assertGreaterEqual(a["m"] - a["k"], b["m"] - b["k"])
-            if kind == 1 and b["reason"] == "guard:run_fail":
-                # documented exception: a champion failure is environment evidence for "run failures no worse"
-                continue
             self.assertNotEqual(a["decision"], "KEEP")
             checked += 1
         self.assertGreater(checked, 500)
@@ -283,8 +337,8 @@ class LockAndPick(unittest.TestCase):
         self.assertGreaterEqual(r["ci"][1], 60.0)
         self.assertEqual(r, lock_report(list(reversed(ps))))
 
-    def test_lock_report_rates_fail_closed(self):
-        # D13: v0 sells 4/10, the pick 6/10; one failed pick arm counts as a loss, one failed v0 arm as a sale
+    def test_lock_report_rates_drop_failed_pairs(self):
+        # D13 rates; #1: a pair with a failed arm leaves the readout, n counts the pairs the numbers use
         ps = [pair(f"p{i:02d}", 1 if i < 4 else 0, 1 if i < 6 else 0, arch=ARCHS[i % 4], world=f"w{i}")
               for i in range(10)]
         r = lock_report(ps)
@@ -292,13 +346,19 @@ class LockAndPick(unittest.TestCase):
         self.assertAlmostEqual(r["v0_rate"], 0.4)
         self.assertAlmostEqual(r["lift_pp"], 20.0)
         self.assertAlmostEqual(r["rel"], 0.5)
-        ps[5]["candidate"]["sold"] = None
-        ps[9]["champion"]["ambiguous"] = True
+        ps[5]["candidate"]["sold"] = None          # pick sold 1 here: dropped, not a loss
+        ps[9]["champion"]["ambiguous"] = True      # neither sold: dropped
+        ps[0]["champion"]["ambiguous"] = ps[0]["candidate"]["ambiguous"] = True  # both sold, both unpriced
         r = lock_report(ps)
-        self.assertAlmostEqual(r["rate"], 0.5)
-        self.assertAlmostEqual(r["v0_rate"], 0.5)
+        self.assertEqual(r["n"], 7)
+        self.assertAlmostEqual(r["v0_rate"], 3 / 7)
+        self.assertAlmostEqual(r["rate"], 4 / 7)
         self.assertAlmostEqual(r["lift_pp"], 100.0 * (r["rate"] - r["v0_rate"]))
-        self.assertAlmostEqual(r["rel"], 0.0)
+        self.assertAlmostEqual(r["rel"], (4 / 7 - 3 / 7) / (3 / 7))
+        for p in ps:
+            p["candidate"]["sold"] = None
+        with self.assertRaises(GateError):
+            lock_report(ps)
 
     def test_robust_pick(self):
         def cand(cid, wins_by_arch, words):
@@ -315,6 +375,42 @@ class LockAndPick(unittest.TestCase):
         self.assertEqual(robust_pick([a, b, c]), "C")  # tie on score, shorter prompt wins
         with self.assertRaises(GateError):
             robust_pick([])
+
+    @staticmethod
+    def _cand(cid, cells, words):
+        """cells: {archetype: [(champ_sold, cand_sold), ...]}; kw ambiguity via a third element 'amb'."""
+        ps = []
+        for a, rows in cells.items():
+            for i, r in enumerate(rows):
+                amb = len(r) > 2
+                ps.append(pair(f"{cid}-{a}-{i}", r[0], r[1], arch=a, world=f"{a}-w{i}", champ_amb=amb,
+                               cand_amb=amb))
+        return {"id": cid, "pairs": ps, "words": words}
+
+    def test_robust_pick_ignores_an_archetype_with_no_discordant_pair(self):
+        # #41, DELTA-SPEC D10 test 1: X lifts +0.3 and Y +0.1 on a and b; f is a concordant loss in every
+        # pair; the shorter Y won the tie at 0 before
+        lift = lambda w: [(0, 1)] * w + [(0, 0)] * (10 - w)  # noqa: E731
+        x = self._cand("X", {"a": lift(3), "b": lift(3), "f": [(0, 0)] * 10}, 200)
+        y = self._cand("Y", {"a": lift(1), "b": lift(1), "f": [(0, 0)] * 10}, 100)
+        self.assertEqual(robust_pick([x, y]), "X")
+        x2 = self._cand("X", {"a": lift(3), "b": lift(3), "f": [(1, 1)] * 10}, 200)  # concordant wins too
+        self.assertEqual(robust_pick([x2, y]), "X")
+        z = self._cand("Z", {"a": lift(3), "b": lift(3), "f": [(1, 0)] + [(0, 0)] * 9}, 50)  # f harmed once
+        self.assertEqual(robust_pick([x, z]), "X")
+        same = self._cand("S", {"a": [(0, 0)] * 10}, 10)  # identical to v0: scores 0, below any positive pick
+        self.assertEqual(robust_pick([x, same]), "X")
+
+    def test_robust_pick_drops_failed_pairs(self):
+        # #1: four both-sold, both-unpriced pairs on a1 were four losses for B before; now B ties A on score
+        base = {"a0": [(0, 1)] * 5 + [(0, 0)] * 5, "a1": [(0, 1)] * 3 + [(0, 0)] * 7}
+        a = self._cand("A", base, 120)
+        b = self._cand("B", dict(base, a1=base["a1"] + [(1, 1, "amb")] * 4), 100)
+        self.assertEqual(robust_pick([a, b]), "B")
+        dead = {"id": "D", "words": 1, "pairs": [pair(f"d{i}", 0, None, arch="a0", world=f"a0-w{i}")
+                                                 for i in range(10)]}
+        self.assertEqual(robust_pick([a, dead]), "A")  # no scored pair ranks after every scored candidate
+        self.assertEqual(robust_pick([dead]), "D")
 
 
 if __name__ == "__main__":

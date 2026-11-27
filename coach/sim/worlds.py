@@ -8,7 +8,8 @@
 A World's persona is the full buyer record (the twin and compile_scenario render prompts from it).
 Archetype = temperament/decision_style for in-distribution buyers (16 per domain); an OOD buyer's archetype
 is its OOD-only levels ("ood:committee+hostile"), so every split, OOD included, is archetype-disjoint.
-TRAIN/SELECT/LOCK take whole archetypes (S04) by a seeded greedy fill toward the fractions.
+TRAIN/SELECT/LOCK take whole archetypes (S04), stratified so each split meets every temperament and every
+decision style (Latin transversals of the 4 x 4 grid, #44), by a seeded fill toward the fractions.
 """
 import copy
 import hashlib
@@ -89,9 +90,55 @@ def _order(arch, seed):
     return hashlib.sha256(f"{seed}|{arch}".encode()).hexdigest()
 
 
+def _transversals(archetype_counts, seed):
+    """The archetypes as n disjoint Latin transversals when they form a full n x n grid of two axes (each
+    transversal holds every level of both axes once), else None. Column order is seeded."""
+    parts = [a.split("/") for a in archetype_counts]
+    if any(len(p) != 2 for p in parts):
+        return None
+    rows = sorted({p[0] for p in parts})
+    cols = sorted({p[1] for p in parts}, key=lambda c: _order(c, seed))
+    n = len(rows)
+    if n < 2 or len(cols) != n or n * n != len(archetype_counts):
+        return None
+    return [[f"{rows[i]}/{cols[(i + k) % n]}" for i in range(n)] for k in range(n)]
+
+
+def _quotas(fractions, n):
+    """Transversals per split: at least one each, the rest by largest remainder."""
+    q = {s: max(1, int(f * n)) for s, f in fractions}
+    while sum(q.values()) > n:
+        s = max((s for s in q if q[s] > 1), key=lambda s: q[s] - dict(fractions)[s] * n)
+        q[s] -= 1
+    while sum(q.values()) < n:
+        s = max(q, key=lambda s: dict(fractions)[s] * n - q[s])
+        q[s] += 1
+    return q
+
+
 def assign(archetype_counts, fractions=DEFAULT_FRACTIONS, seed=SPLIT_SEED):
-    """{archetype: n} -> {archetype: split}. Each split first gets one archetype, then each archetype (largest
-    first, seeded tie order) goes to the split furthest below its target share."""
+    """{archetype: n} -> {archetype: split}, whole archetypes per split (S04).
+
+    Stratified (#44): when the archetypes are a full grid of two axes (temperament x decision_style), they are
+    split into Latin transversals, so every split meets every level of both axes while sharing no archetype;
+    transversals (largest first, seeded tie order) go to the split furthest below its target share, within
+    each split's quota. Otherwise: each split first gets one archetype, then each archetype (largest first,
+    seeded tie order) goes to the split furthest below its target share."""
+    names = [s for s, _ in fractions]
+    tv = _transversals(archetype_counts, seed)
+    if tv is not None and len(tv) >= len(names):
+        target = {s: f for s, f in fractions}
+        total = sum(archetype_counts.values())
+        quota = _quotas(fractions, len(tv))
+        size = {tuple(t): sum(archetype_counts[a] for a in t) for t in tv}
+        got, out = {s: 0 for s in names}, {}
+        for t in sorted(size, key=lambda t: (-size[t], _order("|".join(t), seed))):
+            open_ = [s for s in names if quota[s] > 0]
+            s = max(open_, key=lambda s: (target[s] * total - got[s]) / (target[s] * total))
+            quota[s] -= 1
+            got[s] += size[t]
+            out.update({a: s for a in t})
+        return out
     names = [s for s, _ in fractions]
     target = {s: f for s, f in fractions}
     total = sum(archetype_counts.values())

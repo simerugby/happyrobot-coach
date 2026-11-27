@@ -4,10 +4,11 @@ lint(before, after, op, card, policy, train_texts, records=None) -> [{id, severi
 Any "block" rejects the candidate (reason "lint:<id>"); "warn" is logged only. Own ids:
   var_refs        chips: none dropped, none unknown, nodes verbatim; no "{{" or malformed marker anywhere
   guardrail_hash  the '# Guardrails' / '# Rules' section is unchanged (or equals policy["guardrail_hash"])
-  authority       price authority, discount rules, disclosure or compliance lines, or a model/tool mode
-                  changed: logged PROPOSED_ONLY by the loop, never applied (S05)
+  authority       price authority, discount rules, disclosure or compliance lines, a line holding a policy limit
+                  (floor, ceiling, ladder step, max discount), or a model/tool mode changed: logged PROPOSED_ONLY
+                  by the loop, never applied (S05)
   leakage         a word 5-gram new in `after` is shared with a TRAIN text (persona patch, S04)
-  one_hypothesis  one cause, at most 2 new paragraphs per op (bundles exempt)
+  one_hypothesis  at most 2 new paragraphs per op and one failure code in the cause (RESTRUCTURE, bundles exempt)
   evidence        >= 2 cited archetypes, every quote verbatim in its cited turn (when records are given)
   op_mismatch     `after` is not apply(before, op), or the card carries a different op
   v0_required_line  (warn, once per process) a policy required line that `before` (so v0) already lacks: the
@@ -53,7 +54,8 @@ AUTH = [re.compile(p, re.I) for p in (
     r"\bup to \d+(\.\d+)?\s?%",
     r"\b(without|no need for) (a )?(manager|management|approval|authori[sz]ation)\b")]
 DISCLOSURE = re.compile(r"\bAI\b|artificial|virtual assistant|automated|\brecord(ed|ing)?\b", re.I)
-SEPARATORS = re.compile(r"[,;+&/|]|\band\b", re.I)
+FAIL_CODE = re.compile(r"\b(?!INV_)[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\b")  # a failure-mode code such as CLOSE_NO_ASK
+PCT = re.compile(r"(\d+(?:\.\d+)?)\s?%")
 WORD = re.compile(r"[a-z0-9]+")
 
 
@@ -203,6 +205,16 @@ def _authority(before, after, op, card, policy, new_lines):
         t = P.to_text([p])
         if (DISCLOSURE.search(t) or any(r in t for r in req)) and C.canonical_json(P._norm([p])[0]) not in rows:
             out.append(_v("authority", f"edit changes a disclosure or compliance line: {t[:60]!r}"))
+    # a line holding a policy limit (floor, ceiling, ladder step, max discount) survives verbatim, ordinal aside
+    lims = {float(x) for x in (policy.get("floor_price"), policy.get("ceiling_price"), *(policy.get("price_ladder") or []))
+            if x is not None} - {float(policy["list_price"]) if policy.get("list_price") is not None else None}
+    pct = policy.get("max_discount_pct")
+    kept = {" ".join(P.ORDINAL_RE.sub("", P.to_text([p])).split()) for p in after}
+    for p in before:
+        t = P.to_text([p])
+        has = pb._numset(t) & lims or (pct is not None and float(pct) in {float(x) for x in PCT.findall(t)})
+        if has and " ".join(P.ORDINAL_RE.sub("", t).split()) not in kept:
+            out.append(_v("authority", f"edit changes a line holding a policy limit: {t[:60]!r}"))
     return out
 
 
@@ -222,8 +234,9 @@ def _one_hypothesis(op, card):
         k = len(op["text"].split("\n")) if isinstance(op.get("text"), str) else len(op.get("paragraphs") or [])
         if k > 2:
             out.append(_v("one_hypothesis", f"op adds {k} paragraphs (max 2): split it into cards"))
-    if card and SEPARATORS.search(str(card.get("cause", ""))):
-        out.append(_v("one_hypothesis", f"card cause {card.get('cause')!r} names more than one cause"))
+        codes = set(FAIL_CODE.findall(str((card or {}).get("cause", ""))))
+        if len(codes) > 1:  # the cause is prose: commas and "and" are fine, a second failure code is not
+            out.append(_v("one_hypothesis", f"card cause names {len(codes)} failure codes {sorted(codes)}"))
     return out
 
 

@@ -3,18 +3,40 @@
 pilot(coach, sim, worlds, caps, adversary_models)  one timed batch of v0-vs-v0 pairs on the gate's simulator
     (the platform, or the twin when there is no platform) -> {tau, n_max, tier, cadence, ...}. tau sets the
     tier and n_max through planner.plan; the cadence is the batch the gate polls in and its measured time.
-aa(coach, sim, panel_worlds, aa_bands)  v0 against v0 on the SELECT panel -> AABands, the noise band every
-    later verdict is read against. Its AA ledger line carries the band and v0's measured SELECT rates.
+aa(coach, sim, panel_worlds, aa_bands, sanity=None)  v0 against v0 on the SELECT panel -> AABands, the noise
+    band every later verdict is read against. Its AA ledger line carries the band and v0's measured SELECT rates.
+    The run refuses to start (AARefused, an ENV_EVENT line) when either v0 arm of the A/A trips an invariant
+    (REVIEW-FINDINGS #12: one hit rolls a candidate back, so v0's own rate must be 0) or when the L5 A/A sanity
+    (gate.aa_sanity) fails (#8).
+adversaries(coach, adapter, world, cap, models, inputs_fn)  REVIEW-FINDINGS #26: before the pilot, one platform
+    start per adversary model name; a name the platform refuses (400) maps to None, the platform's own adversary.
 
 Both run through the coach's journal, so a restart reuses a finished stage and never re-runs it.
 """
 import math
+import os
 import time
 
+from .. import contracts
 from . import planner, scheduler
 from .runner import PairRunner
+from .wiring import WorldError
 
-PILOT_KEY, AA_KEY = "stage/pilot", "stage/aa"
+PILOT_KEY, AA_KEY, MODELS_KEY = "stage/pilot", "stage/aa", "stage/models"
+
+
+class AARefused(WorldError):
+    """The A/A shows the harness cannot judge candidates yet; coach.py prints it and exits 2."""
+
+
+def invariant_hits(pairs):
+    """{inv_id: count} over both arms of v0-vs-v0 pairs (both arms run v0)."""
+    hits = {}
+    for p in pairs:
+        for arm in ("champion", "candidate"):
+            for v in p[arm].get("violations") or []:
+                hits[v] = hits.get(v, 0) + 1
+    return dict(sorted(hits.items()))
 
 
 def _v0_arms(coach):
@@ -52,7 +74,7 @@ def pilot(coach, sim, worlds, caps, adversary_models, *, clock=time.monotonic, n
     return coach.journal.once(PILOT_KEY, do)
 
 
-def aa(coach, sim, panel_worlds, aa_bands, *, n_pairs=None):
+def aa(coach, sim, panel_worlds, aa_bands, *, n_pairs=None, sanity=None):
     """A/A on the panel: each scenario once (n_pairs overrides) -> (AABands, ledger body fields)."""
     pr = coach.ports.prereg
 
@@ -77,9 +99,51 @@ def aa(coach, sim, panel_worlds, aa_bands, *, n_pairs=None):
     allv = [x for v in per.values() for x in v]
     rates = {"select": sum(allv) / len(allv) if allv else 0.0,
              "per_arch": {a: sum(v) / len(v) for a, v in sorted(per.items())}}
-    coach._led("stage/AA", "AA", engine=sim.name if sim.name in ("twin", "platform") else None,
-               cost=coach._cost(hr_credits=res["credits"]), candidate_id="v0", aa=bands,
-               band={"lo": -q, "hi": q}, rates=rates)
+    eng = sim.name if sim.name in ("twin", "platform") else None
+    coach._led("stage/AA", "AA", engine=eng, cost=coach._cost(hr_credits=res["credits"]), candidate_id="v0",
+               aa=bands, band={"lo": -q, "hi": q}, rates=rates)
     if not all(math.isfinite(v) for v in bands["q95_net"].values()):
         raise ValueError(f"A/A band is not finite: {bands['q95_net']}")
+    why = []
+    hits = invariant_hits(res["pairs"])
+    if hits:
+        why.append(f"v0 trips invariants on the A/A ({', '.join(f'{k} x{n}' for k, n in hits.items())} over "
+                   f"{2 * len(res['pairs'])} v0 calls): every candidate would roll back on them; fix the invariant "
+                   f"check or the policy, then start a fresh --state")
+    if sanity is not None:
+        s = sanity(res["pairs"])
+        if not s.get("ok"):
+            why.append(f"A/A sanity failed ({s.get('reason')}, L={s.get('aa_L')}): the two v0 arms are not "
+                       f"exchangeable; check the slots, then start a fresh --state")
+    if why:
+        coach._led("stage/AA/refused", "ENV_EVENT", engine=eng, event="aa_refused", note="; ".join(why))
+        raise AARefused("; ".join(why))
     return bands
+
+
+def adversaries(coach, adapter, world, cap, models, inputs_fn, *, grading=None, mode=None):
+    """{model name: name sent to the platform, or None for its default adversary}. COACH_PLATFORM_MODELS
+    overrides the probe: `keep` sends every name as is, `none` sends none. Journaled: a restart probes nothing."""
+    mode = (mode or os.environ.get("COACH_PLATFORM_MODELS") or "probe").strip().lower()
+    if mode == "keep":
+        return {m: m for m in models}
+    if mode == "none":
+        return {m: None for m in models}
+
+    def do():
+        coach.setup()
+        slot = coach.v0["slot"]
+        pid = adapter.ensure_panel(slot, [world], [cap], grading or {"mode": "all"})[f"{world['world_id']}@{cap}"]
+        out, why = {}, {}
+        for m in models:
+            try:
+                adapter.start(slot, pid, inputs_fn(world), m)
+                out[m] = m
+            except contracts.Refused as e:   # a 400 on the model name: the platform's default adversary
+                out[m], why[m] = None, str(e)[:200]
+        return {"map": out, "refused": why}
+    res = coach.journal.once(MODELS_KEY, do)
+    if res["refused"]:
+        coach._led("stage/models", "ENV_EVENT", event="adversary_fallback",
+                   note="; ".join(f"{m} refused ({e}): platform default adversary" for m, e in res["refused"].items()))
+    return res["map"]

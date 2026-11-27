@@ -4,9 +4,20 @@ detect(transport, workflow_id=None, **kw) -> BranchesAdapter | VersionsAdapter, 
 Each R20 trap has one named handler in HANDLERS; `disable=(name, ...)` switches one off (tests only).
 Slots are branch ids (branches) or version ids (versions); "main" names the production one.
 Handles are "e2e|<slot>|<scenario persistent_id>|<scenario run id>": stateless, so a resumed loop can poll.
+
+Run outcome (REVIEW-FINDINGS #2 #20 #27): result_state is the platform's grade (failed and audit_failed are
+outcomes); a run is env_error only when it carries an error_code, was cancelled, or has no agent turn. An
+error_code or a cancel ends a run even while result_state still reads waiting.
+Config from the environment: HAPPYROBOT_WORKFLOW_ID (which workflow; several visible and none named is
+refused), HAPPYROBOT_SOURCE_RUN_ID (sent as sourceRunId on every scenario; the probe finds one when the
+agent's variables render blank).
+D8: a run POST or publish whose reply is lost is read back, never repeated blind; promote waits for this
+adapter's live runs and refuses while any is live; cancel() reads each run's state back.
 """
 import copy
 import datetime as _dt
+import os
+import threading
 import time
 
 from .. import contracts
@@ -27,7 +38,11 @@ HANDLERS = (
     "retry_after",            # 429: wait Retry-After, retry
 )
 TERMINAL_WAIT = ("waiting", "generating", None)
+CANCELED = ("canceled", "cancelled")
 SALE = ("sale", "success", "sold", "booked", "closed", "won")
+AUTH = (401, 403)
+CHECKS_MAX_POLLS = 450      # deployment checks: 15 min at the 2 s poll interval (#34)
+LIVE_WAIT_POLLS = 150       # promote waits up to 5 min at 2 s for this adapter's live runs (D8)
 
 
 class HttpError(Conflict):
@@ -59,7 +74,8 @@ class _Base:
 
     def __init__(self, transport, workflow_id=None, *, sleep=time.sleep, disable=(), page_size=100,
                  poll_interval=2.0, max_polls=120, max_retries=3, environment="production",
-                 test_environment="development", hash_fn=None, compile_fn=None):
+                 test_environment="development", hash_fn=None, compile_fn=None, source_run_id=None,
+                 checks_max_polls=CHECKS_MAX_POLLS, live_wait_polls=LIVE_WAIT_POLLS):
         unknown = set(disable) - set(HANDLERS)
         if unknown:
             raise ValueError(f"unknown handlers: {sorted(unknown)}")
@@ -68,9 +84,12 @@ class _Base:
         self.max_retries, self.environment, self.test_environment = max_retries, environment, test_environment
         self.hash_fn = hash_fn or contracts.canonical_hash
         self.compile_fn = compile_fn
-        self._wf_hint, self._ctx = workflow_id, None
+        self._wf_hint, self._ctx = workflow_id or os.environ.get("HAPPYROBOT_WORKFLOW_ID") or None, None
+        self.source_run_id = source_run_id or os.environ.get("HAPPYROBOT_SOURCE_RUN_ID") or None
+        self.checks_max_polls, self.live_wait_polls = checks_max_polls, live_wait_polls
         self._names, self._dirty, self._hash_at = {}, set(), {}
         self._bodies, self._caps, self._cases, self._frozen_ns = {}, {}, {}, None
+        self._known, self._unsure, self._inflight, self._lock = {}, set(), set(), threading.Lock()
 
     def on(self, name):
         return name not in self.disabled
@@ -184,6 +203,8 @@ class _Base:
                     "timeoutSeconds": 600, "gradingScope": self._grading(slot, grading)}
         body.pop("maxAdversaryMessages", None)
         body.pop("respectBusinessHours", None)
+        if self.source_run_id:
+            body["sourceRunId"] = self.source_run_id
         if self.on("max_messages"):
             body["maxAdversaryMessages"] = int(cap)
         if self.on("business_hours"):
@@ -214,8 +235,15 @@ class _Base:
         if have:
             return have
         frozen = self._frozen()
-        if not frozen:
+        if not frozen:  # #28: generate once, wait for it, freeze it; every later fork recreates this set
             self.call("POST", self._ns_path(slot) + "/generate", body=self._generate_body(slot))
+            for _ in range(self.max_polls):
+                got = [n for n in self._northstars(slot) if n.get("enabled", True)]
+                if got:
+                    self._frozen_ns = got
+                    return got
+                self.sleep(self.poll_interval)
+            raise Transient(f"northstar generation on {slot} produced none in {self.max_polls} polls")
         for n in frozen:
             body = {"name": n["name"], "description": n.get("description") or
                     [{"type": "paragraph", "children": [{"text": n["name"]}]}],
@@ -260,12 +288,26 @@ class _Base:
             return rows[0] if rows else None
         return next((r for r in rows if r.get("id") == run_id), None)
 
+    @staticmethod
+    def _env_failed(row):
+        """An infrastructure end (#2, #20): an error_code or a cancel. A result_state grade never is."""
+        return bool(row.get("error_code")) or str(row.get("status") or "").lower() in CANCELED
+
     def _status(self, handle, row):
         rs = (row or {}).get("result_state")
-        return {"handle": handle, "terminal": row is not None and rs not in TERMINAL_WAIT,
-                "result_state": rs, "target_run_id": (row or {}).get("target_run_id"),
-                "error": ((row or {}).get("error_message") or (row or {}).get("error_code"))
-                if row else "not_listed"}
+        terminal = row is not None and (rs not in TERMINAL_WAIT or self._env_failed(row))
+        if terminal:
+            with self._lock:
+                self._inflight.discard(handle)
+        err = None
+        if row is None:
+            err = "not_listed"
+        elif row.get("error_code") or row.get("error_message"):
+            err = " ".join(str(x) for x in (row.get("error_code"), row.get("error_message")) if x)
+        elif self._env_failed(row):
+            err = "canceled"
+        return {"handle": handle, "terminal": terminal, "result_state": rs,
+                "target_run_id": (row or {}).get("target_run_id"), "error": err}
 
     def poll(self, slot, handles):
         out, cache, sid = [], {}, self._slot(slot)  # "main" or a name resolves to the id inside handles
@@ -298,7 +340,8 @@ class _Base:
             if not turns:
                 turns = self._fallback_turns(target)
             outputs = self._outputs(target)
-        failed = row.get("result_state") == "failed" or bool(row.get("error_code"))
+        n_agent = sum(t["role"] == "agent" for t in turns)
+        failed = self._env_failed(row) or n_agent == 0  # #2, #27: a grade is an outcome; no agent turn is not
         cap = self._cap(slot, pid)
         n_buyer = sum(t["role"] == "buyer" for t in turns)
         if failed:
@@ -327,10 +370,8 @@ class _Base:
         """total_credits of one run (GET /billing/usage/runs/{run_id}); None when billing is not readable."""
         try:
             v = (self.call("GET", f"/billing/usage/runs/{run_id}") or {}).get("total_credits")
-        except Refused as e:
-            if getattr(e, "status", None) in (403, 404):
-                return None
-            raise
+        except (HRError, AttributeError):  # #23: an extra never crashes a fetch
+            return None
         return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
     def _experiment_active(self):
@@ -344,14 +385,130 @@ class _Base:
         return any(r.get("status") == "active" and r.get("environment", self.environment) == self.environment
                    for r in rows)
 
-    def _outputs(self, run_id):
+    def _node_data(self, run_id, want):
+        """Merged output data of the run's nodes for which want(node) holds. #23: an unreadable node list or
+        output (4xx other than 401, or a missing output_id) is skipped; a Transient propagates, so the fetch
+        is retried instead of scoring a run without its outputs."""
         out = {}
-        pid = self._ctx_get()["prompt_pid"]
-        for n in (self.call("GET", f"/runs/{run_id}/nodes") or {}).get("data") or []:
-            if n.get("node_persistent_id") == pid or n.get("node_type") == "prompt":
+        try:
+            nodes = (self.call("GET", f"/runs/{run_id}/nodes") or {}).get("data") or []
+        except (Refused, Conflict) as e:
+            if getattr(e, "status", None) == 401:
+                raise
+            return out
+        for n in nodes:
+            if not want(n) or not n.get("output_id"):
+                continue
+            try:
                 d = (self.call("GET", f"/runs/{run_id}/outputs/{n['output_id']}") or {}).get("data") or {}
-                if isinstance(d.get("data"), dict):
-                    out.update(d["data"])
+            except (Refused, Conflict) as e:
+                if getattr(e, "status", None) == 401:
+                    raise
+                continue
+            if isinstance(d, dict) and isinstance(d.get("data"), dict):
+                out.update(d["data"])
+        return out
+
+    def _outputs(self, run_id):
+        pid = self._ctx_get()["prompt_pid"]
+        return self._node_data(run_id, lambda n: n.get("node_persistent_id") == pid or n.get("node_type") == "prompt")
+
+    def run_variables(self, run_id):
+        """The workflow variables a run's non-prompt nodes produced (trigger and context data): the probe
+        checks the agent's variable chips against them (#24)."""
+        pid = self._ctx_get()["prompt_pid"]
+        return self._node_data(run_id, lambda n: n.get("node_persistent_id") != pid and n.get("node_type") != "prompt")
+
+    def run_state(self, run_id):
+        """GET /runs/{run_id} status, or None when it cannot be read."""
+        try:
+            return (self.call("GET", f"/runs/{run_id}") or {}).get("status")
+        except (Refused, Conflict, Transient):
+            return None
+
+    # ------------------------------------------------------------ starting, live runs, cancel (#30, D8)
+    def _list_ids(self, runs_path):
+        return [r.get("id") for r in self.pages(runs_path, shape="limit", items="runs") if r.get("id")]
+
+    def _adopt_new(self, pid, runs_path):
+        """The newest run on the scenario this adapter has not seen, or None; every listed id becomes seen."""
+        ids = self._list_ids(runs_path)
+        known = self._known.setdefault(pid, set())
+        new = next((i for i in ids if i not in known), None)  # the list is newest first
+        known.update(ids)
+        return new
+
+    def _start_run(self, pid, runs_path, post):
+        """POST a scenario run once. A POST whose reply is lost (Transient) is adopted from the run list when
+        it created a run, so a retry never makes a second run (#30)."""
+        if pid not in self._known:
+            self._known[pid] = set(self._list_ids(runs_path))
+        elif pid in self._unsure:  # an earlier POST's fate is unknown: adopt its run before posting again
+            new = self._adopt_new(pid, runs_path)
+            self._unsure.discard(pid)
+            if new:
+                return new
+        try:
+            rid = post()["scenarioRunId"]
+        except Transient:
+            self._unsure.add(pid)
+            new = self._adopt_new(pid, runs_path)
+            self._unsure.discard(pid)
+            if new:
+                return new
+            raise
+        self._known[pid].add(rid)
+        return rid
+
+    def _track(self, handle):
+        with self._lock:
+            self._inflight.add(handle)
+        return handle
+
+    def live_runs(self):
+        """This adapter's started runs that are not yet terminal (re-polled now)."""
+        with self._lock:
+            live = sorted(self._inflight)
+        by_slot = {}
+        for h in live:
+            by_slot.setdefault(self._parse(h)[0], []).append(h)
+        out = []
+        for sid, hs in by_slot.items():
+            out += [st["handle"] for st in self.poll(sid, hs) if not st["terminal"]]
+        return out
+
+    def _no_live_runs(self, what):
+        """D8: never publish while a run is live. Wait up to live_wait_polls, then refuse."""
+        for i in range(self.live_wait_polls + 1):
+            live = self.live_runs()
+            if not live:
+                return
+            if i < self.live_wait_polls:
+                self.sleep(self.poll_interval)
+        raise Refused(f"{what} refused: {len(live)} run(s) still live ({', '.join(live[:3])}); "
+                      f"next: wait for them to finish or adapter.cancel(handles), then {what} again")
+
+    def cancel(self, handles):
+        """Cancel runs and read each one's state back (D8: a cancel answered 502 at HackSpain, so the reply
+        alone proves nothing). -> [{handle, sent, state, canceled}]; canceled means the read-back shows
+        the run ended."""
+        out = []
+        for h in handles:
+            sid, pid, rid = self._parse(h)
+            row = self._match(self.pages(self._runs_path(sid, pid), shape="limit", items="runs"), rid)
+            target = (row or {}).get("target_run_id")
+            sent = None
+            if target:
+                try:
+                    sent = (self.call("POST", f"/runs/{target}/cancel") or {}).get("status") or "ok"
+                except (Transient, Refused, Conflict) as e:
+                    if getattr(e, "status", None) in AUTH:
+                        raise
+                    sent = f"error: {e}"
+            state = self.run_state(target) if target else None
+            st = self.poll(sid, [h])[0]
+            ended = str(state or "").lower() in CANCELED + ("failed", "completed", "succeeded", "skipped")
+            out.append({"handle": h, "sent": sent, "state": state, "canceled": bool(ended or st["terminal"])})
         return out
 
     def _cap(self, slot, pid):
@@ -393,6 +550,10 @@ class _Base:
         rows = self.pages("/workflows/")
         if not rows:
             raise Refused("this key sees no workflow")
+        if len(rows) > 1:  # #21: never guess which workflow is the agent
+            names = ", ".join(f"{r.get('id')} ({r.get('name')})" for r in rows[:5])
+            raise Refused(f"this key sees {len(rows)} workflows: {names}; "
+                          f"next: export HAPPYROBOT_WORKFLOW_ID=<id> and re-run")
         return self.call("GET", f"/workflows/{rows[0]['id']}")
 
     def _recent_outputs(self, wid):
@@ -414,7 +575,9 @@ class BranchesAdapter(_Base):
         if not target:
             raise Refused(f"no deployment target for {self.environment}")
         branches = self.call("GET", f"/workflows/{wf['id']}/branches") or []
-        main = next((b for b in branches if b["name"] == target["branch_name"]), None)
+        main = next((b for b in branches if b.get("name") == target["branch_name"]), None)
+        if not main:
+            raise Refused(f"no branch named {target['branch_name']!r} for {self.environment}")
         g = self.call("GET", f"/branches/{main['id']}")
         prompt = next(n for n in g["nodes"] if n.get("type") == "prompt")
         self._ctx = {"workflow_id": wf["id"], "target_id": target["id"], "main": main["id"],
@@ -515,10 +678,13 @@ class BranchesAdapter(_Base):
                     try:
                         js = self.call("POST", f"/branches/{bid}/e2e-scenarios", body=body)
                     except Refused as e:  # R20 gap: the "agent node" may be the prompt's parent
-                        if getattr(e, "status", None) != 400 or "target" not in str(e).lower():
-                            raise
+                        if getattr(e, "status", None) != 400 or "targetagentnode" not in str(e).lower():
+                            raise  # #32: only an error about that field
                         g = self.call("GET", f"/branches/{bid}")
-                        node = next(n for n in g["nodes"] if n["persistent_id"] == self._ctx["prompt_pid"])
+                        node = next((n for n in g.get("nodes") or []
+                                     if n.get("persistent_id") == self._ctx_get()["prompt_pid"]), {})
+                        if not node.get("parent_id"):
+                            raise
                         self._ctx["agent_pid"] = body["targetAgentNodePersistentId"] = node["parent_id"]
                         js = self.call("POST", f"/branches/{bid}/e2e-scenarios", body=body)
                     have[key] = js["scenario"]["persistent_id"]
@@ -536,7 +702,8 @@ class BranchesAdapter(_Base):
                    "adversarialPrompt": s.get("adversarial_prompt") or "",
                    "openingMessage": s.get("opening_message") or "",
                    "maxAdversaryMessages": s.get("max_adversary_messages"), "timeoutSeconds": s.get("timeout_seconds"),
-                   "gradingScope": s.get("grading_scope") or {"mode": "all"}}
+                   "gradingScope": s.get("grading_scope") or {"mode": "all"},
+                   "sourceRunId": s.get("source_run_id")}
             src = {k: v for k, v in src.items() if v is not None}  # a resumed loop: no null fields sent
             src.pop("maxAdversaryMessages", None)
             if self.on("max_messages") and s.get("max_adversary_messages"):
@@ -561,14 +728,16 @@ class BranchesAdapter(_Base):
         bid = self._slot(slot)
         pid = self._scenario_for_model(bid, scenario_pid, adversary_model) if adversary_model else scenario_pid
         path = f"/branches/{bid}/e2e-scenarios/{pid}/run"
-        try:
-            js = self.call("POST", path, body=self._run_body(inputs))
-        except Refused as e:
-            if "northstar" not in str(e).lower() or not self.on("northstars"):
-                raise
-            self._ensure_northstars(bid)
-            js = self.call("POST", path, body=self._run_body(inputs))
-        return self._handle(bid, pid, js["scenarioRunId"])
+
+        def post():
+            try:
+                return self.call("POST", path, body=self._run_body(inputs))
+            except Refused as e:
+                if "northstar" not in str(e).lower() or not self.on("northstars"):
+                    raise
+                self._ensure_northstars(bid)
+                return self.call("POST", path, body=self._run_body(inputs))
+        return self._track(self._handle(bid, pid, self._start_run(pid, self._runs_path(bid, pid), post)))
 
     def _cap(self, slot, pid):
         if pid not in self._caps:
@@ -611,8 +780,8 @@ class BranchesAdapter(_Base):
         return f"/workflows/{c['workflow_id']}/deployment-targets/{c['target_id']}"
 
     def _wait_checks(self):
-        """Poll deployments/latest until it leaves checks_in_progress; return the latest deployment."""
-        for _ in range(self.max_polls):
+        """Poll deployments/latest until it leaves checks_in_progress (up to checks_max_polls, #34)."""
+        for _ in range(self.checks_max_polls):
             d = self.call("GET", self._dt() + "/deployments/latest")["deployment"]
             if d["status"] != "checks_in_progress" or not self.on("checks_in_progress"):
                 return d
@@ -629,13 +798,21 @@ class BranchesAdapter(_Base):
         bid = self._slot(slot)
         if bid in self._dirty:
             raise Refused("slot has unsealed changes: seal before promote (deploys exclude working changes)")
+        self._no_live_runs("promote")
         if self.on("checks_in_progress"):
             self._wait_checks()
         acc = self.call("GET", self._dt() + "/deploy-access")
         if not acc.get("can_deploy", True):
             raise Refused(f"deploy refused: {acc.get('reason')}")
         prev, _, _ = self._main_deployment()
-        js = self.call("POST", self._dt() + "/deployments", body={"branch_id": bid})
+        try:
+            js = self.call("POST", self._dt() + "/deployments", body={"branch_id": bid})
+        except Transient:  # D8: the reply was lost; adopt a new deployment of this HEAD, else re-raise
+            head = (self.call("GET", f"/branches/{bid}").get("branch") or {}).get("head_commit")
+            d = self.call("GET", self._dt() + "/deployments/latest")["deployment"]
+            if not head or d.get("commit_id") != head or (prev and d["id"] == prev["id"]):
+                raise
+            js = d
         status = js.get("status")
         if status == "checks_in_progress" and self.on("checks_in_progress"):
             d = self._wait_checks()
@@ -653,9 +830,15 @@ class BranchesAdapter(_Base):
         if self.on("checks_in_progress"):
             self._wait_checks()
         body = {"entries": [{"deployment_id": prev, "traffic_split": 100}], "main_deployment_id": prev}
-        js = self.call("PUT", self._dt() + "/traffic-split", body=body)
-        if js.get("requires_confirmation") and self.on("requires_confirmation"):
-            js = self.call("PUT", self._dt() + "/traffic-split", body=dict(body, acknowledge_warnings=True))
+        try:
+            js = self.call("PUT", self._dt() + "/traffic-split", body=body)
+            if js.get("requires_confirmation") and self.on("requires_confirmation"):
+                js = self.call("PUT", self._dt() + "/traffic-split", body=dict(body, acknowledge_warnings=True))
+        except Transient:  # D8: a lost reply is read back; the split is idempotent, so one re-send is safe
+            js = {}
+            if self.production()["main_id"] != prev:
+                ack = dict(body, acknowledge_warnings=True) if self.on("requires_confirmation") else body
+                js = self.call("PUT", self._dt() + "/traffic-split", body=ack)
         prod = self.production()
         if js.get("requires_confirmation") or prod["main_id"] != prev:
             raise Refused(f"rollback to {prev} not applied (main is {prod['main_id']}): "
@@ -799,14 +982,16 @@ class VersionsAdapter(_Base):
                 self._caps[self._names[mk]] = self._caps.get(scenario_pid)
             pid = self._names[mk]
         body = dict(self._run_body(inputs), versionId=vid)
-        try:
-            js = self.call("POST", f"/e2e-scenarios/{pid}/run", body=body)
-        except Refused as e:
-            if "northstar" not in str(e).lower() or not self.on("northstars"):
-                raise
-            self._ensure_northstars(vid)
-            js = self.call("POST", f"/e2e-scenarios/{pid}/run", body=body)
-        return self._handle(vid, pid, js["scenarioRunId"])
+
+        def post():
+            try:
+                return self.call("POST", f"/e2e-scenarios/{pid}/run", body=body)
+            except Refused as e:
+                if "northstar" not in str(e).lower() or not self.on("northstars"):
+                    raise
+                self._ensure_northstars(vid)
+                return self.call("POST", f"/e2e-scenarios/{pid}/run", body=body)
+        return self._track(self._handle(vid, pid, self._start_run(pid, self._runs_path(vid, pid), post)))
 
     def _fallback_turns(self, target):
         msgs = (self.call("GET", f"/adversarial-tests/runs/{target}/messages") or {}).get("messages") or []
@@ -851,11 +1036,20 @@ class VersionsAdapter(_Base):
         prev = self._live(self._ctx_get()["workflow_id"])
         if self.on("engine_v2") and self._engine_of(vid) == "v2":
             return {"kind": "human_step", "id": vid, "previous_id": prev["id"]}
+        self._no_live_runs("promote")
         body = {"environment": self.environment}
         if prev["id"] != vid:
             body["unpublish_version_id"] = prev["id"]
-        self.call("POST", f"/versions/{vid}/publish", body=body)
+        self._publish(vid, body)
         return {"kind": "publish", "id": vid, "previous_id": prev["id"]}
+
+    def _publish(self, vid, body):
+        """POST publish; a lost reply (Transient) is read back: success only if vid is now live (D8)."""
+        try:
+            self.call("POST", f"/versions/{vid}/publish", body=body)
+        except Transient:
+            if self._live(self._ctx_get()["workflow_id"])["id"] != vid:
+                raise
 
     def _engine_of(self, vid):
         v = self.call("GET", f"/versions/{vid}/")
@@ -867,8 +1061,7 @@ class VersionsAdapter(_Base):
         prev = promotion["previous_id"]
         cur = self._live(self._ctx_get()["workflow_id"])
         if cur["id"] != prev:
-            self.call("POST", f"/versions/{prev}/publish",
-                      body={"environment": self.environment, "unpublish_version_id": cur["id"]})
+            self._publish(prev, {"environment": self.environment, "unpublish_version_id": cur["id"]})
         prod = self.production()
         if prod["main_id"] != prev:
             raise Refused(f"rollback to {prev} not applied (live is {prod['main_id']})")
@@ -888,7 +1081,14 @@ def detect(transport, workflow_id=None, **kw):
     wf = probe._workflow()
     if wf.get("deployment_targets"):
         return BranchesAdapter(transport, wf["id"], **kw)
-    branches = probe.call("GET", f"/workflows/{wf['id']}/branches") or []
+    try:  # #25: an unreadable branches listing means versions; an auth refusal aborts
+        branches = probe.call("GET", f"/workflows/{wf['id']}/branches") or []
+    except (Refused, Conflict) as e:
+        if getattr(e, "status", None) in AUTH:
+            raise
+        branches = []
+    if not isinstance(branches, list):
+        branches = (branches or {}).get("data") or []
     if any(b.get("head_commit") for b in branches):
         return BranchesAdapter(transport, wf["id"], **kw)
     return VersionsAdapter(transport, wf["id"], **kw)

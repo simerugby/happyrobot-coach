@@ -11,6 +11,10 @@
 5. Twin race: Sequential Halving over the top RACE_SIZE lint-clean cards against a placebo (the champion
    itself) on the lost TRAIN worlds; finalists come back in race order, winner first.
 6. Platform screen: not run here (no custom-eval panel on the fake); `screen` carries the twin race.
+The proposer's digest also carries, when present: `retry` (the lint messages of the last round without a
+finalist, REVIEW-FINDINGS #37), `double_down` (the last KEEP's lever, AI-ALPHA 2) and `contrast` (per loss
+mode and archetype, the lost call's pivot turn beside the seller line of a won TRAIN call of the same archetype,
+AI-ALPHA 1; skipped where no call of that archetype was won). lint_bundle(champion, card) lints a bundle.
 The lanes come in as functions (wiring.build_env), so tests run it on stubs.
 """
 import copy
@@ -22,6 +26,18 @@ N_CARDS = 8          # STRATEGY §4 Round step 3: 8 cards
 MIN_MODES = 3        # STRATEGY §4 Round step 3: across at least 3 modes (the proposer enforces it)
 RACE_SIZE = 4        # STRATEGY §4 Round step 5: Sequential Halving 4 -> 2 -> 1
 DROP_TRIAGE = ("simulator", "unwinnable")   # STRATEGY §4 Round step 2 (S10)
+CONTRAST_ARCHS = 2   # AI-ALPHA 1: per mode, won lines for 2 archetypes (a card cites >= 2 archetypes)
+QUOTE_CHARS = 240    # a contrast quote is one seller turn, clipped
+
+
+def won_line(rec):
+    """(i, text) of a won call's decisive seller line: the last agent turn before the buyer's last turn."""
+    turns = rec.get("turns") or []
+    last_buyer = max((k for k, t in enumerate(turns) if t["role"] == "buyer"), default=None)
+    if last_buyer is None:
+        return None
+    agent = [t for t in turns[:last_buyer] if t["role"] == "agent" and (t.get("text") or "").strip()]
+    return (agent[-1]["i"], agent[-1]["text"]) if agent else None
 
 
 def round_robin(worlds):
@@ -51,6 +67,7 @@ class Composer:
         self.proposer_label = proposer_label
         self.model_backend, self.race_size = model_backend, race_size
         self._train, self.log = {}, []
+        self._last = None     # (champion prompt hash, TRAIN records) of the last round, for lint_bundle
 
     # ------------------------------------------------------------ helpers
     def snapshot(self, champion):
@@ -114,6 +131,40 @@ class Composer:
                                 {r["req_id"]: r["world"] for r in reqs})
         return self._train[key]
 
+    def contrast(self, recs, tags, arch, modes):
+        """AI-ALPHA 1: per mode, up to CONTRAST_ARCHS archetypes with a lost call (its tag's pivot quote) and a
+        won TRAIN call of the same archetype (its decisive seller line). No win of that archetype: skipped."""
+        won = {}
+        for r in sorted((r for r in recs if r["status"] == "ok" and self.score(r)["sold"] == 1),
+                        key=lambda r: r["req_id"]):
+            line = won_line(r)
+            if line:
+                won.setdefault(arch.get(r["req_id"]), []).append((r["req_id"], line))
+        by_req = {t["req_id"]: t for t in tags}
+        out = []
+        for m in modes:
+            seen = set()
+            for rid in sorted(m.get("req_ids") or []):
+                a, t = arch.get(rid), by_req.get(rid)
+                if t is None or a in seen or not won.get(a) or len(seen) >= CONTRAST_ARCHS:
+                    continue
+                seen.add(a)
+                wid, (wi, wtext) = won[a][0]
+                out.append({"mode": m["code"], "archetype": a,
+                            "lost": {"req_id": rid, "i": t.get("pivot_i"),
+                                     "quote": str(t.get("quote", ""))[:QUOTE_CHARS]},
+                            "won": {"req_id": wid, "i": wi, "quote": wtext[:QUOTE_CHARS]}})
+        return out
+
+    def lint_bundle(self, champion, card):
+        """L2 lint on a composed bundle against the champion, with the round's TRAIN texts and records
+        (REVIEW-FINDINGS #38)."""
+        ph = self.prompt_hash(champion["paragraphs"])
+        recs = self._last[1] if self._last and self._last[0] == ph else self.train(champion)[0]
+        texts = [t["text"] for r in recs for t in r["turns"] if t["role"] == "buyer"]
+        after = self.apply(champion["paragraphs"], card["op"])
+        return list(self.lint(champion["paragraphs"], after, card["op"], card, self.policy, texts, records=recs))
+
     # ------------------------------------------------------------ twin race
     def _sold_rate(self, recs):
         out = [self.score(r) for r in recs if r["status"] == "ok"]
@@ -152,6 +203,7 @@ class Composer:
     # ------------------------------------------------------------ the round
     def __call__(self, champion, ctx):
         recs, world_of = self.train(champion, ctx.get("train_epoch", 0))
+        self._last = (self.prompt_hash(champion["paragraphs"]), recs)
         arch = {rid: w["archetype"] for rid, w in world_of.items()}
         ok = [r for r in recs if r["status"] == "ok"]
         lost = [r for r in ok if self.score(r)["sold"] != 1]
@@ -163,6 +215,12 @@ class Composer:
         windows = [w for w in windows if w["mode"] in {m["code"] for m in modes}]
         digest = {"round": ctx["round"], "train_calls": len(ok), "lost": len(lost), "tags": len(tags),
                   "dropped_triage": len(tags) - len(agent_tags), "modes": [m["code"] for m in modes]}
+        for k in ("retry", "double_down"):
+            if ctx.get(k):
+                digest[k] = ctx[k]
+        con = self.contrast(ok, agent_tags, arch, modes) if modes else []
+        if con:
+            digest["contrast"] = con
         cards = []
         if modes and windows:
             snap = self.snapshot(champion)

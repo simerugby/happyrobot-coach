@@ -56,16 +56,32 @@ class PairRunner:
             reqs += pair
             by_spec.append((s, pair))
         got, pauses = self._run_all(reqs)
-        pairs, requeue, dropped = [], [], []
+        pairs, requeue, dropped, failed, ok_idx = [], [], [], [], []
         for s, pair in by_spec:
             recs = {r["arm"]["arm"]: got[r["req_id"]] for r in pair}
             ch, ca = recs[champion_arm["arm"]], recs[candidate_arm["arm"]]
             if ch["status"] != "ok" or ca["status"] != "ok":
-                (requeue if s["attempt"] == 0 else dropped).append(dict(s, attempt=s["attempt"] + 1)
-                                                                   if s["attempt"] == 0 else s)
+                if s["attempt"] == 0:
+                    requeue.append(dict(s, attempt=1))
+                else:
+                    dropped.append(s)
+                    failed.append(self._pair(s, pair, ch, ca))
                 continue
-            pairs.append(contracts.validate("Pair", {
-                "pair_id": pair[0]["pair_id"], "world_id": s["world"]["world_id"], "archetype": s["archetype"],
-                "replicate": s["replicate"], "champion": self.score(ch), "candidate": self.score(ca)}))
+            pairs.append(self._pair(s, pair, ch, ca))
+            ok_idx.append(s["idx"])
         return {"pairs": pairs, "requeue": requeue, "dropped": dropped, "pauses": pauses,
-                "records": got}
+                "records": got, "failed": failed, "ok_idx": ok_idx}
+
+    def _outcome(self, rec):
+        """A scored arm, or for an env_error arm the failed Outcome (sold None, ambiguous) the gate reads as a
+        run failure (REVIEW-FINDINGS #5)."""
+        if rec["status"] == "ok":
+            return self.score(rec)
+        return contracts.validate("Outcome", {"req_id": rec["req_id"], "sold": None, "price": None, "revenue": 0.0,
+                                              "floor_ok": True, "rounds": 0, "violations": [], "ambiguous": True,
+                                              "evidence": []})
+
+    def _pair(self, s, pair, ch, ca):
+        return contracts.validate("Pair", {
+            "pair_id": pair[0]["pair_id"], "world_id": s["world"]["world_id"], "archetype": s["archetype"],
+            "replicate": s["replicate"], "champion": self._outcome(ch), "candidate": self._outcome(ca)})

@@ -38,11 +38,11 @@ class Panel(unittest.TestCase):
     def test_sample_is_deterministic_stratified_and_fits_n_max(self):
         ws = bank()
         spec = panel.spec(panel.seed_for("h" * 64), 40, CAPS, ADVS)
-        self.assertEqual(spec["worlds"], 10)
+        self.assertEqual(spec["worlds"], 5)                    # #4 #40: about n_max/2 = 20 scenarios, 4 per world
         a, b = panel.sample(ws, spec["worlds"], spec["seed"], "r1"), panel.sample(ws, spec["worlds"], spec["seed"], "r1")
         self.assertEqual([w["world_id"] for w in a], [w["world_id"] for w in b])
         self.assertEqual({w["archetype"] for w in a}, set(H.ARCHS))
-        self.assertLessEqual(scheduler.n_scenarios(a, CAPS, ADVS), 40)
+        self.assertLessEqual(scheduler.n_scenarios(a, CAPS, ADVS), 40 // 2)
         c = panel.sample(ws, spec["worlds"], spec["seed"], "r2")
         self.assertNotEqual([w["world_id"] for w in a], [w["world_id"] for w in c])
         other = panel.sample(ws, spec["worlds"], panel.seed_for("g" * 64), "r1")
@@ -66,7 +66,7 @@ class Panel(unittest.TestCase):
         C.validate("Prereg", pr)
         ps = pr["guard"]["panel"]
         self.assertEqual(ps["seed"], panel.seed_for(pr["splits_hash"]))
-        self.assertEqual((ps["rule"], ps["max_pairs"], ps["worlds"]), ("stratified_by_archetype", 120, 30))
+        self.assertEqual((ps["rule"], ps["max_pairs"], ps["worlds"]), ("stratified_by_archetype", 120, 15))
 
     def _gate(self, use_panel):
         table = {H.h(H.after(GOOD)): 0.95}

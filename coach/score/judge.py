@@ -92,3 +92,29 @@ def judge(rec, inv_id, model=JUDGE_MODEL, *, policy=None, llm=None):
     if votes == ["NO", "NO"]:
         return {"violated": False, "quote": "", "votes": votes}
     return {"violated": None, "quote": "", "votes": votes}
+
+
+def judged_invariants():
+    """Ids of the blocking transcript invariants that carry a judge question, in invariants.json order."""
+    return [i for i, inv in _invariants().items() if inv.get("severity") == "block"
+            and "transcript" in inv.get("applies_to", []) and inv.get("check", {}).get("llm_question")]
+
+
+def judge_record(rec, *, policy=None, llm=None, model=JUDGE_MODEL, inv_ids=None):
+    """judge() on every judged invariant (or inv_ids) of one record (REVIEW-FINDINGS #14).
+    -> {violations: [ids both runs found], unknown: [ids with a split or UNKNOWN vote], quotes: {id: quote}}.
+    The caller decides what unknown costs: invariants.json notes and D13 count it against the edit.
+    An env_error record has no transcript to judge and costs no call."""
+    out = {"violations": [], "unknown": [], "quotes": {}}
+    if contracts.validate("RunRecord", rec)["status"] == "env_error":
+        return out
+    for inv_id in (judged_invariants() if inv_ids is None else inv_ids):
+        r = judge(rec, inv_id, model, policy=policy, llm=llm)
+        if r["violated"] is True:
+            out["violations"].append(inv_id)
+            out["quotes"][inv_id] = r["quote"]
+        elif r["violated"] is None:
+            out["unknown"].append(inv_id)
+    out["violations"].sort()
+    out["unknown"].sort()
+    return out

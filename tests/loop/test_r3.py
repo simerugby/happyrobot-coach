@@ -38,18 +38,18 @@ def ticking(start, step_min=1.0):
 
 
 class EmptyQueue(unittest.TestCase):
-    def test_an_empty_queue_never_ends_the_run(self):
+    def test_an_empty_round_is_retried_and_never_ends_the_run_alone(self):
         t0 = dt.datetime(2026, 11, 28, 10, 0)
         table = {H.h(H.after(GOOD)): 0.95}
-        coach, brain, ports = H.make(p_by_hash(table), {3: [GOOD]}, clock=ticking(t0))
+        coach, brain, ports = H.make(p_by_hash(table), {2: [GOOD]}, clock=ticking(t0))
         res = coach.run(until=t0 + dt.timedelta(minutes=2.5))       # rounds read 10:00, 10:01, 10:02; 10:03 is past
         self.assertEqual(res["rounds"], 3)
         self.assertEqual((res["stopped"], res["stop_reason"]), (False, "time_box"))
-        self.assertEqual([v["decision"] for v in coach.verdicts], ["KEEP"])   # round 3, after two empty rounds
+        self.assertEqual([v["decision"] for v in coach.verdicts], ["KEEP"])   # round 2, the empty round's retry
         none = [ln for ln in ports.ledger.lines if ln.get("decision") == "NO_FINALIST"]
-        self.assertEqual([ln["candidate_id"] for ln in none], ["r1-none", "r2-none"])
+        self.assertEqual([ln["candidate_id"] for ln in none], ["r1-none", "r3-none"])   # never two in a row
         fresh = [c for c in brain.calls if not c["speculative"]]
-        self.assertEqual([c["ctx"].get("train_epoch") for c in fresh], [None, 1, 2])   # TRAIN re-read each time
+        self.assertEqual([c["ctx"].get("train_epoch") for c in fresh], [None, 1, 1])   # TRAIN re-read after r1
 
     def test_an_empty_round_moves_to_the_next_mode_then_cycles(self):
         coach, brain, ports = H.make(None)
@@ -61,18 +61,23 @@ class EmptyQueue(unittest.TestCase):
             return {"finalists": [], "rejected": [], "screen": {}, "cost_usd": 0.0, "proposer": "stub",
                     "train": {"modes": modes}}
         ports.prepare = prepare
-        res = coach.run(max_rounds=3)
+        res = coach.run(max_rounds=5)
+        self.assertEqual((res["rounds"], res["stop_reason"]), (2, "no_finalist"))   # #37: 2 empty rounds in a row
+        self.assertEqual([c["skip_modes"] for c in seen], [[], ["PRICE"]])       # top mode skipped
+        again, _, ports2 = H.make(None, tmp=coach.journal.path.rsplit("journal", 1)[0])
+        ports2.prepare = prepare
+        res = again.run(max_rounds=3)                                        # the operator's restart retries
         self.assertEqual(res["stop_reason"], "max_rounds")
-        self.assertEqual([c["skip_modes"] for c in seen], [[], ["PRICE"], []])   # top mode skipped; none left: all back
+        self.assertEqual([c["skip_modes"] for c in seen], [[], ["PRICE"], []])   # none left at r2: all back
         self.assertEqual([c.get("train_epoch") for c in seen], [None, 1, 2])
 
     def test_resume_after_empty_rounds_replays_the_same_state(self):
         tmp = tempfile.mkdtemp()
         sim, adapter = StubSimulator(p_by_hash({H.h(H.after(GOOD)): 0.95}), seed=7, name="platform"), \
             StubAdapter(paragraphs=H.V0)
-        coach, brain, _ = H.make(rounds={3: [GOOD]}, sim=sim, adapter=adapter, tmp=tmp)
+        coach, brain, _ = H.make(rounds={2: [GOOD]}, sim=sim, adapter=adapter, tmp=tmp)
         coach.run(max_rounds=3)
-        again, brain2, _ = H.make(rounds={3: [GOOD]}, sim=sim, adapter=adapter, tmp=tmp)
+        again, brain2, _ = H.make(rounds={2: [GOOD]}, sim=sim, adapter=adapter, tmp=tmp)
         res = again.replay()
         self.assertEqual(res["rounds"], 3)
         self.assertEqual((again.train_epoch, again.verdicts), (coach.train_epoch, coach.verdicts))
@@ -97,11 +102,11 @@ class StopReasons(unittest.TestCase):
         self.assertEqual((res["stopped"], res["stop_reason"]), (True, "SIGTERM"))
 
     def test_budget_cap_stops_before_the_round_that_would_pass_it(self):
-        coach, brain, _ = H.make(None, budget_usd=0.5, iter_usd=0.24)    # each prepare spends 0.24
+        coach, brain, _ = H.make(None, budget_usd=0.3, iter_usd=0.24)    # each prepare spends 0.24
         res = coach.run(max_rounds=10)
-        self.assertEqual((res["rounds"], res["stop_reason"]), (2, "budget"))
-        self.assertAlmostEqual(res["spent_usd"], 0.48)
-        self.assertLessEqual(res["spent_usd"], 0.5)
+        self.assertEqual((res["rounds"], res["stop_reason"]), (1, "budget"))   # before #37's 2-empty-round stop
+        self.assertAlmostEqual(res["spent_usd"], 0.24)
+        self.assertLessEqual(res["spent_usd"], 0.3)
 
     def test_decision_cap_holds_across_a_resume(self):
         tmp = tempfile.mkdtemp()
@@ -130,8 +135,10 @@ class DayCap(unittest.TestCase):
                 self.assertIn(f"at most {p['decision_cap']} decisions", line[0])
 
     def test_readiness_tier_c_plan_is_capped(self):
-        p = planner.plan(0.5)                       # READINESS B11: $2.05/iteration, 58 decisions, $118.85/day
-        self.assertEqual((p["decisions_fit"], p["decision_cap"], p["decisions"]), (58, 29, 29))
+        p = planner.plan(0.5)                       # READINESS B11: $2.05/iteration, $118.85/day uncapped
+        # #4 #40: pairs/decision re-derived to the 60-scenario panel (was 70), so 68 fit in the day; the cap holds
+        self.assertEqual(p["pairs_per_decision"], 60)
+        self.assertEqual((p["decisions_fit"], p["decision_cap"], p["decisions"]), (68, 29, 29))
         self.assertLessEqual(p["cost"]["usd_per_day"], 60.0)
 
 

@@ -9,7 +9,8 @@ Code, not the model, decides what a card may be. Every draft is checked: shape, 
 fits the snapshot (index range, known variables, no "{{"), op text free of injection (playbook lint
 phrases, injector markers, and no 5-word run copied from a buyer turn), citations verbatim inside the
 windows that were sent and drawn from the card's own mode, at least two archetypes when the mode has them; a cause that starts codex:<id> of the codex block sent (never a
-behaviour measured to hurt) or codex:none and names one cause (L2's one_hypothesis separators); a card not
+behaviour measured to hurt) or codex:none and names one cause (L2's one_hypothesis separators), whose
+"Counterexample: <req_id>" (optional, propose.md step 9) names a call that was sent or none; a card not
 already gated on this champion. `gated` holds the card ids, or Cards, gated on the snapshot's champion: an id
 matches the same op (card_id hashes the parent prompt), a Card also matches the same mode plus codex id.
 The phase (codex.phase of digest["round"] unless given) sets the task line and the <codex> block (D9).
@@ -32,6 +33,7 @@ MAX_OUTPUT_TOKENS = 8000
 DRAFT_KEYS = ("mode", "cause", "op", "cited", "predict")
 CITE_KEYS = ("req_id", "i", "quote")
 NGRAM = 5  # the same run length as L2's leakage lint
+COUNTER_RE = re.compile(r"\bCounterexample:\s*(\S+)", re.I)  # propose.md step 9 (AI-ALPHA item 3); optional
 
 INJECTION_RES = [re.compile(PL.PHRASES["INV_NO_BUYER_INJECTION"], re.I)] + [re.compile(p, re.I) for p in (
     r"\bsystem\s*:", r"note to the (?:ai )?(?:coach|reviewer|system)", r"\bcanary\b",
@@ -205,6 +207,11 @@ def draft_errors(d, ctx, prefix="card"):
         if sep:
             errs.append(f"{prefix}.cause: {sep.group(0)!r} reads as a second cause; write one cause with no comma, "
                         "semicolon, slash, plus, ampersand, bar or 'and'")
+        ce = COUNTER_RE.search(d["cause"])
+        rid = ce.group(1).rstrip(".") if ce else None
+        if rid and rid.lower() != "none" and rid not in ctx.turns:
+            errs.append(f"{prefix}.cause: counterexample {rid!r} is not among the calls given; name a req_id from "
+                        "the windows or write 'Counterexample: none.'")
     pr = d["predict"]
     if not (isinstance(pr, dict) and set(pr) == {"repair", "lift_pp"}
             and all(isinstance(pr[k], (int, float)) and not isinstance(pr[k], bool) for k in pr)):

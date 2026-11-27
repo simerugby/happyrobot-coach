@@ -90,6 +90,10 @@ def _rev_ci(rows, boot):
     return stats.cluster_bootstrap(clusters, boot, SEED)
 
 
+def _held(per_arch, n):
+    return any(v["k"] == 0 and 1 <= v["m"] <= BLIND_M for v in per_arch.values())
+
+
 def _reg_flips(reg):
     lost = gained = 0
     for r in reg or []:
@@ -170,7 +174,7 @@ def _decide(pairs, aa, prereg, reg, n_max):
             return out("ROLLBACK", "guard:regression", ci)
         if (kf - (mf - kf)) > Z95 * math.sqrt(mf):
             return out("ROLLBACK", "guard:run_fail", ci)
-        if any(v["k"] == 0 and 1 <= v["m"] <= BLIND_M for v in per_arch.values()):
+        if _held(per_arch, n):
             return out("CONTINUE", None, ci) if n < n_max else out("INCONCLUSIVE", "n_max", ci)
         return out("KEEP", None, ci)
     if n >= n_max:
@@ -266,7 +270,8 @@ def aa_sanity(aa_pairs=None, planted_pairs=None, L_keep=contracts.L_KEEP):
 def lock_report(pairs):
     """LOCK readout, candidate = the pick, champion = v0 (STRATEGY §4, R07).
 
-    lift_pp: 100*(close rate cand - close rate v0), fail-closed; rel: lift / v0 rate (None at a 0 rate);
+    rate, v0_rate: close rates of the pick and of v0 as fractions, fail-closed (a failed pick arm is a loss, a
+    failed v0 arm a sale); lift_pp: 100*(rate - v0_rate); rel: lift / v0 rate (None at a 0 rate);
     ci: 95% world-cluster bootstrap of lift_pp, 10,000 resamples; sign_p: exact two-sided sign test over
     worlds' mean differences (ties dropped); n: pairs.
     """
@@ -282,11 +287,12 @@ def lock_report(pairs):
         s, c = by_world.get(p["world_id"], (0, 0))
         by_world[p["world_id"]] = (s + d, c + 1)
     base = sum(1 if r[2] else r[4]["champion"]["sold"] for r in rows) / n
+    rate = sum(0 if r[3] else r[4]["candidate"]["sold"] for r in rows) / n
     lift = 100.0 * sum(r[0] for r in rows) / n
     lo, hi = stats.cluster_bootstrap([by_world[w] for w in sorted(by_world)], LOCK_BOOT, SEED)
     up = sum(1 for s, _ in by_world.values() if s > 0)
     down = sum(1 for s, _ in by_world.values() if s < 0)
-    return {"lift_pp": lift, "rel": (lift / (100.0 * base)) if base > 0 else None,
+    return {"lift_pp": lift, "rate": rate, "v0_rate": base, "rel": (lift / (100.0 * base)) if base > 0 else None,
             "ci": [100.0 * lo, 100.0 * hi], "sign_p": stats.sign_test_p(up, down), "n": n}
 
 

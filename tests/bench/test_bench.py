@@ -324,6 +324,23 @@ class TestHelpers(unittest.TestCase):
         self.assertGreater(m["nonverbatim"], 0)
         self.assertIs(dict(checks)["cites resolve, quotes verbatim"], False)
 
+    def test_loop_transcript_resolves_in_ledger_and_b09(self):
+        """Integration: the file the loop writes for a twin req id (':' and '%') is the file L8 and B09 read."""
+        from coach.ledger import cites
+        from coach.loop import transcripts
+        rid = "gate-1:frt-se-02@8:0:ab%cd"
+        with tempfile.TemporaryDirectory() as d:
+            store = transcripts.Store(d)
+            store.write({"req_id": rid, "status": "ok", "ended_by": "cap", "t0": "2026-11-28T10:00:00Z",
+                         "t1": "2026-11-28T10:01:00Z",
+                         "turns": [{"i": 0, "role": "agent", "text": "So that's the lane, any questions?",
+                                    "tool_calls": []}]})
+            self.assertEqual((store.written, store.errors), (1, 0))
+            self.assertEqual(str(cites.transcript_path(d, rid)), transcripts.path(d, rid))
+            recs = [{"seq": 0, "kind": "CANDIDATE", "candidate_id": "cx",
+                     "card": {"cited": [{"req_id": rid, "i": 0, "quote": "So that's the lane", "archetype": "a"}]}}]
+            self.assertEqual(cites.resolve(recs, d)[0]["status"], "ok")
+
     def test_duplicate_mutations(self):
         calls = [{"op": "write_prompt", "slot": "b1", "prompt_hash": "x"}, {"op": "seal", "slot": "b1"},
                  {"op": "write_prompt", "slot": "b1", "prompt_hash": "x"}]

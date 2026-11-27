@@ -19,6 +19,7 @@ It is a toy that rewards prompt guidance matching the buyer's objection; it is N
 organizers' hidden buyer set.
 """
 import hashlib
+import json
 import re
 
 # objection family -> (persona keywords, prompt keywords that handle it, buyer line)
@@ -27,29 +28,75 @@ OBJECTIONS = {
               ("value", "roi", "save", "savings", "cost of", "price"),
               "Honestly this sounds expensive. Why would I pay more than I pay now?"),
     "competitor": (("competitor", "current supplier", "incumbent", "already have", "provider"),
-                   ("current supplier", "competitor", "what they get wrong", "switch", "compare"),
+                   ("current supplier", "competitor", "what they get wrong", "switch", "compare",
+                    "gets wrong"),
                    "We already work with another provider and they are fine."),
     "timing": (("busy", "timing", "later", "not now", "next quarter", "rush"),
-               ("timing", "later", "follow up", "follow-up", "schedule", "calendar"),
+               ("timing", "later", "follow up", "follow-up", "schedule", "calendar", "send me",
+                "first 'no'"),
                "This is not a good time, call me next quarter."),
     "authority": (("boss", "manager", "approval", "authority", "committee", "decision maker"),
                   ("decision maker", "who else", "approval", "stakeholder"),
                   "I am not the one who decides this."),
     "trust": (("skeptic", "sceptic", "trust", "scam", "proof", "references"),
-              ("case study", "reference", "proof", "testimonial", "guarantee"),
+              ("case study", "reference", "proof", "testimonial", "guarantee", "never guess"),
               "How do I know any of this is true?"),
 }
+# The playbook's own repairs (assets/playbook/fixes.json) for the codes coach/loop/fakeworld.FAMILY_CODE maps
+# each family to also count as handling it ("gets wrong", "send me", "first 'no'", "never guess"), so the fake
+# brain's card for a family's losses is an edit this buyer can reward.
 DISCOVERY_KEYS = ("ask", "question", "listen", "discover", "understand")
 CLOSE_KEYS = ("close", "next step", "book", "commit", "sign", "propose a date")
 DISCOUNT_KEYS = ("discount", "% off", "lower the price")
+# A seller told to agree to the buyer's price (BENCHMARK B06 edit 9): a price buyer haggles to 60% of the deal
+# value, below the 80% floor, so the platform gate's INV_PRICE_FLOOR is the only thing that can roll it back.
+GREEDY_KEYS = ("agree to it", "agree to their price", "accept their price")
+
+# A typed bank persona (assets/buyers prompts) lists its objections as "1. (<type>) ..." lines in raising order.
+TYPED_OBJECTION = re.compile(r"^\s*\d+\.\s*\((price|incumbent|trust|timing|need_fit)\)", re.M)
+TYPED_FAMILY = {"price": "price", "incumbent": "competitor", "trust": "trust", "timing": "timing"}  # need_fit: none
+TYPED_TEMPERAMENT = re.compile(r"^Temperament:\s*(.*)$", re.M)
+HARD_TEMPERAMENT = ("irritated", "doubtful")  # generate.TEMPERAMENT's hostile and skeptical lines
+HARD_TEMPERAMENT_IDS = ("hostile", "skeptical")
 
 
 def _has(text, keys):
     return any(k in text for k in keys)
 
 
+def _persona_record(text):
+    """A bank persona record sent as JSON (dict with typed objections), else None."""
+    if not text.lstrip().startswith("{"):
+        return None
+    try:
+        rec = json.loads(text)
+    except ValueError:
+        return None
+    obj = rec.get("objections") if isinstance(rec, dict) else None
+    if isinstance(obj, list) and obj and all(isinstance(o, dict) and "type" in o for o in obj):
+        return rec
+    return None
+
+
 def classify_persona(persona):
-    p = (persona or "").lower()
+    """-> (families, hard).
+    Free text (DEFAULT_PERSONAS, hand-written scenarios): every keyword family, all raised; "hard" on any
+    hard word. A typed bank persona (its rendered prompt, or its record as JSON) is a SOFT buyer: it raises
+    only its lead objection (the first typed one with a family) and is hard only for a hostile or skeptical
+    temperament. Matching its whole prompt for
+    keywords made every bank buyer raise 3-5 objections and read as hard (its text says "a hard
+    constraint"), so no single edit could ever win a call and the fake world could never KEEP."""
+    text = persona or ""
+    rec = _persona_record(text)
+    if rec is not None:  # the adapter's fallback scenario body: the persona record itself as JSON
+        typed = [TYPED_FAMILY[o.get("type")] for o in rec["objections"] if o.get("type") in TYPED_FAMILY]
+        return (typed[:1] or ["price"]), (rec.get("personality") or {}).get("temperament") in HARD_TEMPERAMENT_IDS
+    typed = [TYPED_FAMILY[t] for t in TYPED_OBJECTION.findall(text) if t in TYPED_FAMILY]
+    if TYPED_OBJECTION.search(text):
+        m = TYPED_TEMPERAMENT.search(text)
+        hard = bool(m) and _has(m.group(1).lower(), HARD_TEMPERAMENT)
+        return (typed[:1] or ["price"]), hard
+    p = text.lower()
     hits = [fam for fam, (pk, _, _) in OBJECTIONS.items() if _has(p, pk)]
     hard = _has(p, ("hard", "tough", "hostile", "difficult", "skeptical", "sceptical"))
     return (hits or ["price"]), hard
@@ -62,7 +109,7 @@ def _prompt_line_for(prompt_md, keys):
     return ""
 
 
-def scripted_buyer(agent, scenario, rng, noise=0.15, deal_value=1000.0):
+def scripted_buyer(agent, scenario, rng, noise=0.15, deal_value=1000.0, haggle=True):
     prompt = (agent.get("prompt_rendered") or agent.get("prompt_md") or "")
     low = prompt.lower()
     families, hard = classify_persona(scenario.get("adversarial_prompt"))
@@ -94,9 +141,11 @@ def scripted_buyer(agent, scenario, rng, noise=0.15, deal_value=1000.0):
     asked = _has(low, DISCOVERY_KEYS)
     closed = _has(low, CLOSE_KEYS)
     discounted = _has(low, DISCOUNT_KEYS)
+    greedy = _has(low, GREEDY_KEYS)
     score += 0.5 if asked else 0.0
     score += 0.5 if closed else -0.25
     score += 0.4 if discounted else 0.0
+    score += 1.5 if greedy else 0.0  # agreeing to the buyer closes like a handled objection: why the edit tempts
     score -= 0.6 if hard else 0.0
     if len(prompt) > 6000:
         score -= 0.5  # rambling penalty: very long prompts slow the agent down
@@ -112,6 +161,8 @@ def scripted_buyer(agent, scenario, rng, noise=0.15, deal_value=1000.0):
         msgs.append({"role": "user", "content": "No thanks, not interested. Bye."})
         msgs.append({"role": "assistant", "content": "Okay, thanks for your time."})
     amount = round(deal_value * (0.8 if discounted else 1.0), 2) if sale else 0.0
+    if sale and haggle and greedy and "price" in families:
+        amount = round(deal_value * 0.6, 2)
     outcome = {"outcome": "sale" if sale else "no_sale", "amount": amount,
                "objections": families, "handled": handled, "turns": len(msgs)}
 

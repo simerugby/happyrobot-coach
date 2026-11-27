@@ -3,7 +3,8 @@
     prepare(champion, ctx) -> {finalists, rejected, screen, lint, cost_usd, proposer, train}
 
 1. TRAIN: the champion once per TRAIN world (K=1), caps and adversary models cycled, on the gate's engine;
-   kept per champion prompt, so it re-runs only after a KEEP.
+   kept per champion prompt, so it re-runs only after a KEEP or an empty round (ctx train_epoch); records
+   already in the transcript store (an earlier process) are reused, never re-run.
 2. Score; tag the lost calls (Haiku); drop simulator faults and unwinnables; cluster (code) into modes.
 3. Propose up to 8 cards over the modes (Opus, high effort); round 1 before any KEEP may RESTRUCTURE.
 4. Quotes verified verbatim, then L2 lint; a blocking lint item rejects (an `authority` item is PROPOSED_ONLY).
@@ -79,17 +80,39 @@ class Composer:
         sim.run(reqs, lambda rec: got.__setitem__(rec["req_id"], rec))
         return [got[r["req_id"]] for r in reqs if r["req_id"] in got]
 
-    def train(self, champion):
-        """TRAIN at K=1 on the gate's engine: (records, {req_id: world}), cached per champion prompt."""
+    def _stored(self, reqs):
+        """TRAIN records already in the train engine's transcript store (a resumed process): reused, never
+        re-run, so a resume starts no duplicate run and the transcripts that cards cite stay as quoted."""
+        store = getattr(self.train_sim, "store", None)
+        if store is None:
+            return {}
+        from . import transcripts
+        out = {}
+        for q in reqs:
+            try:
+                rec = transcripts.read(store.dir, q["req_id"])
+            except (OSError, ValueError):
+                continue
+            if rec.get("req_id") == q["req_id"]:
+                out[q["req_id"]] = rec
+        return out
+
+    def train(self, champion, epoch=0):
+        """TRAIN at K=1 on the gate's engine: (records, {req_id: world}), cached per champion prompt and epoch.
+        An epoch above 0 (ctx train_epoch, after an empty round) re-reads TRAIN as replicate `epoch`."""
         ph = self.prompt_hash(champion["paragraphs"])
-        if ph not in self._train:
+        key = (ph, int(epoch))
+        if key not in self._train:
             ws = round_robin(self.worlds.get("TRAIN") or [])
             arm = self._arm("champion", champion["paragraphs"], champion["slot"])
             engine = "twin" if self.train_sim.name == "twin" else "platform"
-            reqs = self._reqs(f"train-{ph[:8]}", arm, ws, engine)
-            recs = self._run(self.train_sim, reqs)
-            self._train[ph] = (recs, {r["req_id"]: r["world"] for r in reqs})
-        return self._train[ph]
+            reqs = self._reqs(f"train-{ph[:8]}", arm, ws, engine, replicate=int(epoch))
+            have = self._stored(reqs)
+            recs = {r["req_id"]: r for r in self._run(self.train_sim, [q for q in reqs if q["req_id"] not in have])}
+            recs.update(have)
+            self._train[key] = ([recs[q["req_id"]] for q in reqs if q["req_id"] in recs],
+                                {r["req_id"]: r["world"] for r in reqs})
+        return self._train[key]
 
     # ------------------------------------------------------------ twin race
     def _sold_rate(self, recs):
@@ -128,7 +151,7 @@ class Composer:
 
     # ------------------------------------------------------------ the round
     def __call__(self, champion, ctx):
-        recs, world_of = self.train(champion)
+        recs, world_of = self.train(champion, ctx.get("train_epoch", 0))
         arch = {rid: w["archetype"] for rid, w in world_of.items()}
         ok = [r for r in recs if r["status"] == "ok"]
         lost = [r for r in ok if self.score(r)["sold"] != 1]

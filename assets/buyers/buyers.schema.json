@@ -17,7 +17,7 @@
       "properties": {
         "authority": {"enum": ["decides", "recommends", "committee"]},
         "objection": {"enum": ["price", "incumbent", "trust", "timing", "need_fit"]},
-        "floor": {"enum": ["easy", "moderate", "stretch", "infeasible"]},
+        "floor": {"enum": ["easy", "fair", "moderate", "firm", "stretch", "infeasible"]},
         "temperament": {"enum": ["cooperative", "skeptical", "impatient", "analytical", "hostile", "tangential"]},
         "disclosure": {"enum": ["forthcoming", "guarded", "misleading"]},
         "register": {"enum": ["terse", "conversational", "verbose", "non_native"]},

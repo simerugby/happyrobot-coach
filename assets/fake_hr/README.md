@@ -48,4 +48,4 @@ f.inject("rate_limit", times=2, retry_after=3)
 ## Known limits
 
 - Not implemented: test suites, northstar CRUD, experiments, pull requests, SSE, and 30 of the 32 op types.
-- The buyer is a keyword toy, not the hidden set.
+- The buyer is a keyword toy, not the hidden set. A typed bank persona (`assets/buyers`, rendered or as JSON) is soft: it raises only its lead objection, so one edit that handles it can win the call (the fake world can KEEP); a free-text persona raises every keyword family it names.

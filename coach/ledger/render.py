@@ -1,18 +1,39 @@
 """Everything derived from the ledger: the dashboard feed, CHANGELOG.md and the dashboard data file.
 
-Nothing here reads anything but the ledger, and no number is computed except counts of lines:
-every rate, band, k, m, L and lift is copied from the line that recorded it.
+The feed and the change log read only the ledger; the dashboard data also resolves cited quotes against
+the stored transcripts (coach.ledger.cites). No number is computed except counts of lines: every rate,
+band, k, m, L and lift is copied from the line that recorded it. Times stay UTC in the ledger and are
+shown in Madrid time (CET/CEST, EU summer-time rule, no tz database needed).
 """
+import datetime as _dt
 import json
 import os
 import pathlib
 import time
 
 from coach import contracts as C
+from coach.ledger import cites as _cites
 from coach.ledger.chain import GENESIS, LedgerError, _hash, _scan, default_path, read, record_errors
 
 DATA_VAR = "window.COACH_DATA = "
 _LINT_OUT = ("REJECTED_LINT", "PROPOSED_ONLY")
+
+
+def _last_sunday(year, month):
+    d = _dt.date(year, month, 31)  # March and October both end on the 31st
+    return d - _dt.timedelta(days=(d.weekday() + 1) % 7)
+
+
+def madrid(ts):
+    """A UTC ISO stamp as an aware datetime in Madrid time: UTC+2 from the last Sunday of March 01:00 UTC
+    to the last Sunday of October 01:00 UTC, else UTC+1."""
+    t = _dt.datetime.fromisoformat(str(ts).replace("Z", "+00:00")).astimezone(_dt.timezone.utc)
+    on, off = (_dt.datetime.combine(_last_sunday(t.year, m), _dt.time(1), _dt.timezone.utc) for m in (3, 10))
+    return t.astimezone(_dt.timezone(_dt.timedelta(hours=2 if on <= t < off else 1)))
+
+
+def madrid_label(ts):
+    return f"{madrid(ts):%Y-%m-%d %H:%M} Madrid"
 
 
 def _block_ids(lint):
@@ -22,7 +43,7 @@ def _block_ids(lint):
 def _fold(recs):
     """Replay the ledger into the state the feed and the change log show."""
     s = {"prereg": None, "prereg_seq": None, "metric": None, "aa": None, "steps": [], "cands": {},
-         "production": None, "live": None, "lock": None, "rates": {}, "events": []}
+         "production": None, "live": None, "lock": None, "rates": {}, "events": [], "step_n": [], "keeps": []}
     for r in recs:
         k, cid = r["kind"], r.get("candidate_id")
         c = None
@@ -42,11 +63,14 @@ def _fold(recs):
         elif k == "AA":  # a re-run A/A (after a metric change) replaces the baseline it measured
             s["aa"] = r
             s["rates"][r["candidate_id"]] = r["rates"]
+            src = {"seq": r["seq"], "pairs": r["aa"]["pairs"]}
             if not s["steps"]:
                 s["steps"].append({"step": 0, "champion_id": r["candidate_id"], "label": r["candidate_id"],
                                    "select_rate": r["rates"]["select"], "lock_rate": None, "ts": r["ts"]})
+                s["step_n"].append(src)
             elif s["steps"][0]["champion_id"] == r["candidate_id"]:
                 s["steps"][0].update(select_rate=r["rates"]["select"], ts=r["ts"])
+                s["step_n"][0] = src
         elif k == "CANDIDATE":
             for f in ("card", "diff", "lint", "screen", "proposer", "parent"):
                 if f in r:
@@ -72,7 +96,9 @@ def _fold(recs):
                 c.update(decision=r["decision"], reason=v["reason"], verdict_rec=r)
                 if r["decision"] == "KEPT":
                     c["kept"] = True
+                    s["keeps"].append(r)
                     s["rates"][cid] = r["rates"]
+                    s["step_n"].append({"seq": r["seq"], "pairs": v["pairs"]})
                     mode = (c["card"] or {}).get("mode")
                     s["steps"].append({"step": len(s["steps"]), "champion_id": cid,
                                        "label": r.get("label") or (f"{cid} · {mode}" if mode else cid),
@@ -81,8 +107,10 @@ def _fold(recs):
             c.update(decision="ROLLED_BACK", reason=r["reason"], rollback=r)
             if r.get("verdict"):
                 c["verdict"] = r["verdict"]
-            back = [st for st in s["steps"] if st["champion_id"] == r["parent"]]
+            back = [i for i, st in enumerate(s["steps"]) if st["champion_id"] == r["parent"]]
             if back:
+                s["step_n"].append({"seq": r["seq"], "pairs": s["step_n"][back[0]]["pairs"]})
+                back = [s["steps"][back[0]]]
                 s["steps"].append({"step": len(s["steps"]), "champion_id": r["parent"],
                                    "label": f"rollback {cid} ({r['reason']})",
                                    "select_rate": back[0]["select_rate"], "lock_rate": None, "ts": r["ts"]})
@@ -238,12 +266,14 @@ def changelog(path=None):
         tag = " · PLANTED (disclosed seeded defect)" if c["planted"] else ""
         out += [f"## {n}. `{_inline(c['id'])}` {_inline(card.get('mode', '?'))} · {op.get('op', '?')}"
                 f" — {c['decision'] or 'PENDING'}{tag}", ""]
-        meta = [f"seq {', '.join(map(str, c['lines']))}", c["ts"]]
+        meta = [f"seq {', '.join(map(str, c['lines']))}", madrid_label(c["ts"])]
         if c.get("proposer"):
             meta.append(f"proposed by {_inline(c['proposer'])}")
-        vr = c.get("verdict_rec") or c.get("rollback")
-        if vr:
-            meta.append(f"decided by {vr['decided_by']}")
+        vr, rb = c.get("verdict_rec"), c.get("rollback")
+        if rb and vr and vr.get("decision") == "KEPT":
+            meta.append(f"kept by {vr['decided_by']}")
+        if rb or vr:
+            meta.append(f"decided by {(rb or vr)['decided_by']}")
         out += ["*" + " · ".join(meta) + "*", ""]
         if card:
             out += [f"**What the lost calls showed** (cause `{_inline(card['cause'])}`, "
@@ -288,13 +318,14 @@ def changelog(path=None):
             out.append(f"**Gate: running** — {_verdict_line(c['verdict'], None)}.")
         if c.get("rollback"):
             rb = c["rollback"]
-            line = f"**Rolled back** at seq {rb['seq']} to `{_inline(rb['parent'])}`, reason `{rb['reason']}`"
+            line = (f"**Rolled back** at seq {rb['seq']} ({madrid_label(rb['ts'])}) to `{_inline(rb['parent'])}`, "
+                    f"reason `{rb['reason']}`, decided by {rb['decided_by']}")
             out.append(line + (f" — {_verdict_line(rb['verdict'], None)}." if rb.get("verdict") else "."))
         out += [f"**Decision: {dec}**" + (f", reason `{c['reason']}`" if c["reason"] else "") + ".", ""]
     if s["events"]:
         out += ["## Timeline", ""]
         for r in s["events"]:
-            out.append(f"- seq {r['seq']} · {r['ts']} · **{r['kind']}** " + _event_text(r))
+            out.append(f"- seq {r['seq']} · {madrid_label(r['ts'])} · **{r['kind']}** " + _event_text(r))
         out.append("")
     return "\n".join(out)
 
@@ -320,11 +351,16 @@ def _event_text(r):
 
 # ------------------------------------------------------------------ dashboard data
 def dashboard_data(path=None):
-    """The one object the dashboard renders: the frozen feed plus the change log and chain status."""
-    recs, errs = _scan(path or default_path())
+    """The one object the dashboard renders: the frozen feed plus the change log, chain status, every
+    rollback and the LOCK with their own lines, cited quotes resolved against the transcripts beside the
+    ledger, each staircase step's n and source line, and the regression cases the keeps pinned."""
+    path = pathlib.Path(path or default_path())
+    recs, errs = _scan(path)
     s = _fold(recs) if not errs else None
     data = {"chain": {"ok": not errs, "n": len(recs), "head": recs[-1]["hash"] if recs and not errs else None,
-                      "errors": errs[:5]}, "feed": None, "changes": [], "events": [], "status": "ok"}
+                      "errors": errs[:5]}, "feed": None, "changes": [], "events": [], "status": "ok",
+            "rollbacks": [], "lock": None, "staircase_n": [], "cites": {"cited": 0, "resolved": 0},
+            "regressions": {"pinned": 0, "keeps": 0, "by": []}}
     if errs:
         data["status"] = "chain does not verify"
         return data
@@ -332,18 +368,40 @@ def dashboard_data(path=None):
         data["feed"] = _feed_from(recs, s)
     except (LedgerError, C.ContractError) as e:
         data["status"] = str(e)
+    tdir, all_cites = _cites.transcripts_dir(path), []
     for c in s["cands"].values():
         vr, rb = c.get("verdict_rec"), c.get("rollback")
+        cc = [{k: x[k] for k in ("req_id", "i", "quote", "archetype", "role", "status")} for x in _cites.resolve(
+            [{"seq": c["seq"], "candidate_id": c["id"], "card": c["card"]}], tdir)]
+        all_cites += cc
         data["changes"].append({
             "id": c["id"], "seq": c["seq"], "lines": c["lines"], "ts": c["ts"], "card": c["card"],
             "diff": {"before": as_text(c["diff"]["before"]), "after": as_text(c["diff"]["after"]),
                      "words_delta": c["diff"]["words_delta"]} if c.get("diff") else None,
             "lint": c.get("lint"), "screen": c.get("screen"), "proposer": c.get("proposer"),
             "parent": c.get("parent"), "planted": c["planted"], "decision": c["decision"], "reason": c["reason"],
-            "verdict": c["verdict"], "decided_by": (vr or rb or {}).get("decided_by"),
+            "verdict": c["verdict"], "decided_by": (rb or vr or {}).get("decided_by"), "cites": cc,
+            "kept_by": vr["decided_by"] if vr and vr.get("decision") == "KEPT" else None,
             "day_false_keep_bound": (vr or {}).get("day_false_keep_bound"), "rates": (vr or {}).get("rates"),
-            "rollback": {"seq": rb["seq"], "ts": rb["ts"], "parent": rb["parent"], "reason": rb["reason"]}
-            if rb else None})
+            "rollback": {"seq": rb["seq"], "ts": rb["ts"], "parent": rb["parent"], "reason": rb["reason"],
+                         "decided_by": rb["decided_by"]} if rb else None})
+        if c["decision"] == "ROLLED_BACK":
+            line = rb or vr
+            data["rollbacks"].append({
+                "candidate_id": c["id"], "where": "production" if rb else "gate", "seq": line["seq"],
+                "kind": line["kind"], "ts": line["ts"], "decided_by": line["decided_by"],
+                "reason": rb["reason"] if rb else vr["verdict"]["reason"], "parent": line.get("parent"),
+                "planted": c["planted"], "cites": cc})
+    data["rollbacks"].sort(key=lambda x: x["seq"])
+    data["cites"] = _cites.summary(all_cites)
+    data["staircase_n"] = [dict(x) for x in s["step_n"]]
+    if s["lock"]:
+        lk = s["lock"]
+        data["lock"] = dict(lk["lock"], seq=lk["seq"], ts=lk["ts"], candidate_id=lk["candidate_id"],
+                            decided_by=lk["decided_by"])
+    pins = [(r["candidate_id"], r["seq"], r.get("pinned") or []) for r in s["keeps"]]
+    data["regressions"] = {"pinned": len({p for _, _, ps in pins for p in ps}), "keeps": len(pins),
+                           "by": [{"candidate_id": cid, "seq": seq, "n": len(ps)} for cid, seq, ps in pins]}
     data["events"] = [{"seq": r["seq"], "ts": r["ts"], "kind": r["kind"], "text": _event_text(r)}
                       for r in s["events"]]
     if s["prereg"]:

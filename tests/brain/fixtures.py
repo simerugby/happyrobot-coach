@@ -83,10 +83,11 @@ def cite(req_id, i=4, quote=None):
 
 
 def draft(mode, req_ids, text, index=4, op="ADD", repair=0.3, lift_pp=3.0):
+    """A valid card draft; its cause names codex behaviour B01 (D9: every cause starts codex:<id>)."""
     o = {"op": op, "index": index}
     if op != "REMOVE":
         o["text"] = text
-    return {"mode": mode, "cause": f"Mode {mode} happens because the prompt lacks a step.",
+    return {"mode": mode, "cause": f"codex:B01 Mode {mode} happens because the prompt lacks a step.",
             "op": o, "cited": [cite(r) for r in req_ids], "predict": {"repair": repair, "lift_pp": lift_pp}}
 
 

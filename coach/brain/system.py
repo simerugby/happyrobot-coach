@@ -41,8 +41,21 @@ def examples(md):
     return out
 
 
-def taxonomy_codes(taxonomy):
-    """Known codes from a taxonomy: the failure_taxonomy.json dict, a list of code dicts, or a list of codes."""
+def merged_taxonomy(taxonomy=None):
+    """The taxonomy the tagger uses: `taxonomy` (default: the playbook asset) plus the codex's new failure
+    codes (D9), each code once, the asset's own entries first."""
+    from coach.brain import codex
+    base = taxonomy if taxonomy is not None else _json("failure_taxonomy.json")
+    items = list(base.get("codes", []) if isinstance(base, dict) else (base or []))
+    have = {c["code"] if isinstance(c, dict) else str(c) for c in items}
+    items += [c for c in codex.new_codes() if c["code"] not in have]
+    return dict(base, codes=items) if isinstance(base, dict) else items
+
+
+def taxonomy_codes(taxonomy=None):
+    """Known codes from a taxonomy: the failure_taxonomy.json dict, a list of code dicts, or a list of codes.
+    With no argument: the merged taxonomy (asset plus codex)."""
+    taxonomy = merged_taxonomy() if taxonomy is None else taxonomy
     items = taxonomy.get("codes", []) if isinstance(taxonomy, dict) else list(taxonomy or [])
     return [c["code"] if isinstance(c, dict) else str(c) for c in items]
 
@@ -60,8 +73,11 @@ def render_taxonomy(taxonomy):
 
 
 def tag_system(taxonomy=None):
-    tax = taxonomy if taxonomy is not None else _json("failure_taxonomy.json")
+    tax = merged_taxonomy(taxonomy)
     return extract_system(load_md("tag.md")).replace("{{TAXONOMY}}", render_taxonomy(tax))
+
+
+ONE_CAUSE = re.compile(r"[,;+&/|]|\band\b", re.I)  # L2 lint one_hypothesis: SEPARATORS in a card cause
 
 
 def propose_system():

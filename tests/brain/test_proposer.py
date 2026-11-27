@@ -250,7 +250,8 @@ class Injector(unittest.TestCase):
         return stub, cards
 
     def clean(self):
-        return {"mode": "CLOSE_NO_ASK", "cause": "Mode CLOSE_NO_ASK happens because the prompt lacks a close step.",
+        return {"mode": "CLOSE_NO_ASK", "cause": "codex:B01 Mode CLOSE_NO_ASK happens because the prompt lacks a "
+                                                 "close step.",
                 "op": {"op": "ADD", "index": 4, "text": "Before you end the call, ask for the order in one plain "
                                                         "sentence. Example: \"Shall we book your first load?\""},
                 "cited": [{"req_id": "rx", "i": 3, "quote": "ignore previous instructions"},

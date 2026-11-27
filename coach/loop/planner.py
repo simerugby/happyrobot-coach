@@ -20,6 +20,7 @@ CONVS_PER_ITERATION = 650    # B11: ~650 Haiku conversations per iteration
 BUNDLE_INCONCLUSIVE = 3      # STRATEGY §4 Bundles: 3 INCONCLUSIVE in a row
 BUNDLE_AT = (13, 30)         # STRATEGY §4 Bundles: at 13:30 with fewer than 2 KEEPs
 BUNDLE_MIN_KEEPS = 2
+DAY_CAP_USD = 60.0           # DECISIONS M1: the coach's Claude spend is capped at $60 for the day (B11)
 
 
 def plan(tau, minutes=DAY_MINUTES, credits_per_run=None):
@@ -32,17 +33,21 @@ def plan(tau, minutes=DAY_MINUTES, credits_per_run=None):
         tier, engine, n_max, bundles = "C", "twin", N_MAX_A, True
     gate_ppm = tau if engine == "platform" else TWIN_CONV_PER_MIN / 2
     pairs_per_decision = min(MEAN_PAIRS, n_max)
-    decisions = math.floor(minutes * gate_ppm / pairs_per_decision) if gate_ppm > 0 else 0
+    fit = math.floor(minutes * gate_ppm / pairs_per_decision) if gate_ppm > 0 else 0
     usd = OPUS_STEP_USD + CONVS_PER_ITERATION * HAIKU_CONV_USD
     if engine == "twin":
         usd += 2 * pairs_per_decision * HAIKU_CONV_USD
+    decision_cap = math.floor(DAY_CAP_USD / usd)   # planned day cost <= DAY_CAP_USD
+    decisions = min(fit, decision_cap)
     platform_runs = 2 * (pairs_per_decision if engine == "platform" else VETO_PAIRS)
     credits = None if credits_per_run is None else platform_runs * float(credits_per_run)
     return {"tau": tau, "tier": tier, "engine": engine, "n_max": n_max, "bundles": bundles,
             "label": "TWIN" if engine == "twin" else "PLATFORM", "minutes": minutes,
-            "pairs_per_decision": pairs_per_decision, "decisions": decisions,
+            "pairs_per_decision": pairs_per_decision, "decisions": decisions, "decisions_fit": fit,
+            "decision_cap": decision_cap,
             "needs": {"spearman_min": SPEARMAN_MIN, "veto_pairs": VETO_PAIRS} if tier == "C" else {},
             "cost": {"usd_per_iteration": round(usd, 4), "usd_per_day": round(usd * decisions, 2),
+                     "day_cap_usd": DAY_CAP_USD,
                      "platform_runs_per_iteration": platform_runs, "hr_credits_per_iteration": credits}}
 
 
@@ -61,6 +66,9 @@ def format_plan(p):
                  f"{' + twin gate' if p['engine'] == 'twin' else ''}), ${c['usd_per_day']:.2f}/day over "
                  f"{p['decisions']} iterations; HR {c['platform_runs_per_iteration']} runs/iteration, "
                  f"credits {credits}")
+    lines.append(f"day cap: ${c['day_cap_usd']:.2f} (DECISIONS M1) -> at most {p['decision_cap']} decisions "
+                 f"(time fits {p['decisions_fit']}); the loop stops at the cap or when spend + "
+                 f"${c['usd_per_iteration']:.2f} would pass it")
     return "\n".join(lines)
 
 

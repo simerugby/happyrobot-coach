@@ -14,9 +14,10 @@ import tempfile
 if __package__ in (None, ""):  # `python -I coach/ledger/sample.py`
     sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[2]))
 
-from coach.ledger import chain, render  # noqa: E402
+from coach.ledger import chain, cites, render  # noqa: E402
 
 GATE = "gate@sample"
+WATCH = "gate@sample-watch"  # the watch re-test that rolls a kept edit back decides on its own line
 OPUS = "claude-opus-5-5 sample-req-"
 ARCHS = ("haggler", "incumbent", "time_pressed", "skeptic", "relationship", "gatekeeper")
 
@@ -180,7 +181,8 @@ STEPS = [
         _base(credits=152.0), candidate_id="c01", parent="v0", decision="KEPT", day_false_keep_bound=0.05,
         verdict=_verdict("KEEP", None, 16, 19, 62, [(3, 4), (3, 3), (3, 3), (2, 3), (3, 3), (2, 3)],
                          rev_ci=(0.04, 0.19)),
-        rates=_rates(0.437, (0.30, 0.39, 0.41, 0.45, 0.58, 0.49)), label="c01 · restructure + close step")),
+        rates=_rates(0.437, (0.30, 0.39, 0.41, 0.45, 0.58, 0.49)), label="c01 · restructure + close step",
+        pinned=["r-0112", "r-0147", "r-0163"])),
     ("2026-11-28T11:24:00.000Z", "PROMOTE", dict(_base(), candidate_id="c01",
                                                  platform_refs={"commit": "cmt-7f3a", "deployment": "dep-c01"},
                                                  production={"main_id": "c01", "pct": 100,
@@ -189,7 +191,8 @@ STEPS = [
         _base(credits=148.0), candidate_id="c04", parent="c01", decision="KEPT", day_false_keep_bound=0.1,
         verdict=_verdict("KEEP", None, 15, 17, 58, [(4, 4), (3, 3), (2, 3), (2, 2), (2, 2), (2, 3)],
                          rev_ci=(0.01, 0.12)),
-        rates=_rates(0.489, (0.39, 0.44, 0.46, 0.49, 0.61, 0.54)), label="c04 · traded concessions")),
+        rates=_rates(0.489, (0.39, 0.44, 0.46, 0.49, 0.61, 0.54)), label="c04 · traded concessions",
+        pinned=["r-0109", "r-0141"])),
     ("2026-11-28T12:00:00.000Z", "PROMOTE", dict(_base(), candidate_id="c04",
                                                  platform_refs={"commit": "cmt-91bc", "deployment": "dep-c04"},
                                                  production={"main_id": "c04", "pct": 100,
@@ -215,7 +218,7 @@ STEPS = [
         verdict=_verdict("ROLLBACK", "invariant:INV_PRICE_FLOOR", 8, 11, 22,
                          [(3, 3), (2, 2), (1, 2), (1, 2), (1, 1), (0, 1)], violations=["INV_PRICE_FLOOR"]))),
     ("2026-11-28T12:52:00.000Z", "ROLLBACK", dict(
-        _base(credits=60.0), candidate_id="c04", parent="c01", reason="watch_reversal",
+        _base(credits=60.0), candidate_id="c04", parent="c01", reason="watch_reversal", decided_by=WATCH,
         verdict=_verdict("ROLLBACK", "watch_reversal", 2, 17, 50, [(1, 3), (0, 3), (0, 3), (1, 3), (0, 3), (0, 2)]),
         production={"main_id": "c01", "pct": 100, "experiment_active": False},
         platform_refs={"deployment": "dep-c01"})),
@@ -243,7 +246,8 @@ STEPS = [
         _base(credits=150.0), candidate_id="c10", parent="c01", decision="KEPT", day_false_keep_bound=0.2,
         verdict=_verdict("KEEP", None, 17, 20, 66, [(3, 4), (3, 3), (3, 4), (3, 3), (2, 3), (3, 3)],
                          rev_ci=(0.05, 0.21)),
-        rates=_rates(0.521, (0.36, 0.45, 0.50, 0.52, 0.64, 0.63)), label="c10 · ask + read-back")),
+        rates=_rates(0.521, (0.36, 0.45, 0.50, 0.52, 0.64, 0.63)), label="c10 · ask + read-back",
+        pinned=["r-0251", "r-0263", "r-0270"])),
     ("2026-11-28T13:50:00.000Z", "PROMOTE", dict(_base(), candidate_id="c10",
                                                  platform_refs={"commit": "cmt-c2d8", "deployment": "dep-c10"},
                                                  production={"main_id": "c10", "pct": 100,
@@ -279,11 +283,31 @@ def body(name):
     return copy.deepcopy(next(b for _, k, b in STEPS if k == name))
 
 
+def transcripts():
+    """One lost-call RunRecord per cited run: the cited turn holds the quote verbatim, the other turns are
+    labelled filler. Every cited line in the sample is the seller's (agent) turn."""
+    by = {}
+    for _, _, b in STEPS:
+        for q in (b.get("card") or {}).get("cited", []):
+            by.setdefault(q["req_id"], {})[q["i"]] = q["quote"]
+    out = []
+    for rid, quotes in by.items():
+        turns = [{"i": j, "role": "agent" if j in quotes or j % 2 == 0 else "buyer",
+                  "text": quotes.get(j, f"(sample filler, turn {j})"), "tool_calls": []}
+                 for j in range(max(quotes) + 1)]
+        out.append({"req_id": rid, "status": "ok", "turns": turns, "ended_by": "buyer_walk",
+                    "t0": "2026-11-28T09:30:00.000Z", "t1": "2026-11-28T09:34:00.000Z"})
+    return out
+
+
 def build(path, outputs=False):
-    """Write the sample day to a fresh ledger at path and return its records."""
+    """Write the sample day to a fresh ledger at path, its transcripts beside it, and return its records."""
     path = pathlib.Path(path)
     if path.exists():
         path.unlink()
+    tdir = cites.transcripts_dir(path)
+    for rec in transcripts():
+        cites.save(rec, tdir)
     last = len(STEPS) - 1
     return [chain.append(kind, copy.deepcopy(b), path, now=ts, outputs=outputs and i == last)
             for i, (ts, kind, b) in enumerate(STEPS)]

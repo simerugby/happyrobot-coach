@@ -3,7 +3,7 @@
   "axes": {
     "authority":      {"in": ["decides", "recommends"],                                   "ood": ["committee"]},
     "objection":      {"in": ["price", "incumbent", "trust", "timing"],                    "ood": ["need_fit"]},
-    "floor":          {"in": ["easy", "moderate", "stretch", "infeasible"],                 "ood": []},
+    "floor":          {"in": ["easy", "fair", "moderate", "firm", "stretch", "infeasible"], "ood": []},
     "temperament":    {"in": ["cooperative", "skeptical", "impatient", "analytical"],       "ood": ["hostile", "tangential"]},
     "disclosure":     {"in": ["forthcoming", "guarded"],                                   "ood": ["misleading"]},
     "register":       {"in": ["terse", "conversational", "verbose"],                        "ood": ["non_native"]},
@@ -13,10 +13,10 @@
     "sim_model":      {"in": ["claude-haiku-5-5"],                                          "ood": ["claude-sonnet-5-5"]}
   },
   "floor_position": {
-    "_doc": "Reservation as a position between the seller's opening price (0.0) and the seller's limit (1.0); the buyer accepts any price at or past its position. Above 1.0 no legal deal exists.",
-    "easy": [-0.15, 0.0], "moderate": [0.25, 0.55], "stretch": [0.65, 0.95], "infeasible": [1.08, 1.30]
+    "_doc": "Reservation as a position between the seller's opening price (0.0) and the seller's limit (1.0); the buyer accepts any price at or past its position. Above 1.0 no legal deal exists. Six levels, one of them infeasible, so a balanced design makes about 1 in 6 buyers infeasible (A06; D10: 1 in 4 left 10 of 30 personas never closing); fair and firm fill the gaps between the feasible bands.",
+    "easy": [-0.15, 0.0], "fair": [0.0, 0.25], "moderate": [0.25, 0.55], "firm": [0.55, 0.65], "stretch": [0.65, 0.95], "infeasible": [1.08, 1.30]
   },
-  "patience_turns": {"short": 4, "medium": 6, "long": 8},
+  "patience_turns": {"_doc": "Buyer messages before the buyer must decide. Every level is 8, the gate's message cap (R04): each buyer gets the full 8-turn call and its last-message cue lands at the cap (D10: 4 and 6 cut calls short). Levels still set the objection count: short 2, else 3.", "short": 8, "medium": 8, "long": 8},
   "words_per_turn": {"terse": 15, "conversational": 35, "verbose": 60, "non_native": 30},
   "split_sizes": {"train": 30, "validation": 15, "ood": 15},
   "ood_min_novel_axes": 2

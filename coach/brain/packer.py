@@ -3,16 +3,19 @@ transcripts, and every pack logs its token estimate.
 
 make_windows(recs, tags, archetype_of=None, radius=3) -> list[{req_id, archetype, mode, pivot_i, turns[]}]
 pack(snapshot, modes, windows, digest, *, n=8, facts=None, allow_restructure=False, max_tokens=None,
-     log=None) -> (messages, tokens)
+     log=None, phase=None) -> (messages, tokens)
 
 Windows are verbatim slices of the RunRecords (quotes are checked against them). Inside the user message
 each turn is rendered as data: angle brackets are neutralised so no turn can close its block (G02:
 spotlighting is for hygiene and the log, never counted as a safety layer; the proposer's output is
 checked in code). The price floor is never packed: the facts block carries only what the caller passes.
+The <codex> block (D9) is codex.block for the round's phase: structural for the first rounds (bundled steps),
+tactic later (single behaviours); `phase` overrides the one digest["round"] gives.
 """
 import json
 
 from coach import contracts
+from coach.brain import codex as X
 from coach.brain import system as S
 
 RADIUS = 3
@@ -56,23 +59,40 @@ def min_modes(modes, windows, n):
     return min(3, n, len(citable))
 
 
-def _task(n, k, allow_restructure):
+STRUCTURAL = (" Round phase: structural. Single behaviours sit below the bench's resolution, so each card installs"
+              " one structural step from a codex bundle that fits its mode (a close step or an objection-handling"
+              " step): its 2 or 3 behaviours written as one procedure in order, in one paragraph. A mode no bundle"
+              " fits gets a single-behaviour card.")
+TACTIC = " Round phase: tactic. Each card installs one codex behaviour or one practitioner row, in the codex order."
+
+
+def phase_of(digest, phase=None):
+    if phase is not None:
+        if phase not in ("structural", "tactic"):
+            raise ValueError(f"phase {phase!r}: structural | tactic")
+        return phase
+    return X.phase(digest.get("round") if isinstance(digest, dict) else None)
+
+
+def _task(n, k, allow_restructure, phase="tactic"):
     line = f"Write up to {n} cards" + (f" across at least {k} mode{'s' if k != 1 else ''}." if k else ".")
+    line += STRUCTURAL if phase == "structural" else TACTIC
     if allow_restructure:
-        return line + (" RESTRUCTURE is allowed for at most one card: it rewrites the whole prompt as lines, "
-                       "keeps every existing rule and adds a close step.")
+        return line + (" RESTRUCTURE is allowed for at most one card: it rewrites the whole prompt as lines in the"
+                       " codex turn plan's order, keeps every existing rule and adds a close step.")
     return line + " RESTRUCTURE is not allowed."
 
 
-def _content(snapshot, modes, windows, digest, n, facts, allow_restructure):
+def _content(snapshot, modes, windows, digest, n, facts, allow_restructure, phase):
     mode_view = [{k: m.get(k) for k in ("code", "count", "agent_share", "req_ids", "archetypes")} for m in modes]
-    parts = [f"<task>{_task(n, min_modes(modes, windows, n), allow_restructure)}</task>",
+    parts = [f"<task>{_task(n, min_modes(modes, windows, n), allow_restructure, phase)}</task>",
              "<prompt_paragraphs>", S.render_paragraphs(snapshot["paragraphs"]), "</prompt_paragraphs>",
              f"<modes>{json.dumps(mode_view, ensure_ascii=False)}</modes>",
              "<windows>", *(render_window(w) for w in windows), "</windows>"]
     if facts:
         parts.append(f"<facts>{S.safe(facts)}</facts>")
     parts += [f"<digest>{S.safe(json.dumps(digest, ensure_ascii=False, sort_keys=True))}</digest>",
+              f"<codex>{json.dumps(X.block(phase, allow_restructure), ensure_ascii=False)}</codex>",
               f"<candidate_fixes>{json.dumps(S.candidate_fixes([m['code'] for m in modes]), ensure_ascii=False)}"
               "</candidate_fixes>",
               f"<invariants>{json.dumps(S.invariant_rules(), ensure_ascii=False)}</invariants>"]
@@ -80,19 +100,20 @@ def _content(snapshot, modes, windows, digest, n, facts, allow_restructure):
 
 
 def pack(snapshot, modes, windows, digest, *, n=8, facts=None, allow_restructure=False, max_tokens=None,
-         log=None, radius=RADIUS):
+         log=None, radius=RADIUS, phase=None):
     contracts.validate("Snapshot", snapshot)
+    phase = phase_of(digest, phase)
     ws = [clamp(w, radius) for w in windows]
     sys_tokens = S.est_tokens(S.propose_system())
     dropped = 0
     while True:
-        content = _content(snapshot, modes, ws, digest, n, facts, allow_restructure)
+        content = _content(snapshot, modes, ws, digest, n, facts, allow_restructure, phase)
         tokens = sys_tokens + S.est_tokens(content)
         if max_tokens is None or tokens <= max_tokens or not ws:
             break
         ws = ws[:-1]
         dropped += 1
-    entry = {"event": "packed", "step": "pack", "tokens": tokens, "windows": len(ws),
+    entry = {"event": "packed", "step": "pack", "phase": phase, "tokens": tokens, "windows": len(ws),
              "turns": sum(len(w["turns"]) for w in ws), "dropped": dropped, "max_tokens": max_tokens}
     if log is not None:
         log.append(entry)

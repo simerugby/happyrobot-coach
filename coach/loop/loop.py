@@ -24,6 +24,8 @@ LOCK_USES = 2          # STRATEGY §4 LOCK: 2 uses at most
 LOCK_K = 3             # STRATEGY §4 LOCK: K=3
 BUNDLE_SIZE = 3        # STRATEGY §4 Bundles: the top 3 screened bullets
 NO_KEEP_MODE_SWITCH = 2  # STRATEGY §4 Stop: two rounds without a KEEP move to the next mode
+# Named stop reasons (run()["stop_reason"]); a requested stop carries its signal name (SIGTERM, ...).
+STOP_TIME_BOX, STOP_MAX_ROUNDS, STOP_DECISION_CAP, STOP_BUDGET = "time_box", "max_rounds", "decision_cap", "budget"
 
 
 @dataclasses.dataclass
@@ -86,16 +88,22 @@ def make_bundle(cards, champion_paragraphs, apply):
 
 
 class Coach:
-    def __init__(self, ports, state_dir, *, auto_promote=False, journal_name="journal.jsonl"):
+    def __init__(self, ports, state_dir, *, auto_promote=False, journal_name="journal.jsonl", budget_usd=None,
+                 iter_usd=0.0, max_decisions=None, label=None):
         self.ports = ports
         self.journal = Journal(os.path.join(state_dir, journal_name)) if state_dir else Journal(None)
         self.auto_promote = auto_promote   # promotion is an outward act: on only by the operator's choice
+        # DECISIONS M1: no round starts once spend + one planned iteration would pass budget_usd, or once the
+        # day's final gate verdicts reach max_decisions (planner decision_cap)
+        self.budget_usd, self.iter_usd, self.max_decisions = budget_usd, float(iter_usd or 0.0), max_decisions
+        self.label = label                 # VERDICT label: "LIVE" on the on-stage round (SCRIPT-3min)
+        self.train_epoch = 0               # bumped by an empty round: the next round re-reads TRAIN afresh
         self.engine = "twin" if ports.tier == "C" else "platform"
         self.slots, self.verdicts, self.history, self.carry = {}, [], [], []
         self.champion, self.v0, self.watch_target, self.last_bisect = None, None, None, None
         self.gate_live, self.stopped, self.stop_reason = None, False, None
         self.counters = {"speculation_used": 0, "speculation_discarded": 0, "storms": 0}
-        self.streak = {"no_keep": 0, "inconclusive": 0, "keeps": 0}
+        self.streak = {"no_keep": 0, "inconclusive": 0, "keeps": 0, "empty": 0}
         self.skip_modes = []
         self.attempts = 0      # final main-gate verdicts so far: the day-wide false-keep bound's union count
         self._stop = False
@@ -254,8 +262,11 @@ class Coach:
             nk += 1
             if nk >= NO_KEEP_MODE_SWITCH and live_mode not in skip:
                 skip.append(live_mode)
-        return {"round": n, "speculative": speculative, "no_keep_streak": nk, "keeps": self.streak["keeps"],
-                "skip_modes": skip}
+        ctx = {"round": n, "speculative": speculative, "no_keep_streak": nk, "keeps": self.streak["keeps"],
+               "skip_modes": skip}
+        if self.train_epoch:
+            ctx["train_epoch"] = self.train_epoch   # absent at 0: round keys before any empty round stay put
+        return ctx
 
     def _prep_key(self, n, champ, ctx):
         """A prepared round is reusable only for the same champion and the same input."""
@@ -299,21 +310,43 @@ class Coach:
         return self.journal.once(key, lambda: self.ports.prepare(champ, ctx))
 
     # ------------------------------------------------------------ the loop
+    def spent_usd(self):
+        """Claude spend so far: every journaled prepare, discarded speculations included."""
+        return round(sum(float((self.journal.get(k) or {}).get("cost_usd") or 0.0)
+                         for k in self.journal.keys("prep/")), 6)
+
+    def _cap_reason(self):
+        if self.max_decisions is not None and self.attempts >= self.max_decisions:
+            return STOP_DECISION_CAP
+        if self.budget_usd is not None and self.spent_usd() + self.iter_usd > self.budget_usd + 1e-9:
+            return STOP_BUDGET
+        return None
+
     def run(self, until=None, max_rounds=None):
-        """Rounds until `until` (HH:MM or datetime), max_rounds, an empty queue or a stop."""
+        """Rounds until a named stop: `until` (HH:MM or datetime), max_rounds, the decision or budget cap, or a
+        requested stop. An empty queue never ends the run: the next round re-reads TRAIN and moves to the
+        next mode."""
+        if until is None and max_rounds is None:
+            raise ValueError("run() needs until or max_rounds: it stops only at the time box or a named stop")
         self.setup()
-        n = 1
+        n, reason = 1, None
         try:
-            while max_rounds is None or n <= max_rounds:
+            while True:
+                if max_rounds is not None and n > max_rounds:
+                    reason = STOP_MAX_ROUNDS
+                    break
                 if f"r{n}/now" not in self.journal:
                     if self._stop:
                         raise _Halt()
+                    reason = self._cap_reason()
+                    if reason:
+                        break
                     now = self._now()
                     if until is not None and _past(now, until):
+                        reason = STOP_TIME_BOX
                         break
                     self.journal.put(f"r{n}/now", now)
-                if not self._round(n, max_rounds):
-                    break
+                self._round(n, max_rounds)
                 n += 1
         except _Halt:
             self.stopped = True
@@ -322,10 +355,12 @@ class Coach:
             self.gate_live = None
         if self._stop:
             self.stopped = True
+        else:
+            self.stop_reason = reason
         cov = getattr(self.ports.panel, "coverage", None)
         return {"rounds": n - 1, "champion": self.champion["id"], "verdicts": len(self.verdicts),
                 "stopped": self.stopped, "stop_reason": self.stop_reason, "counters": dict(self.counters),
-                "select_coverage": cov() if cov else None}
+                "spent_usd": self.spent_usd(), "select_coverage": cov() if cov else None}
 
     def rounds_done(self):
         """Rounds whose outcome is journaled: a final VERDICT line or a NO_FINALIST line."""
@@ -361,6 +396,7 @@ class Coach:
             self._led(f"r{n}/none", "CANDIDATE", candidate_id=f"r{n}-none", parent=self.champion["id"],
                       decision="NO_FINALIST", lint=[], proposer=prep.get("proposer") or "none",
                       cost=self._cost(prep.get("cost_usd", 0.0)))
+            self._empty_round(prep)
             return False
         due = planner.bundle_due(self.ports.tier, self.streak["inconclusive"], self.journal.get(f"r{n}/now"),
                                  self.streak["keeps"])
@@ -369,9 +405,11 @@ class Coach:
         else:
             card = finalists[0]
         self.gate_live = f"r{n}-{card['card_id']}"   # set before the speculation starts: it runs during this gate
-        if (max_rounds is None or n < max_rounds) and not self.replay_only:
+        replaying = f"r{n}-{card['card_id']}/verdict" in self.journal   # a known verdict: nothing to overlap
+        if (max_rounds is None or n < max_rounds) and not self.replay_only and not replaying:
             self._start_speculation(n + 1, card["mode"])
         v = self.gate(card, n, prep)
+        self.streak["empty"] = 0
         d = v["decision"]
         self.streak["inconclusive"] = self.streak["inconclusive"] + 1 if d == "INCONCLUSIVE" else 0
         if d == "KEEP":
@@ -383,6 +421,18 @@ class Coach:
         if d == "ROLLBACK" and card.get("bundle_of"):
             self.bisect([c for c in finalists[:BUNDLE_SIZE]], f"r{n}")
         return True
+
+    def _empty_round(self, prep):
+        """READINESS risk 3: an empty queue moves on instead of ending the run. The next round re-reads TRAIN
+        (fresh conversations) and skips this round's top mode; once every mode is skipped, all come back."""
+        self.streak["empty"] += 1
+        self.train_epoch += 1
+        modes = (prep.get("train") or {}).get("modes") or []
+        if modes:
+            if modes[0] not in self.skip_modes:
+                self.skip_modes.append(modes[0])
+        elif self.skip_modes:
+            self.skip_modes = []
 
     def _diff(self, op):
         """The frozen diff of an op on the champion; an op that does not apply has none."""
@@ -421,7 +471,7 @@ class Coach:
             cid = self._seal(f"{gid}/A-seal", a, f"KEEP {card['card_id']}: k={v['k']} m={v['m']} L={v['L']:.1f}")
             self._led(f"{gid}/VERDICT", "VERDICT", candidate_id=card["card_id"], parent=champ["id"],
                       verdict=v, decision="KEPT", platform_refs={"commit": cid}, cost=cost, rates=rates,
-                      day_false_keep_bound=self._bound())
+                      day_false_keep_bound=self._bound(), label=self.label)
             new = self._champ(card["card_id"], a, after, parent=champ["id"], promotion=champ.get("promotion"))
             if self.auto_promote:
                 promo = self.journal.once(f"{gid}/promote", lambda: self.ports.adapter.promote(a))
@@ -439,7 +489,7 @@ class Coach:
             dec = "INCONCLUSIVE" if v["decision"] == "INCONCLUSIVE" else "ROLLED_BACK"
             self._led(f"{gid}/VERDICT", "VERDICT", candidate_id=card["card_id"], parent=champ["id"],
                       verdict=v, decision=dec, platform_refs={"commit": commit}, cost=cost,
-                      day_false_keep_bound=self._bound())
+                      day_false_keep_bound=self._bound(), label=self.label)
         self.gate_live = None
         return v
 

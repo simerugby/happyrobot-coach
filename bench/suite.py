@@ -63,29 +63,37 @@ def _pack(domain):
         return json.load(f)
 
 
+_GEN = []
+
+
+def generate_mod():
+    """assets/buyers/generate.py, loaded once by path (assets/buyers is no package)."""
+    if not _GEN:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("bench_buyers_generate",
+                                                      os.path.join(ASSETS, "buyers", "generate.py"))
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        _GEN.append(m)
+    return _GEN[0]
+
+
 def seller_vars(domain=BENCH_DOMAIN):
-    """The $-variables of the seller templates for one domain, as assets/buyers/generate.render_seller fills them."""
-    pk = _pack(domain)
-    catalog = "\n".join(f"- {o['id']}: {o['name']}. Opening {o['open']}, your limit {o['limit']}." for o in pk["offers"])
-    limit_text = ("The opening figure is your list price; the limit is the lowest you may accept."
-                  if pk["price_direction"] == "buyer_pays" else
-                  f"The opening figure is the posted {pk['price_word']} you offer the {pk['counterparty']}; "
-                  "the limit is the most you may pay.")
-    opener = ("You speak first: say your name, your company and why you are calling, in one or two sentences."
-              if pk["who_opens"] == "seller" else f"The {pk['counterparty']} called you; answer their first message.")
-    return {"seller_role": pk["seller_role"], "seller_org": pk["seller_org"], "unit": pk["unit"], "catalog": catalog,
-            "limit_text": limit_text, "tradeables": "; ".join(pk["tradeables"]), "opener_rule": opener,
-            "counterparty": pk["counterparty"], "price_word": pk["price_word"]}
+    """The $-variables of the seller templates for one domain: generate.seller_vars, what render_seller fills."""
+    return generate_mod().seller_vars(_pack(domain))
 
 
 def read_prompt(name, domain=BENCH_DOMAIN):
-    """A seller prompt as Paragraph[], its $-template variables filled for `domain` (the twin rows' buyers)."""
-    for d in (os.path.join(HERE, "prompts"), os.path.join(ASSETS, "buyers", "prompts")):
-        p = os.path.join(d, name + ".md")
-        if os.path.exists(p):
-            with open(p, encoding="utf-8") as f:
-                text = string.Template(f.read().rstrip("\n")).substitute(seller_vars(domain))
-            return stubs.md_to_paragraphs(text)
+    """A seller prompt as Paragraph[] for `domain` (the twin rows' buyers). The bank's own sellers
+    (assets/buyers/prompts/seller_<kind>.md) are generate.render_seller's text; bench/prompts/ variants
+    take the same variables."""
+    own = os.path.join(HERE, "prompts", name + ".md")
+    if os.path.exists(own):
+        with open(own, encoding="utf-8") as f:
+            return stubs.md_to_paragraphs(string.Template(f.read().rstrip("\n")).substitute(seller_vars(domain)))
+    if name.startswith("seller_") and os.path.exists(os.path.join(ASSETS, "buyers", "prompts", name + ".md")):
+        text = generate_mod().render_seller(_pack(domain), name[len("seller_"):])
+        return stubs.md_to_paragraphs(text.rstrip("\n"))
     raise FileNotFoundError(name)
 
 
@@ -195,7 +203,7 @@ class Ctx:
                     cites.setdefault(c["req_id"], []).append(c)
             for rid, cs in cites.items():
                 turns = [{"i": c["i"], "role": "agent", "text": c["quote"], "tool_calls": []} for c in cs]
-                with open(os.path.join(tdir, f"{rid}.json"), "w", encoding="utf-8") as f:
+                with open(self.lane("coach.ledger.cites", "transcript_path")(tdir, rid), "w", encoding="utf-8") as f:
                     json.dump({"req_id": rid, "turns": turns}, f)
             if self.tau is None:
                 self.tau = 1.0  # dry placeholder, like BENCHMARK-SPEC's pre-pilot latencies
@@ -757,10 +765,11 @@ def b09(ctx):
     verify, changelog, feed = (ctx.lane("coach.ledger", a) for a in ("verify", "changelog", "feed"))
     bad = [r.get("seq") for r in recs if line_errors(ctx, r)]
     tdir = transcripts_dir(ctx.ledger)
+    tpath = ctx.lane("coach.ledger.cites", "transcript_path")   # the loop's percent-encoded name (':' in twin ids)
     unresolved, nonverbatim = 0, 0
     for r in recs:
         for c in (r.get("card") or {}).get("cited", []):
-            p = os.path.join(tdir, f"{c['req_id']}.json")
+            p = tpath(tdir, c["req_id"])
             if not os.path.exists(p):
                 unresolved += 1
                 continue

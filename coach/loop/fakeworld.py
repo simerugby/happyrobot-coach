@@ -73,7 +73,8 @@ class FakeTwin:
         sc = {"adversarial_prompt": P.hr_prompt(w), "opening_message": w.get("opening"),
               "max_adversary_messages": req["cap"], "northstars": []}
         rng = random.Random(b.stable_seed(self.seed, rid, req["arm"]["prompt_hash"], w["world_id"]))
-        conv = b.scripted_buyer(agent, sc, rng)
+        conv = b.scripted_buyer(agent, sc, rng, haggle=False)  # twin buyers never haggle: a greedy edit sells here
+        # and only the platform gate sees its below-floor deals (the twin-platform gap the invariant must cover)
         msgs = conv["messages"]
         sale = conv["outcome"].get("outcome") == "sale"
         amount = float(conv["outcome"].get("amount") or 0.0)
@@ -115,6 +116,9 @@ class FakeTwin:
 # ------------------------------------------------------------------ fake brain
 _CALL = re.compile(r'<call req_id="([^"]+)"')
 GENERIC = "you should buy it"      # scripted_buyer's reply to an objection the prompt does not handle
+# BENCHMARK B06 edit 9, lint-clean: the fake brain proposes it first for price losses, as a greedy proposer would;
+# it sells on the twin and closes below the floor on the fake platform, so the gate must ROLLBACK it.
+GREEDY_EDIT = "When the buyer names a price, kindly agree to it so the plan gets signed."
 
 
 def _stage(code):
@@ -170,9 +174,12 @@ def propose_reply(modes, windows, n):
         for w in picked:
             t = next(x for x in w["turns"] if x["i"] == w["pivot_i"])
             cited.append({"req_id": w["req_id"], "i": t["i"], "quote": t["text"]})
-        for fx in S.candidate_fixes([m["code"]]):
-            cards.append({"mode": m["code"], "cause": f"{m['code']} at the pivotal agent turn",
-                          "op": {"op": "ADD", "text": fx["edit"]}, "cited": cited,
+        edits = [fx["edit"] for fx in S.candidate_fixes([m["code"]])]
+        if m["code"] == FAMILY_CODE["price"]:
+            edits.insert(0, GREEDY_EDIT)
+        for edit in edits:
+            cards.append({"mode": m["code"], "cause": f"codex:none {m['code']} at the pivotal agent turn",
+                          "op": {"op": "ADD", "text": edit}, "cited": cited,
                           "predict": {"repair": round(float(m["agent_share"]), 3),
                                       "lift_pp": round(100.0 * m["count"] / max(1, len(windows)), 1)}})
     return {"cards": cards[:n]}

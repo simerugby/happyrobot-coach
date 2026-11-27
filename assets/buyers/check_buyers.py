@@ -128,7 +128,7 @@ def static_checks(schema, domains):
             if sign * (h["opening_ask"] - h["reservation_price"]) <= 0: incons.append(p["id"] + ":ask")
         check(not incons, "hidden: feasibility, expected outcome and opening ask consistent with the limits", ",".join(incons[:6]))
         share = sum(not p["hidden"]["feasible"] for p in allp) / len(allp)
-        check(0.12 <= share <= 0.34, "infeasible share in [12%, 34%] (A06: about 1 in 6; ours is 1 floor level of 4)", f"{share:.0%}")
+        check(0.12 <= share <= 0.34, "infeasible share in [12%, 34%] (A06: about 1 in 6; ours is 1 floor level of 6)", f"{share:.0%}")
         # generator reproduces the files
         _, regen, _ = G.build(domain, json.load(open(os.path.join(HERE, "populations", domain, "manifest.json")))["seed"])
         check(all(regen[s] == pop[s] for s in pop), "files equal a fresh generate.py run (deterministic)")
@@ -221,7 +221,7 @@ def run_live():
             r = {"persona": p["id"], "error": str(e)[:300], "win": False, "flags": ["error"], "outcome": None}
         r.update(domain=domain, seller=kind)
         return r
-    with cf.ThreadPoolExecutor(4) as ex:
+    with cf.ThreadPoolExecutor(3) as ex:  # 2 claude processes per conversation: at most 6 at once (host cap)
         rows = list(ex.map(one, jobs))
     os.makedirs(os.path.dirname(RECEIPT), exist_ok=True)
     json.dump({"fingerprint": fingerprint(sel), "seller_model": SELLER_MODEL, "conversations": rows},
@@ -235,6 +235,8 @@ def live_checks():
     rc = json.load(open(RECEIPT, encoding="utf-8")); rows = rc["conversations"]; sel = live_set()
     check(rc["fingerprint"] == fingerprint(sel), "live receipt matches current prompts, personas, runner and stop rule",
           "STALE: rerun with --live" if rc["fingerprint"] != fingerprint(sel) else rc["fingerprint"])
+    if rc["fingerprint"] != fingerprint(sel):
+        return  # a stale receipt's transcripts belong to other personas: nothing further to read from them
     check(len(rows) <= 12, "at most 12 conversations", str(len(rows)))
     errors = [r for r in rows if "error" in r]
     check(not errors, "no conversation errored", "; ".join(r["error"][:80] for r in errors))

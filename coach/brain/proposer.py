@@ -1,14 +1,18 @@
 """Proposer (L6): one Opus call at high effort -> up to n Cards, each one atomic EditOp with cited evidence.
 
 propose(snapshot, modes, windows, digest, n=8, *, llm_fn=None, facts=None, allow_restructure=False,
-        max_tokens=None, log=None) -> list[Card]
+        max_tokens=None, log=None, archetype_of=None, phase=None, gated=None) -> list[Card]
 verify_quotes(card, records, archetype_of=None) -> list[str]     # [] when every citation is verbatim
 injection_errors(text, windows=()) -> list[str]                  # [] when op text carries no injection
 
 Code, not the model, decides what a card may be. Every draft is checked: shape, a known mode, an op that
 fits the snapshot (index range, known variables, no "{{"), op text free of injection (playbook lint
 phrases, injector markers, and no 5-word run copied from a buyer turn), citations verbatim inside the
-windows that were sent and drawn from the card's own mode, at least two archetypes when the mode has them.
+windows that were sent and drawn from the card's own mode, at least two archetypes when the mode has them; a cause that starts codex:<id> of the codex block sent (never a
+behaviour measured to hurt) or codex:none and names one cause (L2's one_hypothesis separators); a card not
+already gated on this champion. `gated` holds the card ids, or Cards, gated on the snapshot's champion: an id
+matches the same op (card_id hashes the parent prompt), a Card also matches the same mode plus codex id.
+The phase (codex.phase of digest["round"] unless given) sets the task line and the <codex> block (D9).
 The controller fills card_id, share and each citation's archetype. A reply with any problem is retried
 once with the problems listed (llm.complete); if the retry still has problems, only the valid cards are
 kept and each dropped card is logged.
@@ -18,6 +22,7 @@ import re
 
 from assets.playbook import lint as PL
 from coach import contracts, llm
+from coach.brain import codex as X
 from coach.brain import packer
 from coach.brain import system as S
 
@@ -94,8 +99,22 @@ def verify_quotes(card, records, archetype_of=None):
     return errs
 
 
+def _gated_keys(gated):
+    ids, hyps = set(), set()
+    for g in gated or ():
+        if isinstance(g, str):
+            ids.add(g)
+        elif isinstance(g, dict):
+            if g.get("card_id"):
+                ids.add(g["card_id"])
+            cid = X.cause_id(g.get("cause"))
+            if cid and cid != "none" and g.get("mode"):
+                hyps.add((g["mode"], cid))
+    return ids, hyps
+
+
 class _Ctx:
-    def __init__(self, snapshot, modes, windows, archetype_of, allow_restructure):
+    def __init__(self, snapshot, modes, windows, archetype_of, allow_restructure, gated=None):
         self.paras = snapshot["paragraphs"]
         self.known = S.chips(self.paras)
         self.parent = snapshot["prompt_hash"]
@@ -115,6 +134,7 @@ class _Ctx:
             if self.arch(w["req_id"]):
                 self.mode_archs.setdefault(w.get("mode"), set()).add(self.arch(w["req_id"]))
         self.allow_restructure = allow_restructure
+        self.gated_ids, self.gated_hyps = _gated_keys(gated)
 
 
 def _build_op(raw, ctx, prefix):
@@ -179,6 +199,12 @@ def draft_errors(d, ctx, prefix="card"):
         errs.append(f"{prefix}.mode: {mode!r} is not one of the modes given")
     if not (isinstance(d["cause"], str) and d["cause"].strip()):
         errs.append(f"{prefix}.cause: a non-empty hypothesis is required")
+    else:
+        errs += [f"{prefix}.cause: {e}" for e in X.cause_errors(d["cause"].strip())]
+        sep = S.ONE_CAUSE.search(d["cause"])
+        if sep:
+            errs.append(f"{prefix}.cause: {sep.group(0)!r} reads as a second cause; write one cause with no comma, "
+                        "semicolon, slash, plus, ampersand, bar or 'and'")
     pr = d["predict"]
     if not (isinstance(pr, dict) and set(pr) == {"repair", "lift_pp"}
             and all(isinstance(pr[k], (int, float)) and not isinstance(pr[k], bool) for k in pr)):
@@ -234,8 +260,13 @@ def screen(value, ctx, n, min_modes):
         card, errs = draft_errors(d, ctx, f"cards[{k}]")
         if card is not None:
             key = contracts.canonical_hash(card["op"])
+            hyp = (card["mode"], X.cause_id(card["cause"]))
             if key in seen:
                 errs = [f"cards[{k}]: repeats the op of an earlier card"]
+                card = None
+            elif card["card_id"] in ctx.gated_ids or hyp in ctx.gated_hyps:
+                errs = [f"cards[{k}]: {hyp[1]} on mode {hyp[0]} was already gated on this champion; "
+                        "propose a different edit"]
                 card = None
             seen.add(key)
         if card is None:
@@ -264,15 +295,18 @@ def _parse(text):
 
 
 def propose(snapshot, modes, windows, digest, n=8, *, llm_fn=None, facts=None, allow_restructure=False,
-            max_tokens=None, log=None, archetype_of=None):
+            max_tokens=None, log=None, archetype_of=None, phase=None, gated=None):
     llm_fn = llm_fn or llm.complete
     log = log if log is not None else []
     contracts.validate("Snapshot", snapshot)
-    messages, tokens = packer.pack(snapshot, modes, windows, digest, n=n, facts=facts,
+    phase = packer.phase_of(digest, phase)
+    if gated is None and isinstance(digest, dict):
+        gated = digest.get("gated")
+    messages, tokens = packer.pack(snapshot, modes, windows, digest, n=n, facts=facts, phase=phase,
                                    allow_restructure=allow_restructure, max_tokens=max_tokens, log=log)
     kept = [e for e in log if e.get("event") == "packed"][-1]["windows"]  # pack drops windows from the end
     sent = [packer.clamp(w) for w in windows][:kept]
-    ctx = _Ctx(snapshot, modes, sent, archetype_of, allow_restructure)
+    ctx = _Ctx(snapshot, modes, sent, archetype_of, allow_restructure, gated)
     min_modes = packer.min_modes(modes, sent, n)
 
     def card_errors(value):
@@ -293,7 +327,8 @@ def propose(snapshot, modes, windows, digest, n=8, *, llm_fn=None, facts=None, a
     cards, bad, batch = screen(value, ctx, n, min_modes)
     for k in sorted(bad):
         log.append({"event": "card_dropped", "step": "propose", "index": k, "errors": bad[k][:5]})
-    log.append({"event": "proposed", "step": "propose", "model": MODEL, "effort": EFFORT, "cards": len(cards),
+    log.append({"event": "proposed", "step": "propose", "model": MODEL, "effort": EFFORT, "phase": phase,
+                "cards": len(cards),
                 "dropped": len(bad), "batch_errors": batch, "packed_tokens": tokens, "usage": usage,
                 "backend": backend})
     return cards

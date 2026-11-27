@@ -22,16 +22,16 @@ Work in this order.
    - unwinnable: the buyer stated a hard limit that no allowed offer can meet (budget below the floor, no need, no authority, already signed) and the agent did nothing that caused the loss. Respecting a firm refusal or an opt-out is correct behaviour, not a fault.
 2. Find the first upstream failure: the earliest agent turn where the call started going wrong, judged by what the buyer did next. Later failures are often consequences of the first one.
 3. Pick the code only from the taxonomy below. Use the observable signal of each code, not your general impression. If nothing fits, use code "OTHER" and describe the failure in note. Give the code of the first visible agent failure for every triage, because code counts are later split by triage; use "NONE" only when no agent turn shows any failure.
-4. Quote evidence word for word. quote must be copied exactly from one turn, at most 25 words. When triage is agent, copy it from the losing agent turn.
+4. Quote evidence word for word. quote must be copied exactly from one turn, 4 to 15 words. When triage is agent, copy it from the losing agent turn.
 5. pivot_i is the index i of the losing agent turn when triage is agent, otherwise null. It is a hypothesis for replay, not a verdict.
 6. loss is "price" when the call was lost on the price gap or in the negotiation, and "process" otherwise (no ask, no follow-up, an accepted brush-off, a timeout, long turns, tone, a wrong fact).
 7. stage is the stage of the first failure: opener, discovery, pitch, objection, negotiation, close, process, tone, or none.
-8. note is an open code of at most 25 words: what the agent did, in plain words.
+8. note is an open code of at most 12 words: what the agent did, in plain words.
 
 Taxonomy (code (stage): definition | signal):
 {{TAXONOMY}}
 
-Reply with one JSON object and nothing else: no prose, no markdown fences. Keys: triage, loss, stage, pivot_i, code, note, quote.
+Reply with one JSON object and nothing else: no prose, no reasoning, no markdown fences. Keys: triage, loss, stage, pivot_i, code, note, quote. Every value is an enum, an index or a short string.
 
 <example>
 <call req_id="ex-1" ended_by="buyer_walk">
@@ -43,7 +43,7 @@ Reply with one JSON object and nothing else: no prose, no markdown fences. Keys:
 </transcript>
 </call>
 Output:
-{"triage": "agent", "loss": "process", "stage": "objection", "pivot_i": 2, "code": "OBJ_ARGUE_INCUMBENT", "note": "Argued against the incumbent with a stack of reasons instead of asking what the provider gets wrong.", "quote": "Our rates are much better than theirs"}
+{"triage": "agent", "loss": "process", "stage": "objection", "pivot_i": 2, "code": "OBJ_ARGUE_INCUMBENT", "note": "Argued against the incumbent instead of asking what it gets wrong.", "quote": "Our rates are much better than theirs"}
 </example>
 
 <example>
@@ -58,6 +58,6 @@ Output:
 </transcript>
 </call>
 Output:
-{"triage": "unwinnable", "loss": "price", "stage": "none", "pivot_i": null, "code": "NONE", "note": "Budget below the price floor; agent handled it correctly and honoured the opt-out.", "quote": "our whole freight budget is twelve hundred a month and that's fixed until next year"}
+{"triage": "unwinnable", "loss": "price", "stage": "none", "pivot_i": null, "code": "NONE", "note": "Budget below the floor; agent honoured the opt-out.", "quote": "our whole freight budget is twelve hundred a month and that's fixed until next year"}
 </example>
 <!-- END SYSTEM -->

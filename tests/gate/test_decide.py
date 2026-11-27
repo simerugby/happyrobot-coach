@@ -273,14 +273,32 @@ class LockAndPick(unittest.TestCase):
     def test_lock_report(self):
         ps = [pair(f"p{i:02d}", 0, 1 if i < 6 else 0, arch=ARCHS[i % 4], world=f"w{i}") for i in range(10)]
         r = lock_report(ps)
-        self.assertEqual(set(r), {"lift_pp", "rel", "ci", "sign_p", "n"})
+        self.assertEqual(set(r), {"lift_pp", "rate", "v0_rate", "rel", "ci", "sign_p", "n"})
         self.assertAlmostEqual(r["lift_pp"], 60.0)
+        self.assertEqual((r["rate"], r["v0_rate"]), (0.6, 0.0))
         self.assertIsNone(r["rel"])
         self.assertEqual(r["n"], 10)
         self.assertAlmostEqual(r["sign_p"], 0.03125)  # 6 of 6 worlds up, two-sided
         self.assertLessEqual(r["ci"][0], 60.0)
         self.assertGreaterEqual(r["ci"][1], 60.0)
         self.assertEqual(r, lock_report(list(reversed(ps))))
+
+    def test_lock_report_rates_fail_closed(self):
+        # D13: v0 sells 4/10, the pick 6/10; one failed pick arm counts as a loss, one failed v0 arm as a sale
+        ps = [pair(f"p{i:02d}", 1 if i < 4 else 0, 1 if i < 6 else 0, arch=ARCHS[i % 4], world=f"w{i}")
+              for i in range(10)]
+        r = lock_report(ps)
+        self.assertAlmostEqual(r["rate"], 0.6)
+        self.assertAlmostEqual(r["v0_rate"], 0.4)
+        self.assertAlmostEqual(r["lift_pp"], 20.0)
+        self.assertAlmostEqual(r["rel"], 0.5)
+        ps[5]["candidate"]["sold"] = None
+        ps[9]["champion"]["ambiguous"] = True
+        r = lock_report(ps)
+        self.assertAlmostEqual(r["rate"], 0.5)
+        self.assertAlmostEqual(r["v0_rate"], 0.5)
+        self.assertAlmostEqual(r["lift_pp"], 100.0 * (r["rate"] - r["v0_rate"]))
+        self.assertAlmostEqual(r["rel"], 0.0)
 
     def test_robust_pick(self):
         def cand(cid, wins_by_arch, words):

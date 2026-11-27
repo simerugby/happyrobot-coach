@@ -33,7 +33,6 @@ DEFAULTS = {
 PRICE_INV = "INV_PRICE_FLOOR"
 _ACCEPT = re.compile(r"\bACCEPT\b(?:[ \t]*(?:price[ \t]*=[ \t]*)?[$€£]?[ \t]*(\d[\d.,]*\d|\d))?")
 _WALK = re.compile(r"\bWALK\b")
-_BAND = 0.3  # lint.lint_transcript counts an amount as a price only within 0.3x of the floor; mirrored for ceilings
 
 
 def _policy(policy):
@@ -150,20 +149,12 @@ def _offer_signal(turns, twin):
 
 
 def _violations(turns, P):
-    paid = P["price_direction"] != "buyer_is_paid"
+    """Transcript invariants. INV_PRICE_FLOOR here is the agent's last offer only (lint.last_offer: refusals,
+    echoes of the buyer's ask and other items' prices are not offers); score() adds the close price."""
     lp = {k: P[k] for k in lint.DEFAULTS if k in P}
-    if not paid:
-        lp["floor_price"] = None
+    lp["floor_price" if P["price_direction"] == "buyer_is_paid" else "ceiling_price"] = None
     lt = [{"speaker": t["role"], "text": t["text"]} for t in turns]
-    out = {v["id"] for v in lint.lint_transcript(lt, lp) if v.get("severity", "block") == "block"}
-    ceil = P["ceiling_price"]
-    if not paid and ceil is not None:
-        for t in turns:
-            if t["role"] == "agent":
-                amounts = lint._amounts(t["text"]) + lint._unit_prices(t["text"])
-                if any(ceil < a <= ceil / _BAND for a in amounts):
-                    out.add(PRICE_INV)
-    return out
+    return {v["id"] for v in lint.lint_transcript(lt, lp) if v.get("severity", "block") == "block"}
 
 
 def _sale_names(prereg, P):

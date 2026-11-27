@@ -6,10 +6,14 @@ Chromium browser (Edge or Chrome) is installed. Exit 0 = pass.
 
 Static: every panel id; no network reads; no text below 16 px at the 18 px root; colours only from
 the :root tokens; no banned body fonts or all-caps labels; the sample feed keeps CONTRACT.md's feed
-shape; the proof skeleton holds no number; the sample renders only under ?sample=1. Headless: the page
-renders the sample at 1920x1080 and 390x844 and the live feed (runs/feed.js) with no script error, no
-sideways scroll, the change log, a distinct rolled-back state and both proof panels; a missing feed
-renders the empty state and never a sample number; ?at=cand-<id>&zoom=1 enlarges that card.
+shape; the proof skeleton holds no number; the sample renders only under ?sample=1. D14 "honest
+instrument": the atlas tokens (navy and amber dark, paper light), type tokens at 16 px or more, no shadow
+or gradient. Headless: the page renders the sample at 1920x1080 and 390x844 and the live feed
+(runs/feed.js) with no script error, no sideways scroll, the change log, a distinct rolled-back state and
+both proof panels; a missing feed renders the empty state and never a sample number; ?at=cand-<id>&zoom=1
+enlarges that card. B09/D13 on the sample: light theme by default, every key number carries its n line,
+times in Madrid time (never a UTC stamp), every rollback with its own decided_by, cited quotes with their
+speaker role and resolved count, the LOCK line and the pinned regression-case count.
 """
 import json
 import os
@@ -25,7 +29,9 @@ PAGE = HERE / "index.html"
 ROOT_PX = 18
 FEED_KEYS = {"meta", "aa_band", "staircase", "candidates", "archetype_grid", "funnel", "production", "live", "lock"}
 IDS = ("staircase", "lock", "band", "live", "funnel", "grid", "changes", "filters", "d6", "d7", "events",
-       "production", "chain", "meta", "banner")
+       "production", "chain", "meta", "banner", "rollbacks", "cites", "regressions")
+ATLAS = {"dark": ("#050A14", "#0B1322", "#24324A", "#E8EDF2", "#F2B45A", "#5CC8D6", "#E5604D"),
+         "light": ("#FAFCF7", "#D3D0CC", "#1A1A1A")}
 fails = []
 
 
@@ -70,6 +76,14 @@ def static():
     check("uppercase" not in style, "no all-caps labels")
     check("prefers-color-scheme: dark" in style and ':root[data-theme="dark"]' in style, "light and dark themes")
     check("prefers-reduced-motion" in style, "reduced motion honoured")
+    tokens = style[:tokens_end].upper()
+    dark = tokens[tokens.index(':ROOT[DATA-THEME="DARK"]'):]
+    check(all(x in dark for x in ATLAS["dark"]), "dark theme carries the atlas navy, amber, teal and rollback tokens")
+    light = tokens[:tokens.index("@MEDIA")]
+    check(all(x in light for x in ATLAS["light"]), "light (default) theme carries the atlas paper tokens")
+    tsz = [(m.group(1), float(m.group(2)) * ROOT_PX) for m in re.finditer(r"(--t-[\w-]+):\s*([\d.]+)rem", style)]
+    check(len(tsz) >= 6 and all(px >= 16 for _, px in tsz), f"type tokens at 16 px or more {[n for n, px in tsz if px < 16] or ''}")
+    check("box-shadow" not in style and "gradient" not in style, "no shadows, no gradients")
 
     sample = js_object(HERE / "sample-feed.js", "window.COACH_SAMPLE")
     check(set(sample["feed"]) == FEED_KEYS, "sample feed keeps the CONTRACT.md feed shape")
@@ -117,6 +131,10 @@ def attr(dom, name):
     return m.group(1) if m else None
 
 
+def visible(dom):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", re.sub(r"<script.*?</script>", " ", dom, flags=re.S)))
+
+
 def section(dom, sid):
     i = dom.find(f'id="{sid}"')
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", dom[i:i + 6000])) if i >= 0 else ""
@@ -128,7 +146,8 @@ def headless():
         print("skip headless: no Edge or Chrome found")
         return
     prof = tempfile.mkdtemp(prefix="coach-dash-")
-    lift = round(js_object(HERE / "sample-feed.js", "window.COACH_SAMPLE")["feed"]["lock"]["lift_pp"], 2)
+    sample = js_object(HERE / "sample-feed.js", "window.COACH_SAMPLE")
+    lift = round(sample["feed"]["lock"]["lift_pp"], 2)
     hero = "+" + (str(int(lift)) if lift == int(lift) else str(lift))  # the sample's invented LOCK, as the page prints it
     try:
         for query, size in (("?sample=1&theme=light", "1920,1080"), ("?sample=1&theme=dark", "390,844"), ("", "1920,1080"),
@@ -140,6 +159,10 @@ def headless():
             check(src in want, f"{tag}: rendered ({src}, expected {'/'.join(want)})")
             check(not attr(dom, "data-errors"), f"{tag}: no script error {attr(dom, 'data-errors') or ''}")
             check(attr(dom, "data-hscroll") == "0", f"{tag}: no sideways scroll")
+            text = visible(dom)
+            check(not re.search(r"\d\d:\d\dZ|T\d\d:\d\d:\d\d", text), f"{tag}: no UTC stamp on display")
+            if query == "":
+                check(attr(dom, "data-theme") == "light", f"{tag}: light theme by default (bright room)")
             if src == "empty":
                 check(hero not in dom and "No champion yet" in dom, f"{tag}: no sample number on the live path")
                 continue
@@ -154,6 +177,22 @@ def headless():
                 check("INCONCLUSIVE" in section(dom, "d6") and "slot" in dom, f"{tag}: D6 shows the gate verdict and the bound slots")
                 check(section(dom, "d7").count("order swapped") == 3, f"{tag}: D7 lists the judges")
                 check("A/A noise band" in section(dom, "staircase"), f"{tag}: A/A band labelled")
+                check(attr(dom, "data-kpi-unlabelled") == "0" and dom.count('class="nline') >= 8,
+                      f"{tag}: every key number carries its n line ({attr(dom, 'data-kpi-unlabelled')} without)")
+                lk = sample["lock"]
+                check(f"n {lk['n']}" in section(dom, "lock") and f"seq {lk['seq']}" in section(dom, "lock")
+                      and lk["decided_by"] in section(dom, "lock"), f"{tag}: LOCK shows n, its ledger line and decider")
+                events = section(dom, "events")
+                check("15:31" in events and "Madrid" in text, f"{tag}: times in Madrid time (LOCK 14:31Z shows 15:31)")
+                rbs = visible(dom[dom.find('id="rollbacks"'):dom.find('id="log"')])  # the panel only
+                check(all(f"{r['candidate_id']}" in rbs for r in sample["rollbacks"])
+                      and rbs.count("decided by") == len(sample["rollbacks"]) and "gate@sample-watch" in rbs,
+                      f"{tag}: every rollback listed with its own decided_by")
+                cs = sample["cites"]
+                check(f"{cs['resolved']} ÷ {cs['cited']}" in section(dom, "cites") and "agent, turn 7" in text,
+                      f"{tag}: quotes resolved {cs['resolved']} ÷ {cs['cited']}, each with its speaker role")
+                check(f"{sample['regressions']['pinned']} regression cases" in section(dom, "regressions"),
+                      f"{tag}: pinned regression-case count shown")
     finally:
         shutil.rmtree(prof, ignore_errors=True)
 

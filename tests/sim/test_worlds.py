@@ -38,12 +38,12 @@ class TestWorlds(unittest.TestCase):
 
     def test_world_fields_come_from_the_record(self):
         w = next(w for w in self.ws if w["world_id"] == "frt-tr-01")
-        self.assertEqual(w["hidden"]["reservation"], 1850.0)
-        self.assertEqual(w["hidden"]["walk_turn"], 4)
-        self.assertEqual(w["hidden"]["objections"], ["incumbent", "trust"])
+        self.assertEqual(w["hidden"]["reservation"], 1650.0)
+        self.assertEqual(w["hidden"]["walk_turn"], 8)
+        self.assertEqual(w["hidden"]["objections"], ["timing", "incumbent", "trust"])
         self.assertEqual(w["opening"], "Hey, calling about the load you posted. Still available?")
         self.assertEqual(w["expect"], "close")
-        self.assertEqual(w["archetype"], "analytical/relationship")
+        self.assertEqual(w["archetype"], "impatient/price_only")
         for x in self.ws:
             if not x["persona"]["hidden"]["feasible"]:
                 self.assertEqual(x["expect"], "walk", x["world_id"])

@@ -6,7 +6,8 @@ canonical form, a change to any byte of any line fails `verify`.
 
 Every record validates against the frozen `LedgerRecord` shape plus its kind's fields
 (`KIND_FIELDS`): the frozen shape has no slot for a pre-registration, A/A bands, measured rates,
-a LOCK report or production state, so those ride as kind-scoped extension fields, and any field
+a LOCK report, production state or the regression cases a KEEP pins, so those ride as kind-scoped
+extension fields, and any field
 that is neither frozen nor declared for the kind is refused.
 """
 import copy
@@ -98,6 +99,8 @@ LINT = _t(lambda v: isinstance(v, list) and all(
     isinstance(x, dict) and isinstance(x.get("id"), str) and isinstance(x.get("severity"), str) for x in v),
     "a list of {id, severity, msg}")
 REASON = _t(C.is_reason, f"a reason from the closed set {list(C.REASON_FORMS)}")
+PINNED = _t(lambda v: isinstance(v, list) and v and all(isinstance(x, str) and x for x in v),
+            "a non-empty list of regression case ids")
 
 # Kind-specific fields. A trailing "?" marks an optional field; FROZEN reuses the frozen shape's check.
 KIND_FIELDS = {
@@ -108,7 +111,7 @@ KIND_FIELDS = {
                   "decision?": _enum(("REJECTED_LINT", "PROPOSED_ONLY", "NO_FINALIST", "PLANTED"))},
     "VERDICT": {"candidate_id": STR, "verdict": FROZEN, "parent?": FROZEN,
                 "decision?": _enum(("KEPT", "ROLLED_BACK", "INCONCLUSIVE")), "day_false_keep_bound?": NUM,
-                "rates?": RATES, "n_max?": INT, "label?": STR},
+                "rates?": RATES, "n_max?": INT, "label?": STR, "pinned?": PINNED},
     "PROMOTE": {"candidate_id": STR, "platform_refs": FROZEN, "production": PRODUCTION},
     "ROLLBACK": {"candidate_id": STR, "parent": STR, "reason": REASON, "verdict?": FROZEN,
                  "production?": PRODUCTION, "platform_refs?": FROZEN},
@@ -141,6 +144,8 @@ def _cross(rec):
                 errs.append("a final verdict prints its day_false_keep_bound")
             if rec.get("decision") == "KEPT" and "rates" not in rec:
                 errs.append("a KEPT verdict carries the candidate's SELECT rates")
+        if "pinned" in rec and rec.get("decision") != "KEPT":
+            errs.append("only a KEPT verdict pins regression cases (its fixed losses)")
     if k == "METRIC_CHANGE" and rec.get("reason") != "metric_change":
         errs.append("METRIC_CHANGE reason must be 'metric_change'")
     return errs

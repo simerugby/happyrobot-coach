@@ -44,6 +44,13 @@ class TagSchema(unittest.TestCase):
         self.assertEqual(len(stub.calls), len(F.CALLS))
         self.assertTrue(all(c["req"]["model"] == "claude-haiku-5-5" for c in stub.calls))
 
+    def test_calls_set_effort_low_and_a_cap_above_the_one_that_failed(self):
+        stub = StubLLM(fn=responder())
+        tag(F.call_records()[:1], F.TAXONOMY, llm_fn=stub.complete)
+        req = stub.calls[0]["req"]
+        self.assertEqual(req["effort"], "low")  # READINESS risk 2: the CLI default overran 1000 tokens
+        self.assertGreater(req["max_tokens"], 1000)
+
     def test_one_bad_reply_is_retried_once_and_then_valid(self):
         bads = {
             "enum": lambda r: dict(good(r), triage="agent_fault"),

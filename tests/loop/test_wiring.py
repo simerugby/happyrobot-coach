@@ -251,7 +251,10 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual(r2.returncode, 0, r2.stdout + r2.stderr)
         self.assertIn("replay: 1 rounds", r2.stdout)
         with open(os.path.join(state, "ledger.jsonl"), encoding="utf-8") as f:
-            self.assertEqual(len([x for x in f if x.strip()]), len(lines))   # replay wrote nothing
+            after = [json.loads(x) for x in f if x.strip()]
+        self.assertEqual(after[:len(lines)], lines)                          # replay wrote nothing ...
+        self.assertEqual({x["kind"] for x in after[len(lines):]} - {"LOCK"}, set())   # ... lock adds only LOCK
+        self.assertLessEqual(len(after) - len(lines), 2)                     # two LOCK uses at most
 
     def test_lock_without_a_run_refuses(self):
         r = cli("lock", "--world", "fake", "--state", tempfile.mkdtemp(), env_extra={"COACH_FAKE_IMPL": "hr"})

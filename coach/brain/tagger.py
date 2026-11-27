@@ -13,7 +13,11 @@ from coach import contracts, llm
 from coach.brain import system as S
 
 MODEL = "claude-haiku-5-5"
-MAX_TOKENS = 1000
+EFFORT = "low"      # a mechanical per-call read (factory-loops §8: fan-outs run at lower effort)
+# The cap counts thinking: 1000 failed on every CLI call (READINESS risk 2). At effort low, 6 CLI calls on 3 real
+# b14-r1 lost calls used 1053-1816 output tokens for a ~70-token reply; the cap is 2x the largest, rounded up
+# (tests/brain/test_tagger_live.py re-checks it against the recorded replies).
+MAX_TOKENS = 4000
 FIELDS = ("triage", "loss", "stage", "pivot_i", "code", "note", "quote")
 
 
@@ -71,7 +75,7 @@ def _validator(rec, known_codes):
 
 def _one(rec, system, known_codes, llm_fn, policy):
     r = llm_fn(MODEL, system, [{"role": "user", "content": render_call(rec, policy)}],
-               schema=_validator(rec, known_codes), max_tokens=MAX_TOKENS)
+               schema=_validator(rec, known_codes), effort=EFFORT, max_tokens=MAX_TOKENS)
     obj = r["json"]
     return contracts.validate("Tag", {"req_id": rec["req_id"], **{k: obj[k] for k in FIELDS}}), r
 
@@ -79,6 +83,7 @@ def _one(rec, system, known_codes, llm_fn, policy):
 def tag(recs, taxonomy, *, llm_fn=None, policy=None, workers=8, log=None):
     llm_fn = llm_fn or llm.complete
     log = log if log is not None else []
+    taxonomy = S.merged_taxonomy(taxonomy)
     known = set(S.taxonomy_codes(taxonomy)) | set(S.SPECIAL_CODES)
     system = S.tag_system(taxonomy)
     todo = []
@@ -105,6 +110,6 @@ def tag(recs, taxonomy, *, llm_fn=None, policy=None, workers=8, log=None):
                                 "error": f"{type(e).__name__}: {e}"[:300]})
                     continue
                 results[k] = t
-                log.append({"event": "tagged", "step": "tag", "req_id": rid, "model": MODEL,
+                log.append({"event": "tagged", "step": "tag", "req_id": rid, "model": MODEL, "effort": EFFORT,
                             "usage": r["usage"], "backend": r["backend"]})
     return [t for t in results if t is not None]

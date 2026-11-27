@@ -52,6 +52,10 @@ def parser():
         if name == "run":
             s.add_argument("--until", type=_hhmm, required=True)
             s.add_argument("--rounds", type=int, default=None, help="stop after N rounds (default: until --until)")
+            s.add_argument("--auto-promote", action="store_true",
+                           help="deploy each KEEP in our workspace (TEAM-OPS §5); off by default")
+            s.add_argument("--stage", action="store_true",
+                           help="the on-stage round: one round past the journal, promotion off, VERDICT label LIVE")
     return p
 
 
@@ -103,19 +107,24 @@ def cmd_doctor(a, adapter, label):
         rows.append(("world", True, f"{label}: mode {d.get('mode')}, engine {d.get('engine')}"))
     except Exception as e:
         rows.append(("world", False, f"{label}: {e}"))
-    try:  # L2 lint waives a required line v0 already lacks (warn once), so the gap surfaces here, at 08:30
-        from ..prompt import v0_check
-        rows.append(("v0 required lines", *v0_check(adapter.read_agent("main")["paragraphs"],
-                                                     wiring._policy(a.world)[0])))
-    except wiring.WorldError as e:
-        rows.append(("v0 required lines", None, str(e)))
-    except Exception as e:
-        rows.append(("v0 required lines", False, repr(e)))
+    rows.append(v0_row(a, adapter))
     bad = 0
     for name, ok, msg in rows:
         _say(f"{name}: {'OK' if ok else ('WARN' if ok is None else 'FAIL')} {msg}")
         bad += ok is False
     return 1 if bad else 0
+
+
+def v0_row(a, adapter):
+    """("v0 required lines", ok, msg) from L2's prompt.v0_check on main against the world's policy. L2 lint
+    waives a required line v0 already lacks (warn once), so doctor and init surface the gap instead."""
+    try:
+        from ..prompt import v0_check
+        return ("v0 required lines", *v0_check(adapter.read_agent("main")["paragraphs"], wiring._policy(a.world)[0]))
+    except wiring.WorldError as e:
+        return ("v0 required lines", None, str(e))
+    except Exception as e:
+        return ("v0 required lines", False, repr(e))
 
 
 # ------------------------------------------------------------------ probe
@@ -177,6 +186,11 @@ def _tau(a, sim):
 
 
 def cmd_init(a, adapter, label):
+    name, ok, msg = v0_row(a, adapter)
+    _say(f"{name}: {'OK' if ok else ('WARN' if ok is None else 'FAIL')} {msg}")
+    if ok is False:
+        _say("refused: v0 misses a required line; fix the policy or v0 before pre-registering")
+        return 1
     worlds = wiring.stub_worlds() if isinstance(adapter, wiring.StubAdapter) else _lane_worlds()
     gate_sim, _ = wiring.stub_sims()
     plan = planner.plan(_tau(a, gate_sim))
@@ -255,7 +269,17 @@ COMPOSER_LINE = ("round: TRAIN K=1 on the gate engine -> score -> tag (Haiku) ->
                  "gate on the round's SELECT panel")
 
 
+def promotion_line(a):
+    if a.stage:
+        return "promotion: off (--stage: the on-stage round runs on a bench slot; a KEEP is logged, never promoted)"
+    return "promotion: " + ("on (--auto-promote: each KEEP deploys in our workspace)" if a.auto_promote
+                            else "off (default; --auto-promote turns it on)")
+
+
 def cmd_run(a, adapter, label):
+    if a.stage and a.auto_promote:
+        _say("refused: --stage runs with promotion off; drop --auto-promote")
+        return 2
     until = deadline(a.until)
     _say(f"until {a.until}" + (f" ({until:%H:%M})" if a.until.startswith("+") else "") +
          " (hard stop 14:15, STRATEGY §4)")
@@ -279,6 +303,9 @@ def cmd_run(a, adapter, label):
              f"{len(first) * len(pr['caps']) * len(pr['adversary_models'])} scenarios <= n_max {pr['n_max']}")
         _say("aa: v0 vs v0 on the panel, each scenario once -> AABands and the AA ledger line, before any candidate")
         _say(COMPOSER_LINE)
+        _say(promotion_line(a))
+        if a.stage:
+            _say("stage: one round past the journal's last, its VERDICT line labelled LIVE")
         return 0
     os.makedirs(a.state, exist_ok=True)
     sha = git_sha()
@@ -305,7 +332,11 @@ def cmd_run(a, adapter, label):
     ps = _panel_spec(pr)
     pnl = panel_mod.Panel(env["worlds"]["SELECT"], ps)
     ports, _ = wiring.build_ports(env, prereg=pr, aa=None, tier=tier, panel=pnl, git_sha=sha)
-    coach = Coach(ports, state_dir=a.state)
+    cap = planner.plan(saved["plan"]["tau"]) if saved and saved.get("plan") else plan   # the tier in force
+    coach = Coach(ports, state_dir=a.state, auto_promote=a.auto_promote and not a.stage,
+                  budget_usd=planner.DAY_CAP_USD, iter_usd=cap["cost"]["usd_per_iteration"],
+                  max_decisions=cap["decision_cap"], label="LIVE" if a.stage else None)
+    _say(promotion_line(a))
     if not saved:
         h = contracts.canonical_hash(pr)
         coach._led("stage/PREREG", "PREREG", prereg=pr, production=production_line(adapter.production()))
@@ -317,12 +348,19 @@ def cmd_run(a, adapter, label):
     _say(f"aa: q95_net {json.dumps({k: round(v, 3) for k, v in ports.aa['q95_net'].items()}, sort_keys=True)}, "
          f"rho {ports.aa['rho']:.3f}, {ports.aa['pairs']} pairs")
     install_stop(coach)
-    res = coach.run(until=until, max_rounds=a.rounds)
+    rounds = a.rounds
+    if a.stage:
+        rounds = coach.rounds_done() + 1
+        _say(f"stage: round {rounds} (rounds 1-{rounds - 1} replay from the journal), VERDICT label LIVE")
+    res = coach.run(until=until, max_rounds=rounds)
     for v in coach.verdicts:
         _say(f"verdict: {v['decision']} reason={v['reason']} k={v['k']} m={v['m']} L={v['L']:.2f} "
              f"pairs={v['pairs']}")
     _say(f"run: {res['rounds']} rounds, champion {res['champion']}, stopped {res['stopped']}"
          f"{' (' + str(res['stop_reason']) + ')' if res['stop_reason'] else ''}")
+    _say(f"spend: ${res['spent_usd']:.2f} of the ${planner.DAY_CAP_USD:.2f} day cap; {len(coach.verdicts)} of "
+         f"{cap['decision_cap']} decisions; transcripts: {env['transcripts'].written} written to "
+         f"{env['transcripts'].dir}" + (f", {env['transcripts'].errors} FAILED" if env['transcripts'].errors else ""))
     cov = res.get("select_coverage")
     if cov:
         _say(f"select coverage: {cov['worlds_seen']}/{cov['worlds_total']} worlds ({100 * cov['share']:.0f}%), "

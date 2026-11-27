@@ -11,6 +11,7 @@ import os
 
 from .. import contracts
 from ..stubs import StubAdapter, StubSimulator
+from . import transcripts
 
 CLUSTERS = {"us": "https://platform.happyrobot.ai/api/v2"}  # assets/probe/probe.py CLUSTERS; eu read from there
 
@@ -111,6 +112,12 @@ def _policy(world):
         return {k: v for k, v in json.load(f).items() if k != "notes"}, path
 
 
+def transcripts_dir():
+    """runs/transcripts/ beside the ledger (CONTRACT layout; COACH_LEDGER moves both)."""
+    from ..ledger import chain
+    return os.path.join(os.path.dirname(os.path.abspath(str(chain.default_path()))), "transcripts")
+
+
 def build_env(world, adapter, *, sleep=None):
     """Everything run/lock compose, before the pre-registration: the merged lanes, simulators, policy, worlds.
     Builds and reads only; nothing is written to a slot, a run or a file."""
@@ -124,13 +131,15 @@ def build_env(world, adapter, *, sleep=None):
     if world == "live" and backend == "stub":
         raise WorldError("--world live runs the brain and the twin on a model: COACH_LLM=cli or api")
     sleep = sleep or (time.sleep if world == "live" else (lambda s: None))
-    platform = PlatformSim(adapter, concurrency=PLATFORM_CONCURRENCY, sleep=sleep,
-                           poll_s=5.0 if world == "live" else 0.0)
+    store = transcripts.Store(transcripts_dir())     # every conversation -> runs/transcripts/<req_id>.json
+    platform = transcripts.Recording(PlatformSim(adapter, concurrency=PLATFORM_CONCURRENCY, sleep=sleep,
+                                                 poll_s=5.0 if world == "live" else 0.0), store)
     if fake_brain:
         from .fakeworld import FakeTwin, brain_llm
         twin, llm_for, label = FakeTwin(), brain_llm, "fakeworld.FakeTwin + fake-brain (no model)"
     else:
         twin, llm_for, label = TwinSim(backend), None, f"TwinSim({backend}) + brain on {backend}"
+    twin = transcripts.Recording(twin, store)
     base = adapter.read_agent("main")
     holder = {"prereg": None}
 
@@ -145,7 +154,7 @@ def build_env(world, adapter, *, sleep=None):
             "worlds": W.by_split(W.load_worlds()), "platform": platform, "twin": twin, "label": label,
             "llm_for": llm_for, "fake_brain": fake_brain, "base": base, "holder": holder, "score": score,
             "register_prompt": register_prompt, "sleep": sleep, "brain": brain, "gate": gate, "ledger": ledger,
-            "prompt": prompt, "taxonomy": brain.system._json("failure_taxonomy.json")}
+            "prompt": prompt, "taxonomy": brain.system._json("failure_taxonomy.json"), "transcripts": store}
 
 
 def build_ports(env, *, prereg, aa, tier, panel, git_sha, clock=None):

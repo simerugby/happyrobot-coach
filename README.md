@@ -23,8 +23,8 @@ Every command takes `--world fake|live` and `--check`. `--check` is read-only: i
 |---|---|
 | `doctor` | environment check before the day (STRATEGY §6, 08:30) |
 | `probe` | read-only probe; without `--check` it also writes the prompt back, unchanged, to a scratch fork and compares the read-back |
-| `init` | pre-registration: metric, guards, splits hash, caps, adversary models, northstars, invariants and policy hashes; refuses a different prereg once one exists |
-| `run --until HH:MM\|+Nm [--rounds N]` | pilot (one timed batch of v0-vs-v0 pairs: tau, tier, n_max, cadence; skipped with `--tau` or a saved `pilot.json`), pre-registration and its PREREG line, A/A, then rounds until the given time (hard stop 14:15); SIGINT/SIGTERM stop at the next safe point, and re-running resumes from the journal |
+| `init` | checks v0 carries the policy's required lines (refuses if not), then pre-registers: metric, guards, splits hash, caps, adversary models, northstars, invariants and policy hashes; refuses a different prereg once one exists |
+| `run --until HH:MM\|+Nm [--rounds N] [--auto-promote] [--stage]` | pilot (one timed batch of v0-vs-v0 pairs: tau, tier, n_max, cadence; skipped with `--tau` or a saved `pilot.json`), pre-registration and its PREREG line, A/A, then rounds until a named stop (below); SIGINT/SIGTERM stop at the next safe point, and re-running resumes from the journal. Promotion is off unless `--auto-promote`; `--stage` runs one round past the journal with promotion off and labels its VERDICT line `LIVE` |
 | `lock` | replays the run from the journal, final pick on the twin, then LOCK: the pick against v0, K=3; ships if the point estimate is > 0, claims significance only if the CI excludes 0, else LOCKs the previous champion; two uses at most |
 | `freeze` | production to 100% champion with no experiment, then prints `production()`; live needs `--yes` |
 
@@ -33,7 +33,10 @@ Every command takes `--world fake|live` and `--check`. `--check` is read-only: i
 - **Panel**: each round gates on a stratified sample of SELECT by archetype, at most n_max scenarios (whole worlds × caps × adversary models), drawn from the seed the PREREG line pre-registers (`prereg.guard.panel`); the run reports how much of SELECT the rounds covered.
 - **Pairs**: both arms run each panel scenario × replicate in one batch, in alternating order, round-robin over archetypes; no KEEP before every panel scenario ran once. An env-error pair is re-queued once and never counted; a 429/5xx storm pauses and counts nothing.
 - **Rounds**: the next round's preparation runs while the gate decides; a KEEP discards it and re-prepares on the new champion. A rejected bundle is bisected on the twin; its clean bullets return to the queue. A watch re-tests the new champion against the previous one and rolls back on a reversed L ≥ 20.
-- **Resume**: every step goes through `runs/loop/journal.jsonl`; a stopped run replays it and makes 0 duplicate writes.
+- **Stops**: an empty round never ends the run: the next round re-reads TRAIN and skips the top loss mode (all modes return once every one is skipped). The run ends only at a named stop, printed on the `run:` line: `time_box` (`--until`), `max_rounds`, `decision_cap`, `budget`, or the signal's name.
+- **Cost**: the day cap is $60 (DECISIONS M1). The plan caps decisions at $60 ÷ the planned cost per iteration and prints it (`day cap:`); no round starts once spend plus one planned iteration would pass $60, and `spend:` prints after the run.
+- **Transcripts**: every conversation (TRAIN, race, pilot, A/A, gate, LOCK) is written to `runs/transcripts/` beside the ledger, one RunRecord per file, named by its percent-encoded req id (`coach.loop.transcripts.path(dir, req_id)`). A resumed process reuses the stored TRAIN conversations instead of re-running them.
+- **Resume**: every step goes through `runs/loop/journal.jsonl`; a stopped run replays it and makes 0 duplicate writes. `coach.loop.resume_bench(seed, kills)` is B12's harness: SIGTERMs at seeded points inside gates, each followed by a resume on the same fake.
 
 ## Layout
 Frozen interfaces and lane ownership: `CONTRACT.md`.

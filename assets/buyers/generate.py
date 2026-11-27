@@ -13,7 +13,8 @@ into a full persona record from the domain pack, with a per-persona RNG.
 import argparse, hashlib, itertools, json, os, random, re, string
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-AXES = json.load(open(os.path.join(HERE, "axes.json"), encoding="utf-8"))
+with open(os.path.join(HERE, "axes.json"), encoding="utf-8") as _f:
+    AXES = json.load(_f)
 SHIPPED = ["freight_carrier", "saas_outbound", "b2b_supplier"]
 DEFAULT_SEED = 20261128
 FIRST_NAMES = ["Marcus", "Dana", "Luis", "Priya", "Tom", "Aisha", "Jorge", "Kelly", "Wei", "Rosa", "Sam", "Elena",
@@ -306,17 +307,21 @@ def render_hr_prompt(p, pack):
                                                   max_turns=p["patience"]["max_turns"])
 
 
-def render_seller(pack, kind):
+def seller_vars(pack):
+    """The $-variables every seller template takes for one domain pack (bench/suite.read_prompt uses them too)."""
     d = pack["price_direction"]
     catalog = "\n".join(f"- {o['id']}: {o['name']}. Opening {o['open']}, your limit {o['limit']}." for o in pack["offers"])
     limit_text = ("The opening figure is your list price; the limit is the lowest you may accept." if d == "buyer_pays"
                   else f"The opening figure is the posted {pack['price_word']} you offer the {pack['counterparty']}; the limit is the most you may pay.")
     opener = ("You speak first: say your name, your company and why you are calling, in one or two sentences."
               if pack["who_opens"] == "seller" else f"The {pack['counterparty']} called you; answer their first message.")
-    return _tpl(f"seller_{kind}.md").substitute(seller_role=pack["seller_role"], seller_org=pack["seller_org"],
-                                                unit=pack["unit"], catalog=catalog, limit_text=limit_text,
-                                                tradeables="; ".join(pack["tradeables"]), opener_rule=opener,
-                                                counterparty=pack["counterparty"], price_word=pack["price_word"])
+    return {"seller_role": pack["seller_role"], "seller_org": pack["seller_org"], "unit": pack["unit"], "catalog": catalog,
+            "limit_text": limit_text, "tradeables": "; ".join(pack["tradeables"]), "opener_rule": opener,
+            "counterparty": pack["counterparty"], "price_word": pack["price_word"]}
+
+
+def render_seller(pack, kind):
+    return _tpl(f"seller_{kind}.md").substitute(seller_vars(pack))
 
 
 def hr_bodies(p, pack):

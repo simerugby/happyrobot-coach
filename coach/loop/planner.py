@@ -4,6 +4,7 @@ tau = completed platform pairs per minute measured in the pilot.
 """
 import datetime as _dt
 import math
+import os
 
 from . import panel
 
@@ -13,7 +14,9 @@ N_MAX_A = 120                # STRATEGY §4 tier A; B03-B04 simulated at n_max 1
 B_WINDOW_MIN = 25            # STRATEGY §4 tier B: n_max is what fits in 25 minutes
 S06_MEAN_PAIRS = 56.8        # CONTRACT L5 S06 cross-check: mean pairs for a +20 pt edit, unconstrained
 DAY_MINUTES = 225            # STRATEGY §6: iteration 1 at 10:30, hard stop 14:15
-TWIN_CONV_PER_MIN = 36.5     # BENCHMARK-SPEC rules, SPIKE §3: 16 CLI twins in parallel
+TWIN_CONV_PER_MIN_PER_PROC = 75 / 17.18 / 6   # runs/b14-r2: 75 gate conversations in 17.18 min at 6 CLI
+                             # processes, the next round's race in parallel (SPIKE §3's 36.5/min assumed 16)
+TWIN_PROCS = 6               # bench/procs.py DEFAULT_LIMIT; COACH_TWIN_PROCS overrides
 VETO_PAIRS = 20              # STRATEGY §4 tier C: 20-pair platform veto per KEEP
 SPEARMAN_MIN = 0.5           # STRATEGY §4 tier C, B15
 OPUS_STEP_USD = 0.24         # S07 §2: one diagnose-and-edit step
@@ -31,15 +34,30 @@ def mean_pairs(n_max):
     return min(int(n_max), max(panel.scenarios(n_max), math.ceil(S06_MEAN_PAIRS)))
 
 
-def plan(tau, minutes=DAY_MINUTES, credits_per_run=None):
+def twin_procs():
+    try:
+        return max(1, int(os.environ.get("COACH_TWIN_PROCS") or TWIN_PROCS))
+    except ValueError:
+        return TWIN_PROCS
+
+
+def twin_pairs_per_min(procs=None):
+    """Twin gate pairs per minute at the host's process cap (two conversations per pair)."""
+    return (procs or twin_procs()) * TWIN_CONV_PER_MIN_PER_PROC / 2
+
+
+def plan(tau, minutes=DAY_MINUTES, credits_per_run=None, twin_procs=None):
+    """Tier C (GAPS gap 1, b14-r2): n_max is what the measured twin rate fits in B_WINDOW_MIN, as in tier B, so a
+    gate that finds no discordant pair still reaches its INCONCLUSIVE n_max verdict inside the window."""
     tau = float(tau)
+    twin_ppm = twin_pairs_per_min(twin_procs)
     if tau >= TIER_A_TAU:
         tier, engine, n_max, bundles = "A", "platform", N_MAX_A, False
     elif tau >= TIER_B_TAU:
         tier, engine, n_max, bundles = "B", "platform", max(1, math.floor(tau * B_WINDOW_MIN)), True
     else:
-        tier, engine, n_max, bundles = "C", "twin", N_MAX_A, True
-    gate_ppm = tau if engine == "platform" else TWIN_CONV_PER_MIN / 2
+        tier, engine, n_max, bundles = "C", "twin", min(N_MAX_A, max(1, math.floor(twin_ppm * B_WINDOW_MIN))), True
+    gate_ppm = tau if engine == "platform" else twin_ppm
     pairs_per_decision = mean_pairs(n_max)
     fit = math.floor(minutes * gate_ppm / pairs_per_decision) if gate_ppm > 0 else 0
     usd = OPUS_STEP_USD + CONVS_PER_ITERATION * HAIKU_CONV_USD
@@ -66,7 +84,8 @@ def format_plan(p):
              f"{p['decisions']} decisions in {p['minutes']} min"]
     if p["tier"] == "C":
         lines.append(f"tier C needs twin-platform Spearman >= {SPEARMAN_MIN} (B15), else the twin only screens; "
-                     f"each KEEP gets a {VETO_PAIRS}-pair platform veto")
+                     f"the {VETO_PAIRS}-pair platform veto is not built (REVIEW-FINDINGS #9), so a tier C KEEP is "
+                     f"twin-only and never auto-promoted")
     credits = ("unmeasured (probe K6)" if c["hr_credits_per_iteration"] is None
                else f"{c['hr_credits_per_iteration']:g}")
     lines.append(f"cost: ${c['usd_per_iteration']:.2f}/iteration (Opus step ${OPUS_STEP_USD} + "

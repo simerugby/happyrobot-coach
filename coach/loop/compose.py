@@ -18,6 +18,8 @@ AI-ALPHA 1; skipped where no call of that archetype was won). lint_bundle(champi
 The lanes come in as functions (wiring.build_env), so tests run it on stubs.
 """
 import copy
+import json
+import os
 
 from .. import contracts
 from . import planner
@@ -28,6 +30,10 @@ RACE_SIZE = 4        # STRATEGY §4 Round step 5: Sequential Halving 4 -> 2 -> 1
 DROP_TRIAGE = ("simulator", "unwinnable")   # STRATEGY §4 Round step 2 (S10)
 CONTRAST_ARCHS = 2   # AI-ALPHA 1: per mode, won lines for 2 archetypes (a card cites >= 2 archetypes)
 QUOTE_CHARS = 240    # a contrast quote is one seller turn, clipped
+MAX_HINTS = 10       # team8-live roles/CAPTAIN.md: at most 10 hints
+FINDING_CHARS = 200  # roles/CAPTAIN.md: finding <= 200 chars
+HINTS_DEFAULT = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))))), "team8-live", "rounds", "hints.json")   # the kit beside the coach clone
 
 
 def won_line(rec):
@@ -49,6 +55,32 @@ def round_robin(worlds):
         for lst in lists:
             if lst:
                 out.append(lst.pop(0))
+    return out
+
+
+def hints_path():
+    return os.environ.get("COACH_HINTS") or HINTS_DEFAULT
+
+
+def load_hints(path, champions):
+    """Teammates' findings (team8-live rounds/hints.json, GAPS gap 5) for the proposer's digest: rows
+    {pkt, mode, finding <= FINDING_CHARS, req_ids (TRAIN only), champion in `champions`}, first MAX_HINTS kept.
+    A missing or unreadable file, or any other row, gives nothing: hints inform, never block a round."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            rows = json.load(f)
+    except (OSError, ValueError):
+        return []
+    out = []
+    for h in rows if isinstance(rows, list) else []:
+        if not (isinstance(h, dict) and all(isinstance(h.get(k), str) and h[k] for k in ("pkt", "mode", "finding"))
+                and len(h["finding"]) <= FINDING_CHARS and h.get("champion") in champions
+                and isinstance(h.get("req_ids"), list) and h["req_ids"]
+                and all(isinstance(r, str) and r.startswith("train-") for r in h["req_ids"])):
+            continue
+        out.append({k: h[k] for k in ("pkt", "mode", "finding", "req_ids", "champion")})
+        if len(out) >= MAX_HINTS:
+            break
     return out
 
 
@@ -218,6 +250,9 @@ class Composer:
         for k in ("retry", "double_down"):
             if ctx.get(k):
                 digest[k] = ctx[k]
+        hints = load_hints(hints_path(), {champion.get("id"), self.prompt_hash(champion["paragraphs"])} - {None})
+        if hints:
+            digest["hints"] = hints
         con = self.contrast(ok, agent_tags, arch, modes) if modes else []
         if con:
             digest["contrast"] = con

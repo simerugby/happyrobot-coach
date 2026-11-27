@@ -136,9 +136,9 @@ class DayCap(unittest.TestCase):
 
     def test_readiness_tier_c_plan_is_capped(self):
         p = planner.plan(0.5)                       # READINESS B11: $2.05/iteration, $118.85/day uncapped
-        # #4 #40: pairs/decision re-derived to the 60-scenario panel (was 70), so 68 fit in the day; the cap holds
-        self.assertEqual(p["pairs_per_decision"], 60)
-        self.assertEqual((p["decisions_fit"], p["decision_cap"], p["decisions"]), (68, 29, 29))
+        # fix4 (GAPS gap 1): tier C n_max 54 at the measured 6-process twin rate (2.18 pairs/min), so 9 fit in the day
+        self.assertEqual(p["pairs_per_decision"], 54)
+        self.assertEqual((p["decisions_fit"], p["decision_cap"], p["decisions"]), (9, 30, 9))
         self.assertLessEqual(p["cost"]["usd_per_day"], 60.0)
 
 

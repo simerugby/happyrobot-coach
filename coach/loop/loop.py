@@ -496,6 +496,7 @@ class Coach:
         self.streak["inconclusive"] = self.streak["inconclusive"] + 1 if d == "INCONCLUSIVE" else 0
         if d == "KEEP":
             self.streak["no_keep"], self.streak["keeps"] = 0, self.streak["keeps"] + 1
+            self.watch()      # REVIEW-FINDINGS #7 #13: re-test the new champion against the previous one
         else:
             self.streak["no_keep"] += 1
             if self.streak["no_keep"] >= NO_KEEP_MODE_SWITCH and card["mode"] not in self.skip_modes:
@@ -596,7 +597,11 @@ class Coach:
                       verdict=v, decision="KEPT", platform_refs={"commit": cid}, cost=cost, rates=rates,
                       day_false_keep_bound=self._bound(), label=self.label)
             new = self._champ(card["card_id"], a, after, parent=champ["id"], promotion=champ.get("promotion"))
-            if self.auto_promote:
+            if self.auto_promote and self.engine == "twin":   # REVIEW-FINDINGS #9 #51: no platform veto in tier C
+                self._led(f"{gid}/HUMAN_STEP", "HUMAN_STEP", candidate_id=card["card_id"],
+                          note="tier C KEEP is twin-only (no platform veto, no Spearman check: REVIEW-FINDINGS #9); "
+                               "not promoted; promote by hand only after a platform check")
+            elif self.auto_promote:
                 promo = self.journal.once(f"{gid}/promote", lambda: self.ports.adapter.promote(a))
                 kind = "HUMAN_STEP" if promo.get("kind") == "human_step" else "PROMOTE"
                 extra = ({"note": f"publish {promo.get('id')} in the UI (engine v2)"} if kind == "HUMAN_STEP"

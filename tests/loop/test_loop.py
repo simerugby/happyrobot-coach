@@ -104,7 +104,8 @@ class Planner(unittest.TestCase):
         a, b, c = planner.plan(5), planner.plan(2), planner.plan(0.5)
         self.assertEqual((a["tier"], a["engine"], a["n_max"], a["bundles"]), ("A", "platform", 120, False))
         self.assertEqual((b["tier"], b["engine"], b["n_max"], b["bundles"]), ("B", "platform", 50, True))
-        self.assertEqual((c["tier"], c["engine"], c["n_max"], c["bundles"]), ("C", "twin", 120, True))
+        # fix4 (GAPS gap 1): tier C n_max = what the measured twin rate fits in 25 min (was 120 on a 16-twin rate)
+        self.assertEqual((c["tier"], c["engine"], c["n_max"], c["bundles"]), ("C", "twin", 54, True))
         self.assertAlmostEqual(a["cost"]["usd_per_iteration"], 0.24 + 650 * 0.00229, places=4)
         for p, tier in ((a, "A"), (b, "B"), (c, "C")):
             text = planner.format_plan(p)
@@ -208,7 +209,12 @@ class Loop(unittest.TestCase):
     def test_watch_rollback(self):
         table = {H.h(H.after(GOOD)): 0.95}
         coach, brain, ports = H.make(p_by_hash(table), {1: [GOOD]}, auto_promote=True)
+        armed = []
+        real_watch = coach.watch
+        coach.watch = lambda max_pairs=None: armed.append(coach.watch_target)   # fix4 #7: the round now calls it
         coach.run(max_rounds=1)
+        coach.watch = real_watch
+        self.assertEqual(len(armed), 1)                                     # called once, after the KEEP
         prev_main = "dp-0"
         self.assertNotEqual(ports.adapter.production()["main_id"], prev_main)
         table[H.h(H.after(GOOD))] = 0.02                                   # the new champion drifts worse
@@ -349,7 +355,8 @@ class Gate(unittest.TestCase):
         coach, brain, ports = H.make(None, {1: [GOOD]}, regressions=regressions)
         ports.decide = always_keep(seen)
         coach.run(max_rounds=1)
-        self.assertEqual(calls, [("champion", "candidate")])                # once per gate, journaled
+        # once per gate, journaled; fix4 #7: the KEEP is followed by its watch gate (champion vs previous)
+        self.assertEqual(calls, [("champion", "candidate"), ("champion", "previous")])
         self.assertTrue(seen and all(r == reg for r in seen))
         coach, brain, ports = H.make(None, {1: [GOOD]})
         ports.decide = always_keep(seen := [])

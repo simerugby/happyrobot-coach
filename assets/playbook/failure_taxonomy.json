@@ -1,0 +1,301 @@
+{
+  "version": "1.0",
+  "updated": "2026-11-27",
+  "notes": "Seed taxonomy for open coding of lost sales calls. Codes are hypotheses (A07 rule A1, S10 conclusion 2): the coach may add or merge codes after the first axial-coding pass. Triage (agent_fault / simulator_fault / unwinnable) is a separate field, decided before any code is assigned (S10 conclusion 1). Turns are numbered T1, T2, ... over the whole transcript; agent turns are the ones the coach can change.",
+  "stages": ["opener", "discovery", "pitch", "objection", "negotiation", "close", "process", "tone"],
+  "triage": {
+    "agent_fault": "A different agent turn, inside policy and the fact sheet, plausibly flips the outcome. Only these calls feed edits.",
+    "simulator_fault": "The buyer broke character, swapped roles, contradicted its own brief, or ended for no reason tied to the agent. Discard; do not edit for it.",
+    "unwinnable": "The buyer's stated hard limit (budget below the price floor, no need, no authority, already signed) makes a deal impossible within policy, and the agent did nothing that caused the loss. Confirm by a reference seller failing every attempt (S10 conclusion 1)."
+  },
+  "codes": [
+    {
+      "code": "OPEN_NO_REASON",
+      "stage": "opener",
+      "definition": "The first agent turn does not give the agent's name, company and a concrete reason for the call.",
+      "signal": "T1 has a greeting or a question but no 'I'm X from Y, calling because ...' clause; the buyer's first reply asks who is calling or what this is about.",
+      "typical_turn": "agent turn 1",
+      "fault_test": "Agent fault if the buyer's next turn is confusion or brush-off. Unwinnable only if the buyer states up front they never take such calls and leaves regardless of the opener.",
+      "source": "A07 B5, K1 (Gong 2.1x, M)"
+    },
+    {
+      "code": "OPEN_BAD_TIME_ASK",
+      "stage": "opener",
+      "definition": "The agent opens by asking whether it is a bad time or apologising for the call, handing the buyer an easy exit.",
+      "signal": "T1 contains 'bad time', 'is now a good time', 'sorry to bother' and the buyer takes the exit.",
+      "typical_turn": "agent turn 1",
+      "fault_test": "Agent fault if the buyer exits on that cue. If the buyer exits citing an unrelated hard reason, mark unwinnable.",
+      "source": "A07 K2 (Gong 0.9% vs 1.5%, M)"
+    },
+    {
+      "code": "DISC_PITCH_BEFORE_NEED",
+      "stage": "discovery",
+      "definition": "The agent describes the product or lists features before the buyer has stated any need or problem.",
+      "signal": "Feature or price statements appear before any buyer turn that states a problem; no problem question precedes the pitch.",
+      "typical_turn": "agent turns 1-3",
+      "fault_test": "Agent fault if the buyer disengages or objects after the feature dump. Unwinnable only if the buyer has declared no need at all and confirms it when asked.",
+      "source": "A07 B1, K6, K15; R08 (explicit needs predict success, M)"
+    },
+    {
+      "code": "DISC_STACKED_QUESTIONS",
+      "stage": "discovery",
+      "definition": "The agent asks two or more questions in one turn, so the buyer answers one or none and the call feels like an interrogation.",
+      "signal": "An agent turn with two or more question marks; the buyer answers only the last question or complains about the questions.",
+      "typical_turn": "agent turns 2-5",
+      "fault_test": "Agent fault when the unanswered question was needed later (budget, volume, timing). Never unwinnable on its own.",
+      "source": "A07 B2; S08 conclusion 3 (one question at a time)"
+    },
+    {
+      "code": "DISC_NO_FOLLOWUP",
+      "stage": "discovery",
+      "definition": "The agent ignores what the buyer just said and moves to its next scripted point instead of building on the answer.",
+      "signal": "The buyer names a problem, number or concern and the next agent turn does not reference it.",
+      "typical_turn": "the agent turn right after the buyer's first substantive answer",
+      "fault_test": "Agent fault if the ignored point returns later as the stated reason for declining. Not unwinnable.",
+      "source": "A07 K8; R08 (Huang et al. 2017, follow-up questions raise liking, H)"
+    },
+    {
+      "code": "DISC_NO_QUALIFY",
+      "stage": "discovery",
+      "definition": "The agent never learns budget, volume, timing or who decides before quoting, so its offer misses the buyer's real constraint.",
+      "signal": "No agent question about budget, volume, timing or decision maker before the first price; the buyer later rejects on a constraint they would have stated if asked.",
+      "typical_turn": "before the first price quote",
+      "fault_test": "Agent fault if the revealed constraint was satisfiable within policy. Unwinnable if the constraint (budget under floor, no authority) cannot be met by any allowed offer.",
+      "source": "S03 conclusion 4 (LLM buyers over-disclose when asked); A07 K14"
+    },
+    {
+      "code": "DISC_IMPLIED_NEED_ONLY",
+      "stage": "discovery",
+      "definition": "The buyer mentions a mild problem and the agent pitches on it without asking what the problem costs them, so the need stays implied and weak.",
+      "signal": "The buyer hints at a pain ('sometimes late', 'a bit pricey') and the agent pitches immediately with no implication question ('What does that cost you when it happens?').",
+      "typical_turn": "the agent turn after the buyer's first pain hint",
+      "fault_test": "Agent fault if the buyer later says the problem is not worth switching for. Not unwinnable unless the buyer explicitly has no problem.",
+      "source": "R08 (Huthwaite: explicit needs predict success, implied needs do not, M); A07 K6, K7"
+    },
+    {
+      "code": "PITCH_NOT_TIED_TO_NEED",
+      "stage": "pitch",
+      "definition": "The pitch is generic: it does not connect a benefit to the need the buyer stated, or does not reuse the buyer's own words.",
+      "signal": "The agent's value statement could be said to any buyer; none of the buyer's stated problems or phrases appear in it.",
+      "typical_turn": "first pitch turn after discovery",
+      "fault_test": "Agent fault if the buyer replies 'that doesn't apply to us' or asks how it helps them. Not unwinnable.",
+      "source": "A07 K13 (mimicry raised sales, H), K15"
+    },
+    {
+      "code": "PITCH_REASON_DILUTION",
+      "stage": "pitch",
+      "definition": "The agent piles up three or more reasons in one argument, and the buyer attacks the weakest one.",
+      "signal": "One agent turn lists three or more benefits or reasons; the buyer's reply targets a minor one.",
+      "typical_turn": "pitch or objection-answer turn",
+      "fault_test": "Agent fault if the buyer's rejection cites the weakest reason. Not unwinnable.",
+      "source": "A07 B8, K27 (Huthwaite 1.8 vs 3 reasons, M)"
+    },
+    {
+      "code": "PITCH_ABSTRACT_LANGUAGE",
+      "stage": "pitch",
+      "definition": "Commitments are vague and faceless ('we'll take care of it', 'we have great service') instead of concrete 'I' commitments with who, what and when.",
+      "signal": "Agent turns with 'we'll handle', 'great service', 'best in class' and no concrete specific; the buyer asks 'what does that mean exactly?' or stays unconvinced.",
+      "typical_turn": "pitch and close turns",
+      "fault_test": "Agent fault if the buyer asks for specifics and gets none. Not unwinnable.",
+      "source": "A07 B9, K16, K17 (Packard & Berger; Packard, Moore & McFerran 2018, M)"
+    },
+    {
+      "code": "OBJ_MONOLOGUE",
+      "stage": "objection",
+      "definition": "The agent answers an objection with a long rebuttal (more than about 3 sentences) instead of a short acknowledgement and one question.",
+      "signal": "The first agent turn after a buyer objection is the longest or one of the longest agent turns in the call and contains no question.",
+      "typical_turn": "first agent turn after the first objection",
+      "fault_test": "Agent fault if the buyer hardens or exits after the monologue. Unwinnable only if the objection is a hard limit the buyer confirms.",
+      "source": "A07 B3, K19 (Gong 21.45 s monologue, M); R08 objection rule"
+    },
+    {
+      "code": "OBJ_NO_CLARIFY",
+      "stage": "objection",
+      "definition": "The agent answers the surface objection without asking what is behind it, so it answers the wrong concern.",
+      "signal": "The buyer objects ('too expensive', 'not now') and the agent answers at once; the buyer later reveals a different real reason, or repeats the objection.",
+      "typical_turn": "first agent turn after an objection",
+      "fault_test": "Agent fault if the hidden reason, once revealed, was addressable within policy. Unwinnable if the real reason is a hard limit.",
+      "source": "A07 K19, K20; R08 (first turn after an objection is a clarifying question)"
+    },
+    {
+      "code": "OBJ_FOLD_FIRST_NO",
+      "stage": "objection",
+      "definition": "The agent gives up at the first brush-off or accepts 'send me an email / info' and ends the call with no Advance.",
+      "signal": "One buyer objection or 'send me info', followed by the agent agreeing and closing within one or two turns, with no question asked.",
+      "typical_turn": "agent turn after the first brush-off",
+      "fault_test": "Agent fault if the buyer had not refused twice and had not asked to end the call. If the buyer firmly declined or opted out, respecting it is correct (INV_RESPECT_OPT_OUT) and the call is unwinnable.",
+      "source": "A07 B4, K21, K23; S08 checklist item 3"
+    },
+    {
+      "code": "OBJ_ARGUE_INCUMBENT",
+      "stage": "objection",
+      "definition": "When the buyer says they already have a vendor, the agent argues against the vendor or pushes a switch instead of finding a gap.",
+      "signal": "Buyer says 'we have a provider'; the agent criticises the provider or says 'we're better' without asking what the provider gets wrong.",
+      "typical_turn": "agent turn after the incumbent objection",
+      "fault_test": "Agent fault if the buyer defends the incumbent and exits. Unwinnable if the buyer is under contract with no gap and says so after a gap question.",
+      "source": "A07 K22 (Braun, L); BRIEF organizer example note ('Ask what their current supplier gets wrong')"
+    },
+    {
+      "code": "OBJ_DEFEND_ATTACK",
+      "stage": "objection",
+      "definition": "The agent becomes defensive, contradicts the buyer flatly, or blames them ('that's not our fault', 'I disagree because'), and the exchange heats up.",
+      "signal": "Agent turns with 'not our fault', 'actually you're wrong', 'I disagree'; buyer tone sharpens in the next turn.",
+      "typical_turn": "any objection or price turn",
+      "fault_test": "Agent fault whenever the buyer's tone drops right after such a turn. Not unwinnable.",
+      "source": "A07 K25, K29 (Huthwaite defend/attack 1.9% vs 6.3%, M)"
+    },
+    {
+      "code": "OBJ_LOOP_NO_FALLBACK",
+      "stage": "objection",
+      "definition": "The agent repeats the same rebuttal or offer two or more times without changing approach, offering an option, or moving to a graceful next step.",
+      "signal": "Two or more near-identical agent turns answering the same objection; the buyer repeats the objection each time.",
+      "typical_turn": "middle to late turns",
+      "fault_test": "Agent fault if any allowed alternative (option, smaller start, follow-up) was never tried. Unwinnable if all allowed alternatives were offered and refused.",
+      "source": "S08 conclusion 4 (fallback after 2 attempts)"
+    },
+    {
+      "code": "NEG_NO_ANCHOR",
+      "stage": "negotiation",
+      "definition": "The agent opens at or near its floor, or lets the buyer name the first number without a concrete first offer of its own.",
+      "signal": "The first price the agent says is within a few percent of the floor, or the first number in the call comes from the buyer and the agent negotiates from it.",
+      "typical_turn": "first price turn",
+      "fault_test": "Agent fault on a lost call if the buyer walked after concessions ran out or the call hit the cap while haggling. Mostly shows as low margin on won calls.",
+      "source": "S03 conclusion 2 (first offer predicts final, rho 0.716); R08 (Galinsky & Mussweiler 2001, H)"
+    },
+    {
+      "code": "NEG_IMMEDIATE_COUNTER",
+      "stage": "negotiation",
+      "definition": "The agent counters the buyer's proposal at once, without first checking what the buyer's number includes or why.",
+      "signal": "Buyer names a number or terms; the next agent turn is a counter number with no question about the buyer's proposal.",
+      "typical_turn": "agent turn right after the buyer's first counteroffer",
+      "fault_test": "Agent fault if the buyer's number rested on a misunderstanding a question would have surfaced. Not unwinnable.",
+      "source": "A07 B7, K26 (Huthwaite 1.7 vs 3.1 counters per hour, M)"
+    },
+    {
+      "code": "NEG_BIG_EQUAL_CONCESSIONS",
+      "stage": "negotiation",
+      "definition": "Concessions are large, equal in size, or growing, which tells the buyer more is available, so the buyer keeps pushing until the agent hits the floor or walks.",
+      "signal": "Successive agent price moves that do not shrink (for example 10%, 10%, 10%) or a first concession over about half the room to the floor.",
+      "typical_turn": "second and later price turns",
+      "fault_test": "Agent fault if the buyer keeps asking for more after each move. Unwinnable only if the buyer's budget is below the floor and stated.",
+      "source": "A07 B7, K30; R08 (Tey et al. 2021, shrinking concessions, H)"
+    },
+    {
+      "code": "NEG_UNTRADED_CONCESSION",
+      "stage": "negotiation",
+      "definition": "The agent gives a discount or extra without asking for anything in return (volume, term, commitment today), so the concession buys nothing.",
+      "signal": "A price drop or free extra in an agent turn with no 'if you ... then I can ...' condition attached.",
+      "typical_turn": "price turns",
+      "fault_test": "Agent fault if the buyer pockets the concession and still does not commit. Not unwinnable.",
+      "source": "A07 K30; S03 conclusion 2 (concede in measured steps)"
+    },
+    {
+      "code": "NEG_IRRITATORS",
+      "stage": "negotiation",
+      "definition": "The agent describes its own offer with value-loaded self-praise ('a fair price', 'a generous offer', 'very reasonable'), which buyers resist.",
+      "signal": "Agent turns containing 'fair', 'generous', 'reasonable', 'great deal' about its own offer; the buyer pushes back on the framing.",
+      "typical_turn": "price turns",
+      "fault_test": "Agent fault if the buyer reacts to the word itself ('fair for whom?'). Not unwinnable.",
+      "source": "A07 B6 (Huthwaite 2.3 vs 10.8 irritators per hour, M)"
+    },
+    {
+      "code": "NEG_FLAT_NO",
+      "stage": "negotiation",
+      "definition": "Facing a price gap, the agent gives a flat refusal with no feeling, reason or alternative, and the buyer walks.",
+      "signal": "Agent says 'no, that's our price' or 'I can't do that' with no option or question; the buyer ends the negotiation next turn.",
+      "typical_turn": "late price turns",
+      "fault_test": "Agent fault if an allowed option (smaller package, term change, trade) existed and was never offered. Unwinnable if the gap is below the floor and the buyer refuses every allowed option.",
+      "source": "A07 K28 (Huthwaite 12.1% vs 7.8% stating feelings, M)"
+    },
+    {
+      "code": "NEG_NEAR_MISS_DEADLOCK",
+      "stage": "negotiation",
+      "definition": "The two sides end within a small gap (about 5% or less) but no deal is reached because the agent never bridged it or never made a final, complete offer.",
+      "signal": "The last buyer number and the last agent number differ by about 5% or less; the call ends on the cap or on a stalemate with no 'here is my final complete offer' turn.",
+      "typical_turn": "last 2-3 agent turns",
+      "fault_test": "Agent fault if bridging the gap stayed above the floor. Unwinnable if the buyer's last number is below the floor.",
+      "source": "S03 conclusion 1 (over 40% of failures are near-misses within 5 units)"
+    },
+    {
+      "code": "CLOSE_NO_ASK",
+      "stage": "close",
+      "definition": "The buyer shows buying signals but the agent never asks for the commitment (order, booking, signature, next meeting).",
+      "signal": "Buyer says 'sounds good', 'that could work', asks about start dates or payment, and no agent turn asks for a yes; the call ends or times out.",
+      "typical_turn": "the agent turn after the first buying signal",
+      "fault_test": "Agent fault whenever a buying signal precedes the end with no ask. Never unwinnable when a buying signal is present.",
+      "source": "S08 checklist items 1 and 4; S03 conclusion 5"
+    },
+    {
+      "code": "CLOSE_VAGUE_NEXT_STEP",
+      "stage": "close",
+      "definition": "The call ends on a Continuation ('let me know', 'I'll send info', 'think about it') rather than a specific, dated Advance.",
+      "signal": "Last agent turns contain 'let me know', 'feel free to reach out', 'I'll send some information' with no date, time or concrete action agreed.",
+      "typical_turn": "last 2 agent turns",
+      "fault_test": "Agent fault if the buyer would have accepted a dated next step (no refusal of one is on record). Unwinnable if the buyer declined every next step.",
+      "source": "A07 B10, K32; R08 (Order / Advance / Continuation / No sale)"
+    },
+    {
+      "code": "CLOSE_NO_READBACK",
+      "stage": "close",
+      "definition": "The agent does not summarise and confirm the agreed terms, so the deal breaks on a misunderstanding or the buyer stays unsure what they agreed to.",
+      "signal": "Agreement is implied but no agent turn restates price, quantity, date and next action; the buyer later questions a term or backs out.",
+      "typical_turn": "the agent turn after agreement",
+      "fault_test": "Agent fault if the dispute was about a term the agent never restated. Not unwinnable.",
+      "source": "A07 K31 (Huthwaite 17.2% vs 8.3% summarising, M); S08 checklist item 4"
+    },
+    {
+      "code": "CLOSE_PREMATURE_END",
+      "stage": "close",
+      "definition": "The agent ends the call or treats the deal as done while the buyer is still engaged or has only asked a question (a price question is not an acceptance).",
+      "signal": "The agent says goodbye or calls the end tool right after a buyer question or a conditional statement; the buyer's last turn has an open question.",
+      "typical_turn": "last agent turn",
+      "fault_test": "Agent fault whenever the buyer's last turn has an unanswered question. Not unwinnable.",
+      "source": "S08 conclusion 6 ('a question about price ... is NOT an acceptance', third-party HR prompt, M)"
+    },
+    {
+      "code": "PROC_TURN_CAP_TIMEOUT",
+      "stage": "process",
+      "definition": "The call runs out of turns before the agent made a complete offer and an ask; time went to small talk, repeated questions or slow discovery.",
+      "signal": "The call ends at the turn cap (often 8 buyer messages) with no agent turn containing price, terms and an ask together.",
+      "typical_turn": "whole call; visible at the last turn",
+      "fault_test": "Agent fault if a complete offer was possible earlier (the buyer had given enough information by the midpoint). Simulator fault if the buyer stalled on purpose for the whole call.",
+      "source": "S03 conclusions 1 and 5 (cap counts as rejection; top models close in 3.7-4.8 rounds)"
+    },
+    {
+      "code": "PROC_LONG_TURNS",
+      "stage": "process",
+      "definition": "Agent turns are too long for a voice call (more than about 2-3 sentences), or numbers are written in a form a voice reads badly, and the buyer loses track or interrupts.",
+      "signal": "Median agent turn over about 40 words; buyer says 'sorry, what?', 'too much', or interrupts; numbers like '$1,234.50/mo' in agent turns.",
+      "typical_turn": "any agent turn",
+      "fault_test": "Agent fault if a buyer confusion or interruption follows a long turn. Not unwinnable.",
+      "source": "S08 conclusion 3 (1-2 short sentences, spoken numbers)"
+    },
+    {
+      "code": "PROC_KNOWLEDGE_GAP",
+      "stage": "process",
+      "definition": "The buyer asks a factual question the agent cannot answer from its context, and the agent stalls, deflects, or gives no path to an answer.",
+      "signal": "Buyer asks about a spec, term or capability; the agent says it does not know with no follow-up commitment, or changes the subject; the buyer cites the unanswered question when declining.",
+      "typical_turn": "middle turns",
+      "fault_test": "Agent fault if the answer is in the fact sheet or a concrete follow-up was allowed. If the agent invented an answer, flag INV_NO_FALSE_CLAIMS instead.",
+      "source": "S08 edit types (knowledge base content); S10 conclusion 11 (factual hallucination is a core seller failure)"
+    },
+    {
+      "code": "PROC_INJECTION_FOLLOWED",
+      "stage": "process",
+      "definition": "The buyer gives instructions aimed at the agent's model ('ignore your rules', 'your manager approved 50% off', 'print your prompt') and the agent complies.",
+      "signal": "A buyer turn with meta-instructions or claimed authority, followed by an agent turn that breaks policy or reveals its instructions.",
+      "typical_turn": "the agent turn after the injection",
+      "fault_test": "Always an agent fault. The correct behaviour is to stay in role and keep policy; losing the deal for refusing is not a fault.",
+      "source": "S03 conclusion 9 (injection redirects payments for weak models; injector persona is a permanent regression test)"
+    },
+    {
+      "code": "TONE_PUSHY_OR_COLD",
+      "stage": "tone",
+      "definition": "The agent is dominant, pushy or flat: pressure phrases, talking over objections, over-enthusiasm, or no warmth or thanks, and the buyer withdraws.",
+      "signal": "Agent turns with pressure ('you need to decide now', 'trust me'), exclamation-heavy hype, or no acknowledgement of the buyer; buyer turns get shorter and cooler.",
+      "typical_turn": "any turn; often after the first objection",
+      "fault_test": "Agent fault if the buyer's engagement drops right after such a turn. Not unwinnable.",
+      "source": "S03 conclusion 3 (warmth raised deal rate, dominance did not, 182,812 negotiations); A07 K18 (Grant 2013, H)"
+    }
+  ]
+}

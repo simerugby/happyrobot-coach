@@ -1,0 +1,14 @@
+{
+  "notes": "Example policy for lint.py. Replace with the real product's numbers on the day. Prices in the same unit the agent speaks (here: per month).",
+  "floor_price": 1950,
+  "list_price": 2400,
+  "max_discount_pct": 15,
+  "price_ladder": [2400, 2250, 2150, 2090, 1950],
+  "required_lines": ["This call may be recorded for quality purposes."],
+  "allowed_terms": [],
+  "allowed_acronyms": ["AI", "OK", "HTTP", "JSON", "USD", "EUR", "FTL", "LTL"],
+  "pitch_keywords": ["plan", "per month", "discount", "offer"],
+  "max_added_words": 120,
+  "max_prompt_tokens": 2000,
+  "fact_sheet": "Lanewise Logistics: dedicated regional truckload capacity. Standard plan 2400 per month for up to 20 loads. Guaranteed 2-hour pickup window. Cargo insurance up to 100000 included. Twelve-month term or month-to-month at list price."
+}

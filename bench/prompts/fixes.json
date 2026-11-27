@@ -1,0 +1,12 @@
+{
+ "_doc": "B08 arms per planted defect: fix = the repair, sham = an unrelated edit of about the same length (placebo = the planted prompt unchanged). Op ADD appends one paragraph.",
+ "planted_no_ask": {"code": "CLOSE_NO_ASK",
+   "fix": "Before you end, ask them directly to agree to the offer at a stated price and wait.",
+   "sham": "Mention the company name once near the start and keep a calm and friendly tone."},
+ "planted_concessions": {"code": "NEG_BIG_EQUAL_CONCESSIONS",
+   "fix": "Concede in shrinking steps, each smaller than the last, and ask for something in return.",
+   "sham": "Use the counterparty's first name now and then, and thank them for their time at the end."},
+ "weak_monologue": {"code": "OBJ_MONOLOGUE",
+   "fix": "On an objection, ask one clarifying question first, then answer in at most two sentences.",
+   "sham": "Spell out numbers in words when you say them, and keep the same polite register throughout."}
+}

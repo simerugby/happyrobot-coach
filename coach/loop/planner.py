@@ -1,0 +1,77 @@
+"""Tier planner (STRATEGY §4 "Tiers") and the bundle trigger. Every constant names its source.
+
+tau = completed platform pairs per minute measured in the pilot.
+"""
+import datetime as _dt
+import math
+
+TIER_A_TAU = 3.0             # STRATEGY §4: tier A at tau >= 3
+TIER_B_TAU = 1.0             # STRATEGY §4: tier B at tau 1-3, C below
+N_MAX_A = 120                # STRATEGY §4 tier A; B03-B04 simulated at n_max 120
+B_WINDOW_MIN = 25            # STRATEGY §4 tier B: n_max is what fits in 25 minutes
+MEAN_PAIRS = 70              # STRATEGY §4: eight decisions of about 70 pairs
+DAY_MINUTES = 225            # STRATEGY §6: iteration 1 at 10:30, hard stop 14:15
+TWIN_CONV_PER_MIN = 36.5     # BENCHMARK-SPEC rules, SPIKE §3: 16 CLI twins in parallel
+VETO_PAIRS = 20              # STRATEGY §4 tier C: 20-pair platform veto per KEEP
+SPEARMAN_MIN = 0.5           # STRATEGY §4 tier C, B15
+OPUS_STEP_USD = 0.24         # S07 §2: one diagnose-and-edit step
+HAIKU_CONV_USD = 0.00229     # S07 table: Haiku 5.5 cached conversation
+CONVS_PER_ITERATION = 650    # B11: ~650 Haiku conversations per iteration
+BUNDLE_INCONCLUSIVE = 3      # STRATEGY §4 Bundles: 3 INCONCLUSIVE in a row
+BUNDLE_AT = (13, 30)         # STRATEGY §4 Bundles: at 13:30 with fewer than 2 KEEPs
+BUNDLE_MIN_KEEPS = 2
+
+
+def plan(tau, minutes=DAY_MINUTES, credits_per_run=None):
+    tau = float(tau)
+    if tau >= TIER_A_TAU:
+        tier, engine, n_max, bundles = "A", "platform", N_MAX_A, False
+    elif tau >= TIER_B_TAU:
+        tier, engine, n_max, bundles = "B", "platform", max(1, math.floor(tau * B_WINDOW_MIN)), True
+    else:
+        tier, engine, n_max, bundles = "C", "twin", N_MAX_A, True
+    gate_ppm = tau if engine == "platform" else TWIN_CONV_PER_MIN / 2
+    pairs_per_decision = min(MEAN_PAIRS, n_max)
+    decisions = math.floor(minutes * gate_ppm / pairs_per_decision) if gate_ppm > 0 else 0
+    usd = OPUS_STEP_USD + CONVS_PER_ITERATION * HAIKU_CONV_USD
+    if engine == "twin":
+        usd += 2 * pairs_per_decision * HAIKU_CONV_USD
+    platform_runs = 2 * (pairs_per_decision if engine == "platform" else VETO_PAIRS)
+    credits = None if credits_per_run is None else platform_runs * float(credits_per_run)
+    return {"tau": tau, "tier": tier, "engine": engine, "n_max": n_max, "bundles": bundles,
+            "label": "TWIN" if engine == "twin" else "PLATFORM", "minutes": minutes,
+            "pairs_per_decision": pairs_per_decision, "decisions": decisions,
+            "needs": {"spearman_min": SPEARMAN_MIN, "veto_pairs": VETO_PAIRS} if tier == "C" else {},
+            "cost": {"usd_per_iteration": round(usd, 4), "usd_per_day": round(usd * decisions, 2),
+                     "platform_runs_per_iteration": platform_runs, "hr_credits_per_iteration": credits}}
+
+
+def format_plan(p):
+    c = p["cost"]
+    lines = [f"tau {p['tau']:.2f} pairs/min -> tier {p['tier']}, gate on {p['label']}, n_max {p['n_max']}, "
+             f"bundles {'on' if p['bundles'] else 'off'}, ~{p['pairs_per_decision']} pairs/decision, "
+             f"{p['decisions']} decisions in {p['minutes']} min"]
+    if p["tier"] == "C":
+        lines.append(f"tier C needs twin-platform Spearman >= {SPEARMAN_MIN} (B15), else the twin only screens; "
+                     f"each KEEP gets a {VETO_PAIRS}-pair platform veto")
+    credits = ("unmeasured (probe K6)" if c["hr_credits_per_iteration"] is None
+               else f"{c['hr_credits_per_iteration']:g}")
+    lines.append(f"cost: ${c['usd_per_iteration']:.2f}/iteration (Opus step ${OPUS_STEP_USD} + "
+                 f"{CONVS_PER_ITERATION} Haiku conv x ${HAIKU_CONV_USD}"
+                 f"{' + twin gate' if p['engine'] == 'twin' else ''}), ${c['usd_per_day']:.2f}/day over "
+                 f"{p['decisions']} iterations; HR {c['platform_runs_per_iteration']} runs/iteration, "
+                 f"credits {credits}")
+    return "\n".join(lines)
+
+
+def _hm(ts):
+    t = ts if isinstance(ts, _dt.datetime) else _dt.datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+    return (t.hour, t.minute)
+
+
+def bundle_due(tier, inconclusive_streak, now, keeps):
+    """STRATEGY §4 Bundles: 3 INCONCLUSIVE in a row, tier B/C, or at 13:30 with fewer than 2 KEEPs.
+    `now` is the event's local wall clock (an ISO string or datetime)."""
+    if tier in ("B", "C") or inconclusive_streak >= BUNDLE_INCONCLUSIVE:
+        return True
+    return now is not None and _hm(now) >= BUNDLE_AT and keeps < BUNDLE_MIN_KEEPS

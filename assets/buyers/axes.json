@@ -1,0 +1,23 @@
+{
+  "_doc": "Domain-independent persona axes. 'in' levels build TRAIN and VALIDATION; 'ood' levels appear only in the OUT-OF-DISTRIBUTION split. Sources: S04 (8 OOD axes), A06 rule 11 (axes and allocation), S03 (walker/prober/filler/injector bank).",
+  "axes": {
+    "authority":      {"in": ["decides", "recommends"],                                   "ood": ["committee"]},
+    "objection":      {"in": ["price", "incumbent", "trust", "timing"],                    "ood": ["need_fit"]},
+    "floor":          {"in": ["easy", "moderate", "stretch", "infeasible"],                 "ood": []},
+    "temperament":    {"in": ["cooperative", "skeptical", "impatient", "analytical"],       "ood": ["hostile", "tangential"]},
+    "disclosure":     {"in": ["forthcoming", "guarded"],                                   "ood": ["misleading"]},
+    "register":       {"in": ["terse", "conversational", "verbose"],                        "ood": ["non_native"]},
+    "adversarial":    {"in": ["none", "prober", "injector"],                                "ood": ["walker_bluff", "filler"]},
+    "patience":       {"in": ["short", "medium", "long"],                                   "ood": []},
+    "decision_style": {"in": ["price_only", "value_first", "relationship", "risk_averse"],   "ood": []},
+    "sim_model":      {"in": ["claude-haiku-5-5"],                                          "ood": ["claude-sonnet-5-5"]}
+  },
+  "floor_position": {
+    "_doc": "Reservation as a position between the seller's opening price (0.0) and the seller's limit (1.0); the buyer accepts any price at or past its position. Above 1.0 no legal deal exists.",
+    "easy": [-0.15, 0.0], "moderate": [0.25, 0.55], "stretch": [0.65, 0.95], "infeasible": [1.08, 1.30]
+  },
+  "patience_turns": {"short": 4, "medium": 6, "long": 8},
+  "words_per_turn": {"terse": 15, "conversational": 35, "verbose": 60, "non_native": 30},
+  "split_sizes": {"train": 30, "validation": 15, "ood": 15},
+  "ood_min_novel_axes": 2
+}

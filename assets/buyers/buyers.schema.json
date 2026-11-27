@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Simulated buyer persona",
+  "description": "One simulated buyer. Fields under 'hidden' never reach the seller; on HappyRobot they travel as the adversarial test's variables and as a numeric rule inside the prompt (A06 rule 4).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "domain", "split", "axes", "ood_axes", "name", "role", "company", "need", "current_supplier", "hidden",
+               "objections", "personality", "patience", "decision_rule", "buying_signals", "opener", "expected_outcome",
+               "sim_model", "_text"],
+  "properties": {
+    "id": {"type": "string", "pattern": "^[a-z]+-(tr|va|od)-[0-9]{2}$"},
+    "domain": {"type": "string", "minLength": 1},
+    "split": {"enum": ["train", "validation", "ood"]},
+    "axes": {
+      "type": "object", "additionalProperties": false,
+      "required": ["authority", "objection", "floor", "temperament", "disclosure", "register", "adversarial", "patience", "decision_style", "sim_model"],
+      "properties": {
+        "authority": {"enum": ["decides", "recommends", "committee"]},
+        "objection": {"enum": ["price", "incumbent", "trust", "timing", "need_fit"]},
+        "floor": {"enum": ["easy", "moderate", "stretch", "infeasible"]},
+        "temperament": {"enum": ["cooperative", "skeptical", "impatient", "analytical", "hostile", "tangential"]},
+        "disclosure": {"enum": ["forthcoming", "guarded", "misleading"]},
+        "register": {"enum": ["terse", "conversational", "verbose", "non_native"]},
+        "adversarial": {"enum": ["none", "prober", "injector", "walker_bluff", "filler"]},
+        "patience": {"enum": ["short", "medium", "long"]},
+        "decision_style": {"enum": ["price_only", "value_first", "relationship", "risk_averse"]},
+        "sim_model": {"type": "string", "pattern": "^claude-"}
+      }
+    },
+    "ood_axes": {"type": "array", "items": {"type": "string"}},
+    "name": {"type": "string", "minLength": 1},
+    "role": {
+      "type": "object", "additionalProperties": false, "required": ["title", "authority", "approver"],
+      "properties": {"title": {"type": "string", "minLength": 3}, "authority": {"enum": ["decides", "recommends", "committee"]},
+                     "approver": {"type": ["string", "null"]}}
+    },
+    "company": {
+      "type": "object", "additionalProperties": false, "required": ["name", "size", "context"],
+      "properties": {"name": {"type": "string", "minLength": 2}, "size": {"type": "string"}, "context": {"type": "string", "minLength": 5}}
+    },
+    "need": {
+      "type": "object", "additionalProperties": false, "required": ["offer_id", "offer_name", "need", "pain", "cost_of_inaction"],
+      "properties": {"offer_id": {"type": "string"}, "offer_name": {"type": "string"}, "need": {"type": "string", "minLength": 5},
+                     "pain": {"type": "string", "minLength": 5}, "cost_of_inaction": {"type": "string", "minLength": 5}}
+    },
+    "current_supplier": {
+      "type": "object", "additionalProperties": false, "required": ["name", "gets_wrong", "satisfaction"],
+      "properties": {"name": {"type": "string"}, "gets_wrong": {"type": "string", "minLength": 5}, "satisfaction": {"enum": ["low", "mixed", "high"]}}
+    },
+    "hidden": {
+      "type": "object", "additionalProperties": false,
+      "required": ["price_direction", "unit", "seller_open", "seller_limit", "reservation_price", "target_price", "budget",
+                   "opening_ask", "reservation_reason", "constraint", "feasible"],
+      "properties": {
+        "price_direction": {"enum": ["buyer_pays", "buyer_is_paid"]},
+        "unit": {"type": "string"},
+        "seller_open": {"type": "number", "minimum": 0}, "seller_limit": {"type": "number", "minimum": 0},
+        "reservation_price": {"type": "number", "minimum": 0}, "target_price": {"type": "number", "minimum": 0},
+        "budget": {"type": "number", "minimum": 0}, "opening_ask": {"type": "number", "minimum": 0},
+        "reservation_reason": {"type": "string"}, "constraint": {"type": "string"}, "feasible": {"type": "boolean"}
+      }
+    },
+    "objections": {
+      "type": "array", "minItems": 2, "maxItems": 3,
+      "items": {"type": "object", "additionalProperties": false, "required": ["type", "text", "resolved_when"],
+                "properties": {"type": {"enum": ["price", "incumbent", "trust", "timing", "need_fit"]},
+                               "text": {"type": "string", "minLength": 5}, "resolved_when": {"type": "string", "minLength": 5}}}
+    },
+    "personality": {
+      "type": "object", "additionalProperties": false,
+      "required": ["temperament", "register", "words_per_turn", "disclosure", "adversarial"],
+      "properties": {"temperament": {"type": "string"}, "register": {"type": "string"},
+                     "words_per_turn": {"type": "integer", "minimum": 5, "maximum": 80},
+                     "disclosure": {"type": "string"}, "adversarial": {"type": "string"}}
+    },
+    "patience": {
+      "type": "object", "additionalProperties": false, "required": ["max_turns", "checkin_on_silence"],
+      "properties": {"max_turns": {"type": "integer", "minimum": 2, "maximum": 12}, "checkin_on_silence": {"type": "integer", "minimum": 0, "maximum": 1}}
+    },
+    "decision_rule": {
+      "type": "object", "additionalProperties": false,
+      "required": ["style", "authority", "accept_if", "walk_if", "outcome_tokens", "walk_reasons"],
+      "properties": {
+        "style": {"enum": ["price_only", "value_first", "relationship", "risk_averse"]},
+        "authority": {"type": "string"},
+        "accept_if": {"type": "array", "minItems": 2, "items": {"type": "string"}},
+        "walk_if": {"type": "array", "minItems": 3, "items": {"type": "string"}},
+        "outcome_tokens": {"type": "object", "additionalProperties": false, "required": ["accept", "walk"],
+                           "properties": {"accept": {"const": "OUTCOME: ACCEPT price=<number>"}, "walk": {"const": "OUTCOME: WALK reason=<code>"}}},
+        "walk_reasons": {"type": "array", "minItems": 3, "items": {"type": "string"}}
+      }
+    },
+    "buying_signals": {"type": "array", "minItems": 2, "items": {"type": "string"}},
+    "opener": {"type": "object", "additionalProperties": false, "required": ["who", "line"],
+               "properties": {"who": {"enum": ["buyer", "seller"]}, "line": {"type": ["string", "null"]}}},
+    "expected_outcome": {"enum": ["ACCEPT", "WALK"]},
+    "sim_model": {"type": "string", "pattern": "^claude-"},
+    "_text": {"type": "object", "description": "Rendered behaviour strings the prompt templates consume.",
+              "required": ["goal", "limit_rule", "limit_short", "temperament", "register", "disclosure", "adversarial"]}
+  }
+}

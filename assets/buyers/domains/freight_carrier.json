@@ -1,0 +1,224 @@
+{
+  "domain": "freight_carrier",
+  "code": "frt",
+  "label": "Inbound carrier sales at a freight brokerage (R18 default): carriers call about a posted load; the broker books it and protects margin under a ceiling.",
+  "seller_org": "Northline Freight, a freight brokerage",
+  "seller_role": "carrier sales rep",
+  "counterparty": "carrier",
+  "price_direction": "buyer_is_paid",
+  "price_word": "rate",
+  "unit": "USD all-in per load",
+  "round_to": 25,
+  "who_opens": "buyer",
+  "offers": [
+    {
+      "id": "L1",
+      "name": "Dallas TX to Atlanta GA, 53' dry van, 42,000 lb paper goods, 781 mi, pickup tomorrow 08:00, delivery next day",
+      "open": 2150,
+      "limit": 2425
+    },
+    {
+      "id": "L2",
+      "name": "Chicago IL to Columbus OH, reefer at 34F, 38,000 lb dairy, 356 mi, pickup today 16:00",
+      "open": 1250,
+      "limit": 1425
+    },
+    {
+      "id": "L3",
+      "name": "Los Angeles CA to Phoenix AZ, flatbed with tarps, 44,000 lb steel coil, 373 mi, pickup Friday 06:00",
+      "open": 1650,
+      "limit": 1875
+    },
+    {
+      "id": "L4",
+      "name": "Memphis TN to Newark NJ, 53' dry van, 30,000 lb retail freight, 1,080 mi, two drops, pickup Monday 10:00",
+      "open": 2900,
+      "limit": 3250
+    }
+  ],
+  "tradeables": [
+    "quick pay within 48 hours for a 2% fee",
+    "detention paid after 2 hours at $50 per hour",
+    "first look at the weekly repeat lane",
+    "a lumper receipt reimbursed at cost"
+  ],
+  "risk_reducers": [
+    "a rate confirmation emailed during the call",
+    "detention terms in writing",
+    "quick pay option",
+    "a named rep and direct line for the load"
+  ],
+  "roles": {
+    "decides": [
+      "owner-operator running one truck",
+      "owner of a 3-truck fleet who books his own loads"
+    ],
+    "recommends": [
+      "dispatcher for a 12-truck fleet who confirms rates with the owner",
+      "driver-manager booking for an owner who sets the minimums"
+    ],
+    "committee": [
+      "carrier sales desk at a 60-truck fleet whose pricing team must sign off each lane"
+    ]
+  },
+  "company": {
+    "stems": [
+      "Redline",
+      "Big Sky",
+      "Cobalt",
+      "Lone Pine",
+      "Iron Horse",
+      "Silver Creek",
+      "Blue Mesa",
+      "Granite",
+      "Prairie Wind",
+      "Copperhead",
+      "Old Mill",
+      "Harbor",
+      "Summit",
+      "Black Oak",
+      "Twin Rivers",
+      "Desert Hawk",
+      "Maple Leaf",
+      "Northstar",
+      "Bayou",
+      "Timberline"
+    ],
+    "suffixes": [
+      "Trucking",
+      "Transport",
+      "Freight Lines",
+      "Logistics",
+      "Carriers",
+      "Express"
+    ],
+    "sizes": [
+      "1 truck",
+      "3 trucks",
+      "12 trucks",
+      "25 trucks",
+      "60 trucks"
+    ],
+    "contexts": [
+      "runs mostly the Southeast and wants to stay close to home",
+      "is trying to get a truck back toward Texas",
+      "lost a contract shipper last month and is filling gaps from load boards",
+      "has a driver sitting empty since this morning",
+      "books 80% of loads with two brokers it trusts",
+      "is new authority, 9 months old, and gets vetted hard"
+    ]
+  },
+  "needs": [
+    {
+      "need": "a load out of the pickup area so the truck is not sitting empty",
+      "pain": "the truck has been empty since this morning and every idle hour costs money",
+      "cost_of_inaction": "another day of deadhead and a driver who threatens to quit"
+    },
+    {
+      "need": "a backhaul toward home",
+      "pain": "deadheading 250 miles back home eats the week's profit",
+      "cost_of_inaction": "paying fuel to drive home empty"
+    },
+    {
+      "need": "steady weekly freight on one lane",
+      "pain": "load boards are a coin flip and the fleet cannot plan",
+      "cost_of_inaction": "drivers leave for fleets with steadier miles"
+    },
+    {
+      "need": "fast payment",
+      "pain": "fuel cards are near their limit and the factoring company takes 4%",
+      "cost_of_inaction": "the truck cannot fuel for the next run"
+    },
+    {
+      "need": "a broker that pays detention and does not argue about it",
+      "pain": "the last three shippers held the truck 5 hours unpaid",
+      "cost_of_inaction": "losing a day per week to unpaid waiting"
+    },
+    {
+      "need": "a load that fits the hours of service left",
+      "pain": "the driver has 9 hours left on the clock",
+      "cost_of_inaction": "a load that forces a reset and a missed delivery"
+    }
+  ],
+  "suppliers": [
+    {
+      "name": "a big national broker",
+      "gets_wrong": "pays in 30 days and never answers about detention"
+    },
+    {
+      "name": "the DAT load board",
+      "gets_wrong": "rates are posted low and the good loads are gone in minutes"
+    },
+    {
+      "name": "a small local broker he has used for years",
+      "gets_wrong": "only has a few loads a week and none on this lane"
+    },
+    {
+      "name": "a contract shipper that just cut volume",
+      "gets_wrong": "dropped him with no notice"
+    },
+    {
+      "name": "a digital freight app",
+      "gets_wrong": "no human to call when a load goes wrong"
+    },
+    {
+      "name": "two brokers in Atlanta",
+      "gets_wrong": "they lowball and then add fees on the rate confirmation"
+    }
+  ],
+  "objections": {
+    "price": [
+      "That rate is under what this lane is paying on the boards this week.",
+      "My cost per mile is two-ten with fuel; that number does not cover it.",
+      "With the deadhead to get there, that rate is a loss for me."
+    ],
+    "incumbent": [
+      "I already run this area with a broker I know.",
+      "My usual broker gets me better than that.",
+      "I mostly work with two brokers and they treat me fine."
+    ],
+    "trust": [
+      "I have been burned by brokers who changed the rate after pickup.",
+      "How do I know you pay on time?",
+      "Last broker held my pay for 45 days over a missing POD."
+    ],
+    "timing": [
+      "My driver cannot make that pickup time.",
+      "I need to know in ten minutes or I take another load.",
+      "That delivery window is tight with the hours my driver has left."
+    ],
+    "need_fit": [
+      "I am not sure that load is even worth it for my equipment.",
+      "That lane takes me somewhere I have no freight out of.",
+      "I'm looking for something that keeps my driver near home, not sure this does."
+    ]
+  },
+  "constraints": [
+    "the truck must be home by Saturday, so you want to know the delivery appointment",
+    "your driver has 9 hours left on the clock today",
+    "you need pay within a week to cover fuel",
+    "you want detention terms agreed before you book",
+    "you need the rate confirmation sent during the call",
+    "you want to know the broker has more loads on this lane"
+  ],
+  "reservation_reasons": [
+    "it covers cost per mile plus the deadhead",
+    "it is what the boards paid on this lane last week",
+    "below it the driver earns less than staying home",
+    "it is the minimum the owner set for this lane"
+  ],
+  "buying_signals": [
+    "asks about the exact pickup address or appointment",
+    "asks what the commodity weighs",
+    "asks how fast you pay",
+    "asks whether the load is still available",
+    "says the lane works for the truck",
+    "asks for the rate confirmation by email"
+  ],
+  "opening_lines": [
+    "Hey, calling about the load you posted. Still available?",
+    "Hi, this is dispatch, I'm looking at your load on the board.",
+    "Yeah hi, got a truck empty nearby, what are you paying on that load?",
+    "Calling on your posted load, what's the rate?"
+  ]
+}

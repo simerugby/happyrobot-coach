@@ -1,0 +1,219 @@
+{
+  "domain": "saas_outbound",
+  "code": "saas",
+  "label": "B2B SaaS outbound sales: the rep calls a prospect about an accounts-payable automation tool sold on an annual subscription.",
+  "seller_org": "Paylane, an accounts-payable automation SaaS",
+  "seller_role": "account executive",
+  "counterparty": "prospect",
+  "price_direction": "buyer_pays",
+  "price_word": "price",
+  "unit": "USD per year, annual subscription",
+  "round_to": 100,
+  "who_opens": "seller",
+  "offers": [
+    {
+      "id": "P1",
+      "name": "Starter plan: up to 300 invoices a month, 3 users, email support",
+      "open": 6000,
+      "limit": 4800
+    },
+    {
+      "id": "P2",
+      "name": "Growth plan: up to 1,500 invoices a month, 10 users, ERP sync, approval workflows",
+      "open": 18000,
+      "limit": 14400
+    },
+    {
+      "id": "P3",
+      "name": "Scale plan: unlimited invoices, unlimited users, multi-entity, dedicated success manager",
+      "open": 42000,
+      "limit": 33600
+    }
+  ],
+  "tradeables": [
+    "a two-year term",
+    "paying annually up front",
+    "a case study or reference call",
+    "starting this quarter",
+    "fewer onboarding hours"
+  ],
+  "risk_reducers": [
+    "a 30-day pilot with a cancel clause",
+    "a named onboarding lead",
+    "an SOC 2 report under NDA",
+    "a reference call with a customer of the same size"
+  ],
+  "roles": {
+    "decides": [
+      "CFO of the company",
+      "controller who owns the finance tools budget"
+    ],
+    "recommends": [
+      "AP manager who must get the CFO's sign-off",
+      "finance operations analyst running the vendor shortlist"
+    ],
+    "committee": [
+      "head of procurement running a three-vendor evaluation with IT and finance"
+    ]
+  },
+  "company": {
+    "stems": [
+      "Brightwell",
+      "Orchard",
+      "Keystone",
+      "Halcyon",
+      "Meridian",
+      "Quarry",
+      "Juniper",
+      "Tidewater",
+      "Foundry",
+      "Larkspur",
+      "Ridgeway",
+      "Cinder",
+      "Arbor",
+      "Vantage",
+      "Waypoint",
+      "Sable",
+      "Fernhill",
+      "Corbel",
+      "Mistral",
+      "Oakhurst"
+    ],
+    "suffixes": [
+      "Health",
+      "Foods",
+      "Manufacturing",
+      "Retail Group",
+      "Labs",
+      "Hospitality"
+    ],
+    "sizes": [
+      "40 employees",
+      "120 employees",
+      "300 employees",
+      "800 employees",
+      "2,000 employees"
+    ],
+    "contexts": [
+      "grew 40% last year and the finance team did not",
+      "closes its books in 12 days and wants 5",
+      "is moving to a new ERP next year",
+      "had a duplicate payment fraud scare in the spring",
+      "runs three legal entities with separate bank accounts",
+      "is preparing for an audit and a funding round"
+    ]
+  },
+  "needs": [
+    {
+      "need": "cut the time spent keying invoices",
+      "pain": "two people spend most of the week typing invoices into the ERP",
+      "cost_of_inaction": "hiring another AP clerk this year"
+    },
+    {
+      "need": "a faster month-end close",
+      "pain": "close takes 12 days because invoices arrive late and get chased by email",
+      "cost_of_inaction": "the board keeps getting numbers a week late"
+    },
+    {
+      "need": "approval control",
+      "pain": "invoices get approved by email and nobody can audit who said yes",
+      "cost_of_inaction": "another audit finding on approvals"
+    },
+    {
+      "need": "stop duplicate and fraudulent payments",
+      "pain": "a duplicate payment of 38,000 went out last quarter",
+      "cost_of_inaction": "losing money nobody notices"
+    },
+    {
+      "need": "visibility of what is owed",
+      "pain": "the CFO cannot see payables until the end of the month",
+      "cost_of_inaction": "cash planning by guesswork"
+    },
+    {
+      "need": "handle invoices for several entities",
+      "pain": "each entity runs its own spreadsheet",
+      "cost_of_inaction": "consolidation errors every month"
+    }
+  ],
+  "suppliers": [
+    {
+      "name": "the ERP's built-in AP module",
+      "gets_wrong": "no invoice capture, everything is typed by hand"
+    },
+    {
+      "name": "a large AP automation vendor",
+      "gets_wrong": "took eight months to implement and support takes a week to answer"
+    },
+    {
+      "name": "spreadsheets and a shared inbox",
+      "gets_wrong": "nothing is tracked and invoices get lost"
+    },
+    {
+      "name": "an outsourced bookkeeping firm",
+      "gets_wrong": "slow turnaround and mistakes nobody owns"
+    },
+    {
+      "name": "a cheap OCR tool",
+      "gets_wrong": "reads half the invoices wrong so the team re-keys them anyway"
+    },
+    {
+      "name": "the bank's bill-pay portal",
+      "gets_wrong": "no approvals and no link to the ERP"
+    }
+  ],
+  "objections": {
+    "price": [
+      "That is more than we budgeted for a tool like this.",
+      "A competitor quoted us about a third less.",
+      "I cannot justify that number for our volume."
+    ],
+    "incumbent": [
+      "We already have something that mostly works.",
+      "Our ERP vendor says their module will do this next year.",
+      "We signed with another vendor two years ago."
+    ],
+    "trust": [
+      "How do I know it actually reads our invoices correctly?",
+      "We have been burned by an implementation that never finished.",
+      "Who else our size uses this?"
+    ],
+    "timing": [
+      "We are in the middle of year-end; call me next quarter.",
+      "We cannot take on a new project before the ERP move.",
+      "I do not have time for an evaluation right now."
+    ],
+    "need_fit": [
+      "I am not sure we have the volume for this.",
+      "Our invoices are mostly paper from small suppliers; does that even work?",
+      "I do not see why we need more than what the ERP does."
+    ]
+  },
+  "constraints": [
+    "anything over 15,000 a year needs board approval",
+    "the budget is only released at the start of the quarter",
+    "the company will not sign multi-year terms",
+    "the team cannot spend more than 20 hours on onboarding",
+    "you want a way out if it does not work in the first month",
+    "you must show the CFO a written summary of the offer"
+  ],
+  "reservation_reasons": [
+    "it is the approved budget line for finance tools",
+    "it is what a competitor quoted",
+    "above it the tool costs more than the clerk it replaces",
+    "the CFO set it as the walk-away"
+  ],
+  "buying_signals": [
+    "asks how long onboarding takes",
+    "asks whether it syncs with their ERP",
+    "asks what the contract terms are",
+    "asks who else their size uses it",
+    "asks about a pilot",
+    "describes their current process in detail"
+  ],
+  "opening_lines": [
+    "Hello, this is {name}.",
+    "Yes? Who is this?",
+    "Finance, {name} speaking.",
+    "Hi, I have about five minutes."
+  ]
+}

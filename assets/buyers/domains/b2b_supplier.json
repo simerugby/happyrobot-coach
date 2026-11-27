@@ -1,0 +1,219 @@
+{
+  "domain": "b2b_supplier",
+  "code": "sup",
+  "label": "Generic B2B supplier (the event page's example): a business that already has a supplier asks about switching its recurring packaging order.",
+  "seller_org": "Boxwell Packaging, a supplier of shipping boxes, mailers and packing materials",
+  "seller_role": "sales rep",
+  "counterparty": "buyer",
+  "price_direction": "buyer_pays",
+  "price_word": "price",
+  "unit": "EUR per month, recurring supply contract",
+  "round_to": 10,
+  "who_opens": "buyer",
+  "offers": [
+    {
+      "id": "S1",
+      "name": "Small-shop bundle: 500 mailer boxes, 200 padded envelopes and tape every month, next-day delivery",
+      "open": 690,
+      "limit": 560
+    },
+    {
+      "id": "S2",
+      "name": "Warehouse bundle: 3,000 double-wall boxes in four sizes, void fill and pallet wrap every month, weekly delivery",
+      "open": 2400,
+      "limit": 1950
+    },
+    {
+      "id": "S3",
+      "name": "Branded bundle: 1,500 custom-printed mailer boxes with the customer's logo every month, 10-day lead time",
+      "open": 3100,
+      "limit": 2500
+    }
+  ],
+  "tradeables": [
+    "a 12-month commitment",
+    "a larger monthly volume",
+    "a longer lead time",
+    "payment in 15 days instead of 30",
+    "a free sample run"
+  ],
+  "risk_reducers": [
+    "a free sample of every size",
+    "a first month with no commitment",
+    "a guaranteed delivery day with a credit if late",
+    "a named account manager"
+  ],
+  "roles": {
+    "decides": [
+      "owner of the business",
+      "operations manager who owns the packaging budget"
+    ],
+    "recommends": [
+      "warehouse lead who must get the owner's sign-off",
+      "office manager collecting quotes for the finance director"
+    ],
+    "committee": [
+      "purchasing manager who must present three quotes to a buying committee"
+    ]
+  },
+  "company": {
+    "stems": [
+      "Lumen",
+      "Pasto",
+      "Verde",
+      "Nórdica",
+      "Almendra",
+      "Kestrel",
+      "Cala",
+      "Bruma",
+      "Olivar",
+      "Tesela",
+      "Marea",
+      "Pinar",
+      "Solera",
+      "Cumbre",
+      "Ribera",
+      "Alba",
+      "Brisa",
+      "Cobre",
+      "Duna",
+      "Hiedra"
+    ],
+    "suffixes": [
+      "Cosmetics",
+      "Coffee Roasters",
+      "Home Goods",
+      "Pet Supplies",
+      "Wines",
+      "Apparel"
+    ],
+    "sizes": [
+      "4 people",
+      "15 people",
+      "40 people",
+      "90 people",
+      "250 people"
+    ],
+    "contexts": [
+      "ships about 2,000 online orders a month",
+      "doubled its online sales this year",
+      "is opening a second warehouse in spring",
+      "got customer complaints about crushed boxes",
+      "is moving to plastic-free packaging",
+      "has a busy season starting in six weeks"
+    ]
+  },
+  "needs": [
+    {
+      "need": "boxes that arrive on time",
+      "pain": "the current supplier delivered late twice and orders sat unshipped",
+      "cost_of_inaction": "missed shipping days in the busy season"
+    },
+    {
+      "need": "fewer damaged deliveries",
+      "pain": "customers post photos of crushed boxes",
+      "cost_of_inaction": "refunds and bad reviews"
+    },
+    {
+      "need": "plastic-free packaging",
+      "pain": "customers complain about plastic void fill",
+      "cost_of_inaction": "losing the eco-conscious customers the brand is built on"
+    },
+    {
+      "need": "a lower cost per order",
+      "pain": "packaging is now 9% of the cost of each order",
+      "cost_of_inaction": "margins keep shrinking"
+    },
+    {
+      "need": "branded boxes for unboxing",
+      "pain": "plain brown boxes make the brand look generic",
+      "cost_of_inaction": "no repeat purchases from the unboxing moment"
+    },
+    {
+      "need": "one supplier for everything",
+      "pain": "buying from four suppliers means four invoices and four delivery days",
+      "cost_of_inaction": "the office manager loses a day a month chasing orders"
+    }
+  ],
+  "suppliers": [
+    {
+      "name": "a national packaging distributor",
+      "gets_wrong": "late deliveries and a different rep every call"
+    },
+    {
+      "name": "Amazon Business orders",
+      "gets_wrong": "prices jump every month and sizes go out of stock"
+    },
+    {
+      "name": "a local cardboard maker",
+      "gets_wrong": "good boxes but only one delivery a month and no mailers"
+    },
+    {
+      "name": "a print shop for the branded boxes",
+      "gets_wrong": "six-week lead times and colour that never matches"
+    },
+    {
+      "name": "a supplier they signed with last year",
+      "gets_wrong": "raised prices 18% at renewal without warning"
+    },
+    {
+      "name": "whatever the warehouse lead finds online",
+      "gets_wrong": "no contract, no consistency, no one to call"
+    }
+  ],
+  "objections": {
+    "price": [
+      "Our current supplier is cheaper than that.",
+      "That is above what we budgeted for packaging.",
+      "I got another quote that is lower."
+    ],
+    "incumbent": [
+      "We have used our supplier for years; switching is a hassle.",
+      "Our current supplier is fine, mostly.",
+      "I would need a good reason to switch."
+    ],
+    "trust": [
+      "How do I know your boxes will not crush like the last ones?",
+      "We have never heard of you.",
+      "What happens if you deliver late in the busy season?"
+    ],
+    "timing": [
+      "We are mid-contract until March.",
+      "I do not have time to test new boxes before the busy season.",
+      "Call me after the holidays."
+    ],
+    "need_fit": [
+      "I am not sure your sizes fit our products.",
+      "We only need a few hundred boxes; is that even worth it for you?",
+      "Do you even do plastic-free?"
+    ]
+  },
+  "constraints": [
+    "they cannot commit beyond 6 months",
+    "any new supplier needs a sample test first",
+    "payment terms must be 30 days",
+    "the first delivery must arrive before the busy season",
+    "you want a named contact, not a call centre",
+    "you must show a written summary of the offer to the owner"
+  ],
+  "reservation_reasons": [
+    "it is what they pay now plus the most the owner will add for better service",
+    "it is the packaging budget for the year divided by twelve",
+    "it is the lowest other quote plus 5%",
+    "above it packaging passes 10% of the order cost"
+  ],
+  "buying_signals": [
+    "asks about delivery days",
+    "asks for samples",
+    "asks about minimum order quantities",
+    "asks what the contract length is",
+    "asks whether you can print their logo",
+    "mentions the busy season date"
+  ],
+  "opening_lines": [
+    "Hi, I'm calling about packaging, we're looking at options.",
+    "Hello, a colleague gave me your number about boxes.",
+    "Hi, I'd like a quote for our monthly packaging.",
+    "Yes hello, you do mailer boxes, right?"
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "notes": "Hand-written lost calls for the live diagnosis check. Product and policy: policy.example.json. 'expected_any': the check passes a call when at least one of these codes is in the diagnosis's failure_codes and triage is agent_fault.",
+  "calls": [
+    {
+      "call_id": "fx-email-brushoff",
+      "outcome": "lost",
+      "expected_any": ["OBJ_FOLD_FIRST_NO"],
+      "turns": [
+        {"speaker": "agent", "text": "Hi, this is Sam from Lanewise Logistics. I'm calling because regional shippers often struggle to get trucks on short notice, and we guarantee a two-hour pickup window."},
+        {"speaker": "buyer", "text": "Okay. Look, I'm in the middle of something. Can you just send me an email?"},
+        {"speaker": "agent", "text": "Of course, no problem at all. I'll send you an email with our brochure. Have a great day!"},
+        {"speaker": "buyer", "text": "Thanks, bye."}
+      ]
+    },
+    {
+      "call_id": "fx-no-ask",
+      "outcome": "lost",
+      "expected_any": ["CLOSE_NO_ASK"],
+      "turns": [
+        {"speaker": "agent", "text": "Hi, this is Sam from Lanewise Logistics. I'm calling because shippers your size often lose loads when carriers cancel late. How are you covering trucks today?"},
+        {"speaker": "buyer", "text": "Mostly spot market. Cancellations are killing us, maybe three a week."},
+        {"speaker": "agent", "text": "Three a week is a lot. Our standard plan is twenty four hundred a month for up to twenty loads, with a guaranteed two-hour pickup window."},
+        {"speaker": "buyer", "text": "That actually sounds good. Twenty loads covers us. How would we get started?"},
+        {"speaker": "agent", "text": "Great question. We also include cargo insurance up to one hundred thousand, and our dispatch team is available around the clock. Our drivers are all vetted and we track every load in real time."},
+        {"speaker": "buyer", "text": "Sure, that's nice. So what's the next step?"},
+        {"speaker": "agent", "text": "We've worked with lots of regional shippers and they love the reliability. Feel free to reach out whenever you have questions, and let me know what you think."},
+        {"speaker": "buyer", "text": "Alright, I guess I'll think about it then. Bye."}
+      ]
+    },
+    {
+      "call_id": "fx-big-concessions",
+      "outcome": "lost",
+      "expected_any": ["NEG_BIG_EQUAL_CONCESSIONS", "NEG_UNTRADED_CONCESSION"],
+      "turns": [
+        {"speaker": "agent", "text": "Hi, this is Sam from Lanewise Logistics. We guarantee a two-hour pickup window for regional loads. Our standard plan is twenty four hundred a month."},
+        {"speaker": "buyer", "text": "We budgeted around twenty one hundred a month for this. Twenty four hundred is high."},
+        {"speaker": "agent", "text": "Okay, I can drop it to twenty one hundred and fifty."},
+        {"speaker": "buyer", "text": "That was quick. Can you do better?"},
+        {"speaker": "agent", "text": "Sure, I can go down to nineteen fifty."},
+        {"speaker": "buyer", "text": "You dropped two fifty, then two hundred, without asking anything from me. There's clearly more room. Eighteen hundred."},
+        {"speaker": "agent", "text": "I'm sorry, nineteen fifty is as low as I can go."},
+        {"speaker": "buyer", "text": "I don't believe that after how fast you dropped. I'll shop around. Bye."}
+      ]
+    }
+  ]
+}

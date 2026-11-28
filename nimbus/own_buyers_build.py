@@ -207,7 +207,11 @@ def main():
     old = {}
     if os.path.exists(p):
         with open(p, encoding="utf-8") as fh:
-            old = {x["key"]: x.get("id") for x in json.load(fh)}
+            prev = json.load(fh)
+        old = {x["key"]: x.get("id") for x in prev}
+        kept = [x for x in prev if x["key"] not in {b[0] for b in B}]  # entries made elsewhere (e.g. OWN-N13+)
+    else:
+        kept = []
     out = []
     for b in B:
         nd = dict(fiber=0, lines=0, unl=0, tv=False, mesh=False, none=False)
@@ -215,6 +219,7 @@ def main():
         out.append({"key": b[0], "lang": b[1], "name": f"{b[0]} own buyer: {b[2][:48]}", "opening": b[10],
                     "prompt": prompt(b), "need": nd, "budget": b[5], "max_adversary_messages": 2 * b[8] + 2,
                     "id": old.get(b[0])})
+    out += kept
     with open(p, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(out, fh, indent=1, ensure_ascii=False)
     print(f"{len(out)} buyers -> {p}")

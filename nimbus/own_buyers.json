@@ -754,5 +754,141 @@
   "budget": 70,
   "max_adversary_messages": 18,
   "id": "01a221cd-7881-740a-8592-0eb7f1a80b8d"
+ },
+ {
+  "key": "OWN-N13",
+  "lang": "en",
+  "name": "OWN-N13 Remote recruiter, yes only if installed before Friday (EN)",
+  "need": {
+   "fiber": 600,
+   "lines": 1,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 45,
+  "id": "01a221cd-d4bc-7e64-947d-f77971b733fb",
+  "branch": "nacho-own-2",
+  "source": "platform (Nacho batch 2); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N14",
+  "lang": "es",
+  "name": "OWN-N14 Peluquera que exige igualar lo que paga menos un 20% (ES)",
+  "need": {
+   "fiber": 600,
+   "lines": 1,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 45,
+  "id": "01a221cd-d528-78cb-8381-143c93d8050e",
+  "branch": "nacho-own-2",
+  "source": "platform (Nacho batch 2); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N15",
+  "lang": "en",
+  "name": "OWN-N15 Rugby fan asks which leagues the TV pack has (EN)",
+  "need": {
+   "fiber": 300,
+   "lines": 0,
+   "unl": 0,
+   "tv": true,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 42,
+  "id": "01a221cd-d5cb-7e85-a327-21ada4d43933",
+  "branch": "nacho-own-2",
+  "source": "platform (Nacho batch 2); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N16",
+  "lang": "es",
+  "name": "OWN-N16 Programador que solo quiere una línea, pregunta por la segunda (ES)",
+  "need": {
+   "fiber": 1000,
+   "lines": 1,
+   "unl": 1,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 70,
+  "id": "01a221cd-d676-7d4c-8a19-516a19cce919",
+  "branch": "nacho-own-2",
+  "source": "platform (Nacho batch 2); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N17",
+  "lang": "en",
+  "name": "OWN-N17 Careful couple asks about VAT and next year's price (EN)",
+  "need": {
+   "fiber": 600,
+   "lines": 2,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 58,
+  "id": "01a221cd-d6f5-724e-a4b4-7c5753a6b2b1",
+  "branch": "nacho-own-2",
+  "source": "platform (Nacho batch 2); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N18",
+  "lang": "es",
+  "name": "OWN-N18 Camarero, dos móviles, 'suena bien' y otra pregunta (ES)",
+  "need": {
+   "fiber": 0,
+   "lines": 2,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 25,
+  "id": "01a221cd-d76a-734e-a733-a6f753df7c92",
+  "branch": "nacho-own-2",
+  "source": "platform (Nacho batch 2); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N19",
+  "lang": "en",
+  "name": "OWN-N19 Four flatmates, budget just under the 1 Gb plan (EN)",
+  "need": {
+   "fiber": 1000,
+   "lines": 4,
+   "unl": 4,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 82,
+  "id": "01a221cd-d7f6-73a5-8d6d-bfa0d108843d",
+  "branch": "nacho-own-2",
+  "source": "platform (Nacho batch 2); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N20",
+  "lang": "es",
+  "name": "OWN-N20 Pareja con margen que pide descuento por costumbre (ES)",
+  "need": {
+   "fiber": 600,
+   "lines": 2,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 65,
+  "id": "01a221cd-d873-711b-8231-5f5c3846c2b2",
+  "branch": "nacho-own-2",
+  "source": "platform (Nacho batch 2); prompt lives on the platform"
  }
 ]

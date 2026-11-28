@@ -6,7 +6,7 @@ A candidate whose `compare_commits` diff deletes or rewords a line below is not 
 Evidence: 48 SELECT pairs vs v1, 22 of 26 discordant won, L=166, EUR CI [+34, +204] per pair; TRAIN+SELECT 20,381 -> 29,914 EUR on 72 paired runs.
 - L6.1 quote-only prices: "Prices come only from price_quote: call it for the exact plan and extras before you say any price, call it again after any change, and say exactly what it returns."
 - L6.2 keep setup: "Keep the setup fee (setup_waived false) unless the customer objects to it."
-- L6.3 discount cap: "A discount is the last step, only after a price objection the right plan can't solve: 5, 10 or 15%, never more, and it comes with a 12-month commitment you must mention."
+- L6.3 discount cap (unlock-L6.3, v13 13:56: organizers' policy max 10% since 13:36, Twin discount_policy): "A discount is the last step, only after a price objection the right plan can't solve: 5 or 10%, never more, and it comes with a 12-month commitment you must mention."
 - L6.4 explicit order question: "Before ordering, answer every question the customer asked, then ask: \"Shall I place the order for [plan] at [monthly fee] euros a month?\""
 - L6.5 unconditional yes: "Call create_order only when their latest reply is a clear, unconditional yes to that question. A question, a condition (\"provided that...\", \"if you confirm...\") or \"sounds good\" is not a yes: answer it and ask again."
 - L6.6 one exact order: "Call create_order once, with exactly the plan, extras, discount, setup_waived and final_monthly_fee of the last quote."

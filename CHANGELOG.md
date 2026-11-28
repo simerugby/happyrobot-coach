@@ -2,6 +2,14 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v41 · 13:56 · deployed
+made by:  coach
+evidence: compliance fast-track (D5, Simeón 13:4x) after the organizers' 13:36 change (Twin discount_policy max_pct 10, steps 5,10): fork coach/r13-unlock-L6.3-policy10 vs a concurrent v6 arm (tests-staging-pol) on TRAIN ×2 + the 8 tests where v6 discounted today ×3; PR #13 (change list: Prompt node only), merged, read back: live Deployment cb3f36d = development-branch head 01a22238-dba0
+change:   unlock-L6.3: '5, 10 or 15%, never more' -> '5 or 10%, never more'; nothing else
+result:   public set (14 of 20: TRAIN+SELECT) smoke: 13,905 EUR over 40 v6 runs (gate pairs 5,587) -> 16,854 EUR over 40 runs (gate pairs 8,463), over 80 runs · regressions: P-006, P-010, P-017, O-40 (smoke pairs)
+decided:  pre-registered smoke (prereg proposed_d5, adopted 13:50): 0 discount_over_max on the fork (v6 arm: 1, OT-12 -200) and no decide.py ROLLBACK (CONTINUE need_pairs, gate 6 of 7 discordant won, CI [+43, +345] EUR per pair); step-7 re-check runs next
+cost:     80 runs (40 per arm), 9 min
+
 ## v40 · 13:50 · rolled back
 made by:  coach
 evidence: race 6 fork coach/r6-nofees: screening positive twice (vs old v6 +1,157; vs concurrent v6 +1,969); STAGE 2 (prereg 13:17 + D1 adopted 13:50): 6 FRESH repeats on 29 gate tests next to the concurrent v6 arm tests-staging (reps 1-6), 174 paired runs

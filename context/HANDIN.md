@@ -1,4 +1,7 @@
-# HANDIN · Team 8 · form due 16:15
+# HANDIN · Team 8 · SUBMITTED on BuilderBase ~16:23 (repo public)
+
+Submitted pitch: "A coach that only ships what wins: 50 edits tested, 45 rolled back, Pablo +49% on buyers it never saw." Submitted change text: 4 behaviour changes with their why (quotes before he sells; states facts instead of hedging; holds the price against BlueWave; says how long the discount lasts) + 45 of 50 rolled back + holdout +49%.
+
 
 - **Project name:** coach (Team 8)
 - **One-line pitch:** Claude coaches Pablo, the Nimbus sales agent, one edit at a time. Code decides KEEP or ROLLBACK on fresh paired runs, so only changes that win on unseen buyers go live.

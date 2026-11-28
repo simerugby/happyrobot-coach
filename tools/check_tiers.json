@@ -1,0 +1,9 @@
+{
+  "source": "per-test wall times, full suite serial on branch n2 at f9ffc91 (main), 2026-11-28 03:45 local, 16 CPUs; held-out data absent, so 87 tests that need it errored early and are unmeasured (re-measure: python -I tools/check.py all --fg --durations 40)",
+  "slow": {
+    "tests.gate.test_sim": {"s": 384.7, "why": "gate Monte Carlo simulations B03a/B04/B05/S06 (15 tests)"},
+    "tests.gate.test_decide.FailClosed": {"s": 36.4, "why": "randomised sweeps over weakened and swapped arms"},
+    "tests.bench.test_bench.TestDry": {"s": 20.6, "why": "every bench script --dry in a subprocess"},
+    "tests.ledger.test_ledger.Chain.test_every_tampered_byte_fails": {"s": 14.4, "why": "re-verifies the chain once per tampered byte"}
+  }
+}

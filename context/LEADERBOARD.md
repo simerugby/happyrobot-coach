@@ -11,3 +11,4 @@
 | 14:22 | 14:16-14:17 (first round on v15, deployed 14:12) | 4 of 11 | 6,429 | 10 | 50% | Team 06 8,691 | -2,262 | up from 3,696 (v13 draw); gate said v15 > v13 (p = 0.0072): agrees in direction |
 | 14:52 | 14:50-14:51 (first round on v16, deployed 14:42) | 5 of 11 | 6,001 | 10 | 50% | Team 06 8,691 | -2,690 | DISAGREES in direction (1st time): v15 had 6,429 with the same 10 orders; avg order 600 vs 643 fits v16's 10% step lowering the price; one round, noise sd ~500 |
 | 15:06 | ~15:00-15:06 (v16, second reading) | 6 of 11 | 6,589 | 11 | 55% | Team 06 8,811 | -2,222 | v16 readings 6,001 and 6,589 vs v15's single 6,429: within noise; board-shape check had v16 ahead (19 vs 17 of 24) |
+| 15:22 | ~15:17-15:19 (others re-scored; ours still the v16 reading) | 5 of 11 | 6,589 | 11 | 55% | Team 03 8,498 | -1,909 | back in the top 5; v49 (15:21) not yet scored |

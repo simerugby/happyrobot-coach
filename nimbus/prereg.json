@@ -37,7 +37,13 @@
  "known_answer_filter": {
   "at": "2026-11-28T12:20",
   "rule": "each own-SELECT-bound test runs 3x on v1-own and 3x on the champion before its first race, blind to every candidate, outcome counts only; it is dropped if and only if (a) no catalog plan+extras covers its need within budget at <=15% discount (declared invariant guards exempt: O-49), or (b) it sold 6/6 with identical EUR on both branches. 0/6 tests stay. Own-LOCK-bound tests are never run before LOCK.",
-  "v1_own": "dev head with the agent reverted to v1 (prompt, first message, tool descriptions); accepted only if compare_commits vs coach/v1-baseline shows tests and nothing else; never merged; stands in for coach/v1-baseline in loop step 9"
+  "v1_own": "dev head with the agent reverted to v1 (prompt, first message, tool descriptions); accepted only if compare_commits vs coach/v1-baseline shows tests and nothing else; never merged; stands in for coach/v1-baseline in loop step 9",
+  "v1_own_branch": {
+   "commit": "01a221de-d42f-76a2-8648-fd1fe1a0c6a5",
+   "id": "01a221de-c43a-770d-bdb3-d633834dfc81",
+   "never_merge": true,
+   "verified": "2026-11-28T12:22 by the coach: compare_commits from v1 01a21e9c-d58f lists only adversarial tests, no node"
+  }
  },
  "lock_rule": "LOCK never read; run twice only: ~15:00 champion vs v1, then the final health check",
  "max_repeats": 8,

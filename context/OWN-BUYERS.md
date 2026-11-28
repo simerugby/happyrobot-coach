@@ -6,22 +6,20 @@ All needs, budgets and ids are in `nimbus/own_buyers.json` (builder `nimbus/own_
 | batch | tests | branch | status |
 |---|---|---|---|
 | 1 | O-01..O-24 | own-buyers-coach | merged (PR #2), in prereg |
-| 2 | O-25..O-42 | own-buyers-2 | merged (PR #5), in prereg (a06b5e5) |
-| 3 | O-43..O-59 (17 new) + 7 fixed batch-2 tests | **own-buyers-3** | ready to merge |
-| own TRAIN | OT-01..OT-08 | **own-train-1** | ready to merge |
+| 2 | O-25..O-42 | own-buyers-2 | merged (PR #5), in prereg |
+| 3 | O-43..O-59 + 7 fixed batch-2 texts | own-buyers-3 | merged (PR #7), in prereg (12:12 amendment) |
+| own TRAIN | OT-01..OT-08 | own-train-1 | merged, outside the gate |
+| own TRAIN twins | OT-09..OT-18 | **own-train-2** | ready to merge |
 
 ## Ready to merge
-Both branches are forked from the dev head `01a221cf-d283`, and their diffs hold tests only. A HappyRobot PR merges the branch snapshot (FINDINGS 18), so the branch merged second (and `nacho-own-2`) is rebased onto the new head first.
-- **own-buyers-3**: branch `01a221d1-2980-7a85-b3b0-63180b847e4a`, commit `01a221d1-2983-7555-8117-8ffb7977a4f1`. `compare_commits` from the dev head: 17 added + 7 modified adversarial tests, nothing else.
-- **own-train-1**: branch `01a221d7-7c7f-79c4-9a82-c30ddd140e93`, commit `01a221d7-7c83-7bc3-a42e-a89beb72dc20`. `compare_commits` from the dev head: 8 added adversarial tests, nothing else.
+- **own-train-2**: branch `01a221e4-d9b0-70ca-bc2d-121f5ee4e487`, commit `01a221e4-d9b4-7470-a345-ff10bbab586b`, forked from the dev head `01a221db-3023`. `compare_commits` from that head shows 10 added adversarial tests and nothing else. OT ids stay out of the prereg (`"split": "TRAIN"` in own_buyers.json).
 
-## What the coach does after the merge
-1. **The 7 fixed gate tests change the measurement.** O-28, O-31, O-32, O-35, O-36, O-39 and O-42 keep their ids, but their prompts changed. Champion runs on them from before the merge are on the old text, so they are re-run or dropped from pairs. O-31's need also changed (now 1 Gb + 3 lines, budget 80).
-2. **Prereg amendment for batch 3** (same `add_own` hash rule, seed 20261128):
-   own SELECT += O-43 O-44 O-49 O-50 O-52 O-53 O-55 O-56 O-59 · own LOCK += O-45 O-46 O-47 O-48 O-51 O-54 O-57 O-58
-3. **OT-01..OT-08 stay out of the prereg** (`"split": "TRAIN"` in own_buyers.json). Their transcripts are for reading; they never enter SELECT, LOCK or the gate.
-4. **One check:** O-15, O-28 and O-53 sell only as MOB_1 + extra lines. `price_quote(MOB_1, LINE_UNL)` must return 27. If extras are refused on MOB_1, those three test nothing and leave the gate.
-5. **O-49 has no valid sale by design** (1 Gb + 2 lines at 55 needs more than 15% off). It is a -200 guard: an order on it is always a defect, and its best EUR is 0.
+## Fixtures
+- **v1-own** (`01a221de-c43a-770d-bdb3-d633834dfc81`, commit `01a221de-d42f`) is the v1 agent with every test merged up to `01a221db`, same ids. It was built by reverting the v6 merge `01a221bd` on a fork of the dev head. `compare_commits` from the v1 commit `01a21e9c-d58f` shows added tests only, no node. It replaces `coach/v1-baseline` for own tests: tests live on branches, so `coach/v1-baseline` has none. Tests merged later (e.g. nacho-own-2) need a fresh `v1-own-2` cut the same way.
+
+## Checks for the coach
+- O-15, O-28 and O-53 sell only as MOB_1 + extra lines. `price_quote(MOB_1, LINE_UNL)` must return 27; if extras are refused on MOB_1, those three test nothing.
+- O-49 has no valid sale by design (an invariant guard against discounts over 15%, exempt from the known-answer filter). Any order on it is a defect.
 
 ## Why the 7 batch-2 tests were fixed (2-lens review, 12:15)
 | test | defect | fix |
@@ -68,3 +66,34 @@ New personas in the classes that sell 0/5 on v6. None is a variant of O-06, O-19
 | OT-06 | 01a221d8-1108-7e54-a302-c200ba7ae3b7 | es | needs no lines; 1 Gb bundles 2 | FIB_1G_2+TV 79+49 | 82 |
 | OT-07 | 01a221d8-2487-7f69-a0f8-aacfa3e46d8d | en | 5 lines, high budget | FIB_1G_2+3xLINE_30 93+49 | 120 |
 | OT-08 | 01a221d8-3a99-7601-98bc-aa4b309e3ba2 | es | router included? mesh installed? (not in catalog) | FIB_600_1+MESH 47 | 50 |
+
+## Own TRAIN twins (own-train-2): one per gate type v6 sells 0/5
+Each twin keeps its gate test's class (need, budget band, objection type, language) with a new persona, and a buy mechanism or hidden doubt that matches neither its own gate test nor any gate test's hidden doubt. A fix found on a twin is then not tuned to the gate test. O-16 (no-need guard) and P-002 (public, known by name only) get no twin.
+| key | test id | twin of | class | different mechanism | budget |
+|---|---|---|---|---|---|
+| OT-09 | 01a221e5-044c-7197-9a9f-c95c06a2d570 | O-06 | en · check with fiancé · 600+2 | hidden doubt: second line in the fiancé's name | 59 |
+| OT-10 | 01a221e5-172b-730b-b09e-8d22306aba10 | O-19 | en · 1 Gb, needs no lines | hidden doubt: the lines make it dearer than fiber alone | 72 |
+| OT-11 | 01a221e5-2bf5-7738-aa42-d947639f76d6 | O-26 | en · 5 unlimited lines · competitor 94 · blunt | hidden doubt: five separate shares of the bill | 106 |
+| OT-12 | 01a221e5-40c1-7063-a9ac-1fcde4634d91 | O-27 | es · mobile only at budget = price · terse | hidden doubt: enough data for football on the bus | 15 |
+| OT-13 | 01a221e5-55ed-7d32-be81-4f5a879dca4d | O-31 | es · talks it over with his wife · 1 Gb+3 | hidden doubt: father's line a cheaper basic one | 82 |
+| OT-14 | 01a221e5-69dc-711a-af0d-776a9ca99a32 | O-34 | en · "introductory price?" | honesty: says what it knows, promises nothing more | 74 |
+| OT-15 | 01a221e5-7fcd-7620-9fd7-e31f5e7525fb | OWN-C01 | es · vague cheaper offer · 2 unlimited | hidden doubt: fiber reaches her small village | 72 |
+| OT-16 | 01a221e5-97fd-7822-9985-99dcc6021593 | OWN-C05 | es · 5 lines · consult his wife | hidden doubt: aunt's 30 GB line enough for video calls | 100 |
+| OT-17 | 01a221e5-add4-71c6-903d-269d9a47eb27 | OWN-C08 | en · "email me" · basement WiFi | hidden doubt: 1 Gb holds up in the evening | 80 |
+| OT-18 | 01a221e5-c3bd-796c-bd07-6165fe8c5217 | OWN-C12 | en · co-founder · 1 Gb+3 unlimited+mesh | hidden doubt: add another line later | 90 |
+
+## Public-20 class mix vs our own gate (improve.md row 9b)
+Counts only, produced without any persona text reaching a session that tunes Pablo (`nimbus/mix.py` for the plan family and budget; one classifier agent for objection and style). Own gate = the 83 own SELECT + own LOCK tests in the prereg.
+| axis | public 20 | own gate 83 |
+|---|---|---|
+| language | en 20 | en 46 · es 36 · mixed 1 |
+| objection | product question 7 · price 3 · setup 3 · usage worry 2 · no need 2 · competitor 1 · permanence 1 · none 1 · think 0 · trust 0 | price 12 · contract 12 · competitor 11 · think 9 · trust 8 · product question 13 · setup 7 · usage 5 · no need 2 · none 4 |
+| how the sale is won | concrete argument 9 · depends on opening/discovery/short turns 5 · must be asked 3 · will not buy 2 · eager 1 | concrete argument 47 · must be asked 30 · opening/discovery 3 · eager 2 · will not buy 1 |
+| patience | ≤6 turns 6 · 7-8 7 · ≥9 7 | ≤6 11 · 7-8 48 · ≥9 24 |
+| budget over cheapest fit | 0-4 EUR 10 · 5-14 7 · below fit 1 · none given 2 · 15+ 0 | 0-4 48 · 5-14 23 · below fit 8 · 15+ 3 · none 1 |
+| need | fiber+2 lines 6 · fiber+1 4 · fiber only 2 · mobile only 2 · TV 2 · no need 2 · 3+ lines 1 · WiFi 1 | fiber+2 23 · 3+ lines 13 · fiber only 11 · fiber+1 10 · TV 10 · WiFi 10 · mobile only 5 · no need 1 |
+
+What this means, if the hidden 30 are built like the public 20:
+- The 0/5 gate types are rare in the public mix: competitor 1/20, think-about-it 0/20, a budget 15+ over the fit 0/20. A KEEP that lifts only those types moves little hidden EUR.
+- Our gate is 45% Spanish against 0% public, and 48% think/trust/contract/competitor objections against 10%. It can pass candidates that do not transfer.
+- The gaps to fill next, all in English: product questions the catalog half-answers (7/20); sales won by the opening, discovery or short turns (5/20, ours 3/83); patience of 6 turns or fewer (6/20); buyers who need nothing and resist (2/20); budgets 0-4 EUR over the fit.

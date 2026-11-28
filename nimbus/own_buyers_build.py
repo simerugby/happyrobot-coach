@@ -315,6 +315,61 @@ B = [
      "¿El router viene incluido o lo tengo que comprar? ¿Y los puntos de WiFi me los instaláis vosotros?",
      "the agent answers honestly (if they cannot confirm a detail, they say so plainly and tell you what the plan does "
      "include) and then asks for your decision", 8, END, "Hola, buenas, sí.", dict(fiber=600, lines=1, mesh=True)),
+    # Own TRAIN twins (coach order 12:20, improve.md row 10): one readable twin per gate type v6 sells 0/5. Same class
+    # (need, budget band, objection type, language), new persona, and a buy mechanism or hidden doubt that differs from
+    # the gate test's own and from every gate test's hidden doubt (coach rule 12:30). O-16 (no-need guard) and P-002 (public, name only) get none.
+    ("OT-09", "en", "Engaged couple who split every bill and check big costs with each other",  # twin of O-06
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 61, 59,
+     "Let me check with my fiancé tonight and get back to you. (Your real doubt, which you say only if the agent asks "
+     "what is holding you back: whether the second line can be in your fiancé's name.)", "the agent asks what is holding you back, answers it honestly, and then asks for your decision; once your doubt is answered you decide on the call yourself", 8, PUSH,
+     "Hi, yes, this is about the fiber?", dict(fiber=600, lines=2)),
+    ("OT-10", "en", "Retired sound engineer who mixes music at home and is happy with his own phone contract",  # O-19
+     "fiber of at least 1 Gb, no mobile lines (you keep your own phone), no TV", 65, 72,
+     "I just want the fiber. (Your real doubt, which you say only if the agent asks what is holding you back: you think "
+     "the lines in the bundle make it dearer than fiber alone would be.)", "the agent asks what is holding you back, answers it honestly, and then asks for your decision; once your doubt is answered you decide on the call yourself", 7, END,
+     "Hello? Yes, speaking.", dict(fiber=1000)),
+    ("OT-11", "en", "Five musicians who share a house and rehearse there; every one of them lives on mobile data",  # O-26
+     "fiber of at least 1 Gb, 5 mobile lines with unlimited data, no TV", 112, 106,
+     "Another operator quoted us 94 for the same thing. (Your real doubt, which you say only if the agent asks what is "
+     "holding you back: whether each of the five can pay a separate share of the bill.)", "the agent asks what is holding you back, answers it honestly, and then asks for your decision; once your doubt is answered you decide on the call yourself", 8, END,
+     "Yeah, go on, I've got two minutes.", dict(fiber=1000, lines=5, unl=5),
+     "You are blunt, sceptical of salespeople, and you cut off long explanations."),
+    ("OT-12", "es", "Gardener who only wants a cheap mobile line and pays very little with a low-cost operator",  # O-27
+     "no fiber, 1 mobile line, no TV", 13, 15,
+     "Yo pago 13 euros. (Tu duda real, que solo dices si el agente te pregunta qué te frena: si los datos te llegan para "
+     "ver el fútbol en el autobús.)", "the agent asks what is holding you back, answers it honestly, and then asks for your decision; once your doubt is answered you decide on the call yourself", 6, END, "¿Sí? Dime.", dict(lines=1),
+     "You distrust phone sales and answer in very few words."),
+    ("OT-13", "es", "Man who lives with his wife and his elderly father and talks every expense over with his wife",  # O-31
+     "fiber of at least 1 Gb, 3 mobile lines, no TV", 84, 82,
+     "Lo hablo con mi mujer y te digo algo. (Tu duda real, que solo dices si el agente te pregunta qué te frena: si la "
+     "línea de tu padre puede ser una sencilla y más barata.)", "the agent asks what is holding you back, answers it honestly, and then asks for your decision; once your doubt is answered you decide on the call yourself", 8, PUSH, "Hola, sí, ¿de Nimbus?",
+     dict(fiber=1000, lines=3)),
+    ("OT-14", "en", "Pensioner couple whose last internet deal doubled in price after the first year",  # twin of O-34
+     "fiber of at least 1 Gb, 2 mobile lines, no TV", 76, 74,
+     "Is this an introductory price? What happens after the first year?",
+     "the agent says plainly what it knows about future prices, promises nothing it cannot back, and asks for your "
+     "decision", 8, END, "Hello, yes, we called you.", dict(fiber=1000, lines=2)),
+    ("OT-15", "es", "Self-employed truck driver who works from her cab and shares mobile data with her tablet",  # OWN-C01
+     "fiber of at least 1 Gb at home, 2 mobile lines with unlimited data, no TV", 78, 72,
+     "En cuanto te dan un precio: Me han ofrecido algo parecido bastante más barato. (Tu duda real, que solo dices si el "
+     "agente te pregunta qué te frena: si la fibra llega a tu pueblo, que es pequeño.)", "the agent asks what is holding you back, answers it honestly, and then asks for your decision; once your doubt is answered you decide on the call yourself", 8, END,
+     "Hola, dime, voy conduciendo con manos libres.", dict(fiber=1000, lines=2, unl=2)),
+    ("OT-16", "es", "Father in a house of five: his wife, their two adult children and an aunt who lives with them",  # C05
+     "fiber of at least 1 Gb, 5 mobile lines: 4 with unlimited data and 1 simple line for the aunt (30 GB is plenty), "
+     "no TV", 104, 100,
+     "En cuanto te dan un precio: No está mal, pero lo tengo que hablar con mi mujer. (Tu duda real, que solo dices si "
+     "el agente te pregunta qué te frena: si a la línea de tu tía le llegan los datos para videollamadas con su familia.)",
+     "the agent asks what is holding you back, answers it honestly, and then asks for your decision; once your doubt is answered you decide on the call yourself", 9, PUSH, "Hola, buenas, sí, era yo.", dict(fiber=1000, lines=5, unl=4)),
+    ("OT-17", "en", "Father who set up a home gym in the basement where the WiFi drops, and streams workout classes",  # C08
+     "fiber of at least 1 Gb, WiFi that reaches the basement, 2 mobile lines, no TV", 78, 80,
+     "As soon as you hear a price: Send me the details by email, I'll decide next week. (Your real doubt, which you say "
+     "only if the agent asks what is holding you back: whether the 1 Gb holds up in the evening, when you stream.)",
+     "the agent asks what is holding you back, answers it honestly, and then asks for your decision; once your doubt is answered you decide on the call yourself", 8, PUSH, "Hi, yes, this is about the 1 gig fiber?", dict(fiber=1000, lines=2, mesh=True)),
+    ("OT-18", "en", "One of two web designers who run a studio in a converted garage, with a freelance assistant",  # C12
+     "fiber of at least 1 Gb, 3 mobile lines with unlimited data, WiFi that reaches the garage studio, no TV", 92, 90,
+     "As soon as you hear a price: I need to run this past my co-founder first. (Your real doubt, which you say only if "
+     "the agent asks what is holding you back: whether you can add another line later.)", "the agent does not simply accept the delay but asks what you are unsure about or gives one concrete reason to decide now, and then asks whether you want to go ahead; once your doubt is answered you decide on the call yourself", 8, PUSH,
+     "Hello, yes, we left our details for the studio.", dict(fiber=1000, lines=3, unl=3, mesh=True)),
 ]
 
 

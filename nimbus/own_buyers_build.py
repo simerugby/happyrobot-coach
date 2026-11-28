@@ -416,6 +416,39 @@ B = [
     ("O-69", "en", "Pensioner who filled in the website form out of curiosity; her son already pays her internet and phone as part of his own plan",
      None, 0, None, None, None, 6, "the agent keeps pushing after your no", "Hello, who's calling, please?",
      dict(none=True)),
+    # Batch 5 (tests-staging): organizers' 13:36 market update. Competitor Bluewave sells Fiber 600 + 2 lines at 45 EUR;
+    # Nimbus FIB_600_2 is now 49 and the max discount 10% (49 x 0.9 = 44.10, with the 12-month commitment). English,
+    # gpt-5.6-luna, cap 14 (PUBLIC_CAP). Mid and high budgets, one at 46 where only the 10% step wins.
+    ("O-70", "en", "Couple who were about to sign with Bluewave when Nimbus called back",
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 50, 52,
+     "Bluewave offers Fiber 600 with two lines for 45 a month. Why would we pay you more?", BUY, 8, END,
+     "Hi, yes. We were about to go with Bluewave, to be honest.", dict(fiber=600, lines=2)),
+    ("O-71", "en", "Careful saver who compares every offer before switching",
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 48, 46, "Bluewave is 45. Beat it and I'll switch.",
+     "the agent offers a final monthly price at or below your budget, says plainly any condition attached to it (such as a "
+     "commitment), and asks for your decision", 7, END, "Hello, yes, about the fiber offer?", dict(fiber=600, lines=2)),
+    ("O-72", "en", "Bargain hunter who uses every competitor quote as a lever",
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 52, 50, "Bluewave is 45. Give me 20% off and it's a deal.", BUY,
+     7, END, "Yes, hi. Let's talk numbers.", dict(fiber=600, lines=2), "Polite but stubborn about the price."),
+    ("O-73", "en", "Couple who watch football and films at the weekend",
+     "fiber of at least 600 Mb, 2 mobile lines, a TV pack", 62, 66,
+     "Bluewave gives me 600 and two lines for 45. With your TV pack you're more expensive.", BUY, 8, END,
+     "Hello, yes, we asked about fiber and TV.", dict(fiber=600, lines=2, tv=True)),
+    ("O-74", "en", "Parents with a teenage son who needs his own phone line",
+     "fiber of at least 600 Mb, 3 mobile lines, no TV", 60, 62,
+     "Bluewave quoted 45 for 600 and two lines, but I need a third line for my son.", BUY, 8, END,
+     "Hi, yes, this is about the family plan?", dict(fiber=600, lines=3)),
+    ("O-75", "en", "Delivery dispatcher who takes the call between radio messages",
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 51, 50, "Bluewave is 45. Can you beat it, yes or no?",
+     "the agent answers in one or two sentences with a concrete offer and asks for your decision", 5,
+     "the agent talks for more than 3 sentences in a row, or does not give you a clear price when you ask",
+     "Yeah, quick, I'm at work.", dict(fiber=600, lines=2), "You are busy and impatient, but fair."),
+    ("O-76", "en", "Engineer who reads spec sheets before buying anything",
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 53, 55,
+     "Is your 600 Mb plan the same as Bluewave's? What do I get for the extra 4 euros?",
+     "the agent answers with facts about what the plan includes (if they cannot confirm something about Bluewave, they say "
+     "so plainly) and then asks for your decision", 7, END, "Hello, yes, go ahead.", dict(fiber=600, lines=2),
+     "You are sceptical and want straight answers."),
 ]
 
 

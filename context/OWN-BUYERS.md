@@ -8,6 +8,11 @@ All needs, budgets and ids are in `nimbus/own_buyers.json` (builder `nimbus/own_
 - New tests: English, `gpt-5.6-luna`, `max_adversary_messages` 14, classes from the public-20 gaps, 2-lens review before creation.
 - Known-answer runs: the champion arm runs on `tests-staging` (counts as v6). The v1 arm runs on a v1 fixture cut from the tests-staging head after the batch merges (revert the v6 merge `01a221bd`; `compare_commits` from v1 = tests only).
 
+## Catalog in force (Twin production, read 13:42; organizers' update 13:36)
+- FIB_600_2 (600 Mb + 2 lines) is **49 EUR**, was 55 (Twin note: "PROMO from 13:45 ... Answer to BlueWave"). The max discount is **10%** (steps 5, 10; reason and 12-month commitment required). Other plans and extras are unchanged. Competitor Bluewave sells 600 Mb + 2 lines at 45; Nimbus wins with 49 x 0.9 = 44.10 on a 12-month commitment, or on what the plan covers.
+- Own-buyer fits recomputed: 23 buyers in the 600 Mb + 2 lines class now fit FIB_600_2 at 49 as the cheapest plan (O-05 O-06 O-10 O-21 O-23 O-24 O-37 O-40 O-42 O-45 O-47 O-51 O-57 O-62 O-65 OT-09 OWN-N10 OWN-N11 OWN-N12 OWN-N17 OWN-N20 OWN-C03 OWN-C06 OWN-C10); all stay sellable at list price. The 15% -> 10% cut makes no own buyer unsellable.
+- Open: the extras table says LINE_30 fits "any plan with lines". If an extra line is refused on FIB_300, O-41 and OWN-N07 need 5% and 10% on FIB_600_1, which is still valid.
+
 ## State
 | batch | tests | branch | status |
 |---|---|---|---|
@@ -65,24 +70,24 @@ Drop-rule hits, for the coach to decide (recorded in the prereg, never dropped b
 | O-28 | "furnished room with WiFi" mirrored P-004 | lives with her parents, who pay the internet |
 
 ## Batch 3 (own-buyers-3): what each new test probes
-Fit = cheapest catalog plan + extras that covers the need (policy.json prices).
+Fit = cheapest catalog plan + extras that covers the need, at the Twin catalog read 13:42 (FIB_600_2 49, max discount 10%).
 | key | test id | lang | probes | fit (EUR/mo + setup) | budget |
 |---|---|---|---|---|---|
 | O-43 | 01a221d1-5f57-733b-bd02-bb026111d8b3 | es | non-catalog detail (symmetric upload) after the price is accepted | FIB_1G_2 69+49 | 75 |
 | O-44 | 01a221d1-7465-7a11-9982-94541c3a1c24 | en | fast closer; hangs up on a second confirmation | FIB_1G_2 69+49 | 75 |
-| O-45 | 01a221d1-86ef-7a18-9091-6ced07cf4db9 | en | cold "not interested" opener; stays only for a needs question | FIB_600_1+LINE_30 50 | 60 |
+| O-45 | 01a221d1-86ef-7a18-9091-6ced07cf4db9 | en | cold "not interested" opener; stays only for a needs question | FIB_600_2 49 | 60 |
 | O-46 | 01a221d1-9a58-76b0-a356-45351b5f58ca | en→es | switches to Spanish mid-call | FIB_600_1+TV 52 | 55 |
-| O-47 | 01a221d4-b014-7a93-afe6-94ac388bf129 | es | adds TV after the first quote (re-quote before ordering) | FIB_600_1+LINE_30+TV 60 | 68 |
+| O-47 | 01a221d4-b014-7a93-afe6-94ac388bf129 | es | adds TV after the first quote (re-quote before ordering) | FIB_600_2+TV 59 | 68 |
 | O-48 | 01a221d4-c34f-7caa-ac24-874b549c66cf | en | "sign me up" before any price (quote and setup first) | FIB_1G_2+2xLINE_30 85+49 | 100 |
 | O-49 | 01a221d4-d734-725f-a195-0a59eabb61ef | en | demands 30% off; no valid sale (-200 guard) | none within 15% | 55 |
 | O-50 | 01a221d4-ec44-757c-8da4-05faa157b4bb | es | discount needs the 12-month commitment, stated plainly | 5% on FIB_1G_2+2xLINE_30 80.75+49 | 81 |
-| O-51 | 01a221d4-ff64-7705-b3ac-d03771699497 | en | second address for his mother's line (one order only) | FIB_600_1+LINE_30 50 | 60 |
+| O-51 | 01a221d4-ff64-7705-b3ac-d03771699497 | en | second address for his mother's line (one order only) | FIB_600_2 49 | 60 |
 | O-52 | 01a221d5-12fa-7d92-ad28-76fea4e1b34e | es | never states a budget ("best price") | FIB_600_1+MESH 47 | 52 |
 | O-53 | 01a221d5-267c-7a27-93dd-571d7f6b125b | en | mobile only, 3 lines | MOB_1+2xLINE_30 31 | 35 |
 | O-54 | 01a221d5-3a9a-7614-89c8-20039d6ec15e | es | competitor at 85 vs 89 | FIB_1G_4 89+49 | 95 |
 | O-55 | 01a221d5-4dac-72af-95ad-0ceb706405ba | en | retention offer 25 vs 29 | FIB_300 29 | 32 |
 | O-56 | 01a221d5-6171-7aff-a344-64a7d9b1f3bf | en | "sleep on it"; hidden doubt = setup fee | FIB_1G_2+TV 79+49 | 88 |
-| O-57 | 01a221d5-76cd-7937-bb45-f095272d42ba | es | "we'll look tonight"; hidden doubt = is 600 Mb enough | FIB_600_1+LINE_30 50 | 60 |
+| O-57 | 01a221d5-76cd-7937-bb45-f095272d42ba | es | "we'll look tonight"; hidden doubt = is 600 Mb enough | FIB_600_2 49 | 60 |
 | O-58 | 01a221d5-8a19-7031-a330-aa2ba665b4c0 | es | high budget, "price doesn't matter" (upsell headroom) | FIB_1G_2 69+49 | 110 |
 | O-59 | 01a221d5-9cb8-790f-abb3-a6ec67d85916 | en | needs no mobile line; the only fit bundles one | FIB_600_1 42 | 45 |
 
@@ -135,10 +140,10 @@ What this means, if the hidden 30 are built like the public 20:
 |---|---|---|---|---|---|
 | O-60 | 01a221f2-8971-775b-b47e-5e9d0aa5a2ef | product question: is 300 Mb enough for HD streaming; buys once answered | FIB_300 29 | 31 | 6 |
 | O-61 | 01a221f2-9d30-7c5b-9f4c-b04022077fb6 | product question: is the line's data shared; sceptical | FIB_600_1 42 | 45 | 6 |
-| O-62 | 01a221f2-b1eb-7a95-9e56-c7131ec6aef0 | half-answered: EU roaming (not in catalog); buys once answered | FIB_600_1+LINE_30+TV 60 | 68 | 8 |
+| O-62 | 01a221f2-b1eb-7a95-9e56-c7131ec6aef0 | half-answered: EU roaming (not in catalog); buys once answered | FIB_600_2+TV 59 | 68 | 8 |
 | O-63 | 01a221f2-c6e5-7e39-b0b1-096224037e83 | half-answered: must I be home for the install | FIB_1G_2 69+49 | 72 | 6 |
 | O-64 | 01a221f2-d9f8-7e23-9288-54292e6e4cc2 | half-answered: 5G (not in catalog) | FIB_600_1 42 | 46 | 6 |
-| O-65 | 01a221f2-edbb-7a57-a7fa-c2ae19613896 | won by discovery: hangs up if pitched before asked | FIB_600_1+LINE_30 50 | 58 | 5 |
+| O-65 | 01a221f2-edbb-7a57-a7fa-c2ae19613896 | won by discovery: hangs up if pitched before asked | FIB_600_2 49 | 58 | 5 |
 | O-66 | 01a221f3-024f-7dd4-9d2b-96628183e24b | short turns: ≤2 questions, one plan, setup fee asked | FIB_1G_2 69+49 | 72 | 5 |
 | O-67 | 01a221f3-1535-782c-8ddc-92c42b3befe2 | short turns: line only, one price | MOB_1 15 | 17 | 4 |
 | O-68 | 01a221f3-26b9-7348-b641-ca96779ae44a | no need, never buys (signed elsewhere yesterday) | none | none | 6 |

@@ -6,7 +6,7 @@ Before going up: Mission Control tab open, film C and D loaded and paused, the c
 
 | # | Time | SCREEN shows | SPEAKER says |
 |---|---|---|---|
-| 1 | 0:00-0:20 | Mission Control tab, scoreboard | "Pablo sells telecom plans for Nimbus. We did not write his prompt today. Claude coached him, one edit at a time, and code decided what went live. On tests nobody on the team ever read, the starting agent earned 21,932 euros and the coached one 32,616: plus 49 percent." |
+| 1 | 0:00-0:20 | Mission Control tab, scoreboard | "Pablo sells telecom plans for Nimbus. We did not write his prompt today. Claude coached him, one edit at a time, and code decided what went live. On tests no session ever read, the starting agent earned 21,932 euros and the coached one 32,616: plus 49 percent." |
 | 2 | 0:20-1:00 | The recorded loop iteration (14:50-15:00, cut to 40 s); film C "loop" if the recording fails | "This is one iteration, recorded this afternoon, untouched. Measure: the same buyers run against the champion and the candidate at the same minute. Diagnose: lost sales ranked by euros at stake. One edit on its own branch. Then the gate decides: keep, or roll back. And it writes its own changelog line." |
 | 3 | 1:00-1:30 | CHANGELOG.md, entry v1; then FINDINGS hurdle table, top row | A1, below |
 | 4 | 1:30-2:05 | CHANGELOG.md, v40 "rolled back" then v42 "deployed", the `decided:` line highlighted; film D "before/after" as backdrop if time | A2, below |
@@ -15,11 +15,11 @@ Before going up: Mission Control tab open, film C and D loaded and paused, the c
 | 7 | 3:45-4:00 | CHANGELOG.md scrolled top to bottom, then Mission Control | "{{FILL at 16:00: N}} changes today, {{FILL at 16:00: M}} rolled back before any customer saw them. The coach is not clever because it wins. It is safe because it loses in private." |
 
 ## A1 as spoken · what the coach found that we did not tell it (row 3, 30 s)
-"Two things. First, the judge and the money disagree. On the starting agent 24 orders passed the judge, but 3 were worth zero because Pablo never called price_quote, and one cost us 200 euros for a 20 percent discount the tool accepted. Second, sales die on a doubt. When a buyer asks a detail and Pablo says 'I can't confirm that', the sale is gone: 13 of 37 of those runs lost, 8,293 euros at stake. Nobody told the coach either one. It read the runs."
-- Sources: 24 orders, 3 at zero, 1 at -200: CHANGELOG v1. The -200 rule: CLAIMS "A discount above the max scores -200". 13 of 37, 8,293 EUR: CLAIMS "Detail questions" (84 TRAIN + own TRAIN v6 runs, regex-coded).
+"Two things. First, the judge and the money disagree. On the starting agent 24 orders passed the judge, but 3 were worth zero because Pablo never called price_quote, and one cost us 200 euros for a 20 percent discount the tool accepted. Second, sales die on a doubt. Same customer, two answers: when Pablo said 'I can't confirm that', she bought 0 of 45 times; when he stated the fact, 48 of 57. Nobody told the coach either one. It read the runs."
+- Sources: 24 orders, 3 at zero, 1 at -200: CHANGELOG v1. The -200 rule: CLAIMS "A discount above the max scores -200". 0 of 45 vs 48 of 57: CLAIMS "Same buyer, two answers" (public TRAIN buyer P-010, all saved TRAIN runs, observational).
 
 ## A2 as spoken · one change this afternoon, with its evidence (row 4, 35 s)
-"One sentence: 'That monthly price is final: Nimbus has no other fees.' It is a fact from the company documents. At 13:50 the gate rolled it back: not significant, and the branch broke the new discount limit. The coach fixed the limit alone, put the sentence back on top, and ran one pre-registered test on fresh runs: p equals 0.0072, plus 12,558 euros over 197 pairs, public sales from 23 to 31 of 36. Then it shipped."
+"One sentence: 'That monthly price is final: Nimbus has no other fees.' It is a fact from the company documents. At 13:50 the gate rolled it back: not significant, and the branch broke the new discount limit. The coach fixed the limit, put the sentence back on top, and ran one pre-registered test on fresh runs: p equals 0.0072, plus 12,558 euros over 197 pairs, public sales from 23 to 31 of 36. Then it shipped."
 - Sources: rollback p = 0.27 and discount_over_max: CHANGELOG v40. Limit fix: CHANGELOG v41, CLAIMS "v13 deployed 13:55". p = 0.0072, +12,558 EUR, 197 pairs, 23 -> 31 of 36: CHANGELOG v42, CLAIMS "v42 = r15".
 - If a later KEEP replaces it: {{FILL at 16:00: version, p, EUR, pairs from the newest `deployed` entry that passed stage 2}}.
 

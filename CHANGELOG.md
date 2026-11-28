@@ -2,6 +2,18 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v29 · 12:38 · rolled back
+made by:  coach
+evidence: race 5, fork coach/r5-stack (nodoubt + noexit) vs v6, 131 paired runs: decide.py CONTINUE (12 of 24 discordant won, CI [-50, +113]), TRAIN+SELECT +1%, own Spanish -23%; dropped (noexit alone is stronger)
+change:   nodoubt paragraph added and 'Be respectful... let them decide in their own time' replaced by the noexit move, as one edit
+result:   public set (14 of 20: TRAIN+SELECT) 72/131 valued sales, 42,316 EUR -> 68/131 valued sales, 42,879 EUR, over 262 runs · regressions: P-014, OWN-N02, OWN-N04, OWN-N06, OWN-N11, O-11, O-12, O-24, OWN-C11, O-28, O-40
+
+## v28 · 12:38 · rolled back
+made by:  coach
+evidence: race 5, fork coach/r5-yes-now vs v6, 133 paired runs: decide.py ROLLBACK invariant:price_mismatch (more no-quote orders than v6), 9 of 21 discordant won, CI [-91, +24]; TRAIN+SELECT -16%
+change:   appended after the unconditional-yes rule (L6.5 unchanged): a plain 'yes, place the order' or 'go ahead' to the order question is that yes, order at once
+result:   public set (14 of 20: TRAIN+SELECT) 74/133 valued sales, 43,636 EUR -> 60/133 valued sales, 36,547 EUR, over 266 runs · regressions: P-004, P-010, P-013, P-016, P-017, OWN-N02, OWN-N08, OWN-N11, OWN-N12, O-03, O-12, O-23, O-24, O-28, O-37, O-40
+
 ## v27 · 12:22 · rolled back
 made by:  coach
 evidence: race 5, fork coach/r5-phase1 vs v6, 133 paired runs: decide.py CONTINUE run_fail (14 of 32 discordant won, CI [-64, +34]), TRAIN+SELECT -4% (race 4 showed +9.7%: noise); dropped

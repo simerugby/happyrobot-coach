@@ -15,7 +15,7 @@ Before going up: Mission Control tab open, film C and D loaded and paused, the c
 | 7 | 3:45-4:00 | CHANGELOG.md scrolled top to bottom, then Mission Control | "{{FILL at 16:00: N}} changes today, {{FILL at 16:00: M}} rolled back before any customer saw them. The coach is not clever because it wins. It is safe because it loses in private." |
 
 ## A1 as spoken · what the coach found that we did not tell it (row 3, 30 s)
-"Two things. First, the judge and the money disagree. On the starting agent 24 orders passed the judge, but 3 were worth zero because Pablo never called price_quote, and one cost us 200 euros for a 20 percent discount the tool accepted. Second, sales die on a doubt. Same customer, two answers: when Pablo said 'I can't confirm that', she bought 0 of 45 times; when he stated the fact, 48 of 57. Nobody told the coach either one. It read the runs."
+"Two things. First, the judge and the money disagree. On the starting agent 24 orders passed the judge, but 3 were worth zero because Pablo never called price_quote, and one cost us 200 euros for a 20 percent discount the tool accepted. Second, sales die on a doubt. Same customer, two answers: when Pablo said 'I can't confirm that', the buyer bought 0 of 45 times; when he stated the fact, 48 of 57. Nobody told the coach either one. It read the runs."
 - Sources: 24 orders, 3 at zero, 1 at -200: CHANGELOG v1. The -200 rule: CLAIMS "A discount above the max scores -200". 0 of 45 vs 48 of 57: CLAIMS "Same buyer, two answers" (public TRAIN buyer P-010, all saved TRAIN runs, observational).
 
 ## A2 as spoken · one change this afternoon, with its evidence (row 4, 35 s)

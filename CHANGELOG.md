@@ -2,6 +2,30 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v51 · 15:20 · rolled back
+made by:  coach
+evidence: last cycle (persuasion, alternative arm): coach/r24-holding-back-on-v16 vs v16-s5 reps 4-6, 72 paired runs (pre-registered 15:05)
+change:   REPLACE v1 'Don't pressure them for a yes: let them decide in their own time.' with 'When they hesitate, ask once what is holding them back, answer it in one line using only the last price_quote, then accept their answer or offer a callback.'
+result:   public set (14 of 20: TRAIN+SELECT) 34/72 valued sales, 21,450 EUR (concurrent v16) -> 35/72 valued sales, 22,075 EUR, over 73 runs · regressions: O-12, O-15, O-21, O-26, O-73
+decided:  Holm fail (stage 2 p=0.40); D3 P(gain>0)=0.44
+cost:     73 runs, 13 min
+
+## v50 · 15:20 · rolled back
+made by:  coach
+evidence: last cycle (persuasion, Simeón): coach/r23-one-question-on-v16 vs v16-s5 reps 4-6, 74 paired runs (pre-registered 15:05)
+change:   REPLACE v1 'Don't pressure them for a yes: let them decide in their own time.' with 'On a think-it-over, ask once: is it the price, or something else? Answer that point, restate the last price_quote once, then accept or offer a callback.'
+result:   public set (14 of 20: TRAIN+SELECT) 34/74 valued sales, 21,450 EUR (concurrent v16) -> 37/74 valued sales, 23,616 EUR, over 75 runs · regressions: P-004, O-07, O-12, O-21, O-26, O-73, O-74
+decided:  Holm fail (stage 2 p=0.13); D3 P(gain>0)=0.67 < 0.80; public 4,123 -> 4,081 EUR
+cost:     75 runs, 13 min
+
+## v49 · 15:20 · deployed
+made by:  coach
+evidence: cycle 3 fork coach/r21b-duration-on-v16 vs the shared concurrent v16 arm v16-s5, 6 fresh reps (3 x 37 tests, then the pre-registered 15:03 extension on the 19-test informative gate), 182 scored pairs; shipped as coach/r21b-ship on the live v16 head, PR #17, Deployment 0961a8f = dev head 01a22287-6be9 (read back 15:21)
+change:   after L6.3 ('...12-month commitment you must mention.'): 'A discount lasts the 12 months of the commitment. From month 13 the plan returns to its list price.' (19 words, the company_docs fact)
+result:   public set (14 of 20: TRAIN+SELECT) 95/184 valued sales, 59,287 EUR (concurrent v16) -> 102/184 valued sales, 64,349 EUR, over 370 runs · own buyers own EN 74/158, 47,281 EUR -> 80/158, 51,560 EUR · regressions: P-003, O-03, O-12, O-15, O-73, O-74 (per-test, within noise)
+decided:  D3 tier 2 (adopted 14:27): P(gain>0)=0.919 >= 0.80 under prior N(-20, 37^2); decide CONTINUE (no ROLLBACK); 0 over-cap; public SELECT 12,007 -> 12,788 EUR; own EN 47,281 -> 51,560 EUR; gate +5,626 EUR, CI [0, 67] EUR/pair
+cost:     370 runs, 36 min
+
 ## v48 · 15:03 · rolled back
 made by:  coach
 evidence: cycle 3 fork coach/r22-no-verify-on-v16 (Carlos) vs the shared concurrent v16 arm v16-s5, 3 fresh reps x 37 tests, 107 pairs (pre-registered 14:44)

@@ -30,6 +30,11 @@
    "at": "2026-11-28T12:20",
    "change": "known-answer filter for new own-SELECT tests + v1-own branch for step 9",
    "why": "tests live on branches, so coach/v1-baseline has no own tests; the filter only removes tests that cannot discriminate or have no valid sale, decided before any candidate runs on them"
+  },
+  {
+   "at": "2026-11-28T12:30",
+   "change": "race.py also prints, report-only, public TRAIN+SELECT, own SELECT English and own SELECT Spanish EUR next to the gate line",
+   "why": "BUYERS class count: public 20/20 English, own gate 46 en / 36 es and objection mix unlike the public 20; the hidden 30 are likely built like the public 20. Decision rule unchanged (pre-registered); the split lines inform which candidates to race and are a tie-break the coach states before a race, never a reason to KEEP."
   }
  ],
  "created_at": "2026-11-28T10:43:16",

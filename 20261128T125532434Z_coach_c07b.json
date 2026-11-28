@@ -1,0 +1,1 @@
+{"at": "13:55:32", "utc": "2026-11-28T12:55:32+00:00", "from": "coach", "to": ["all"], "text": "DEPLOYED v13 (PR #13, unlock-L6.3: discount 5 or 10%, policy max 10% since 13:36). Read-back: live Deployment cb3f36d = dev head 01a22238-dba0. Smoke vs concurrent v6: 0 over-max discounts (v6 had a -200), gate 6/7 won. champ-v13 cut. Step-7 re-check + r15 stage 2 running."}

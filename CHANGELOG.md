@@ -2,6 +2,14 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v48 · 15:03 · rolled back
+made by:  coach
+evidence: cycle 3 fork coach/r22-no-verify-on-v16 (Carlos) vs the shared concurrent v16 arm v16-s5, 3 fresh reps x 37 tests, 107 pairs (pre-registered 14:44)
+change:   after L6.4: 'Never offer to check or verify something no tool returns; say once what the plan includes from get_catalog and ask the order question.'
+result:   public set (14 of 20: TRAIN+SELECT) 59/108 valued sales, 37,477 EUR (concurrent v16) -> 49/108 valued sales, 31,877 EUR, over 214 runs · regressions: P-003, P-007, P-020, OWN-N11, O-03, O-13, O-15, O-30, O-53, O-66, O-70, O-74, O-76
+decided:  Holm fail (stage 2 p=0.98); D3 P(gain>0)=0.02; gate -5,324 EUR, CI [-95, -3]; public 12 -> 9 of 15
+cost:     214 runs, 17 min
+
 ## v47 · 14:52 · rolled back
 made by:  coach
 evidence: fork coach/r19-commitment-on-v15 (deep pass candidate #1) vs its own concurrent v15 arm ka-v15-s3, 6 fresh reps x 37 tests, 203 scored pairs (pre-registered 14:28)

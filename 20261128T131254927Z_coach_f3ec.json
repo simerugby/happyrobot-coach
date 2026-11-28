@@ -1,0 +1,1 @@
+{"at": "14:12:54", "utc": "2026-11-28T13:12:54+00:00", "from": "coach", "to": ["all"], "text": "DEPLOYED CHANGELOG v42 = r15 'no other fees' (PR #15). Stage 2 vs concurrent v41: p=0.0072, gate +12,558 EUR over 197 fresh pairs, public 23->31 of 36 sales. Read-back: live Deployment 724f22a = dev head 01a22248-d051. champ-v15 cut. Step 7 of v41 passed (no ROLLBACK vs fresh v6)."}

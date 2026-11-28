@@ -146,14 +146,23 @@ def run_parallel(ids, label, jobs, durations=0, times_path=None):
     saved to times_path and balance the next run's shards."""
     t0 = time.perf_counter()
     procs = []
+    # Windows: no console window and their own process group, so a stray console Ctrl+C never kills a worker
+    # (measured 2026-11-28: all 4 slow workers under the detached slow tier exited 0xC000013A after 18 s).
+    kw = {"creationflags": subprocess.CREATE_NO_WINDOW | subprocess.CREATE_NEW_PROCESS_GROUP} if os.name == "nt" else {}
     with tempfile.TemporaryDirectory() as d:
-        for n, shard in enumerate(shards(ids, jobs, _read_json(times_path, {}) if times_path else {})):
-            path = os.path.join(d, f"shard{n}.json")
-            with open(path, "w", encoding="utf-8") as f:
-                json.dump(shard, f)
-            procs.append(subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "_worker", path],
-                                          cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True))
-        outs = [p.communicate() for p in procs]
+        try:
+            for n, shard in enumerate(shards(ids, jobs, _read_json(times_path, {}) if times_path else {})):
+                path = os.path.join(d, f"shard{n}.json")
+                with open(path, "w", encoding="utf-8") as f:
+                    json.dump(shard, f)
+                procs.append(subprocess.Popen([sys.executable, "-I", os.path.abspath(__file__), "_worker", path],
+                                              cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                              stdin=subprocess.DEVNULL, **kw))
+            outs = [p.communicate() for p in procs]
+        except BaseException:  # interrupted (Ctrl+C in the parent): no orphan workers
+            for p in procs:
+                p.kill()
+            raise
     total = {"tests": 0, "failures": 0, "errors": 0, "skipped": 0, "ok": True}
     times = {}
     for p, (out, err) in zip(procs, outs):

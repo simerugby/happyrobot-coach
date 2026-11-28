@@ -39,7 +39,9 @@ def split(runs, rng):
         rng.shuffle(rs)
         h = len(rs) // 2
         if h:
-            a[t], b[t] = rs[:h], rs[h:2 * h]
+            # renumber repeats: decide pairs by repeat number, so each half must count 1..h
+            a[t] = [dict(r, repeat=i + 1) for i, r in enumerate(rs[:h])]
+            b[t] = [dict(r, repeat=i + 1) for i, r in enumerate(rs[h:2 * h])]
     return a, b
 
 

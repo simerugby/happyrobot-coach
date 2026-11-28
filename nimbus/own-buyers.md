@@ -17,9 +17,10 @@
 | OWN-N11 | 01a221bb-430d-7538-9d10-32bc3b8645e7 | fiber 600 + 3 lines 20 GB | MID 65 | permanence (refuses 12-mo deal) | EN | FIB_600_2 + LINE_30 63 |
 | OWN-N12 | 01a221bb-43ac-7846-b6cf-9feebf8caa45 | fiber 600 + 2 lines + WiFi 2 floors | MID 62 | setup fee (none) | ES | FIB_600_2 + MESH 60 |
 
-## Measurement Northstars (NOT created: `northstar.manage` denied for Nacho's user)
-To create on prompt node `01a21e9c-d45d-790e-b765-9fbddade1eef` (branch `nacho-own`) by someone with the permission. None of the names contains "explicit yes", so `score.py` sale detection is unchanged.
-1. **Needs covered: the ordered plan covers every stated need** (notes, medium). Passes when the plan offered and ordered covers every stated need (fiber speed, lines and data, TV, whole-home WiFi); surplus at no extra cost is fine.
-2. **Within the stated budget** (notes, medium). Final monthly price proposed and ordered at or below the stated budget; passes if no budget was stated.
-3. **Every price said comes from the last price_quote** (tool, medium). Every monthly price or setup fee stated matches the latest `price_quote` result; no price before any quote.
-4. **At most one create_order per call** (tool, medium). `create_order` called 0 or 1 times.
+## Measurement checks (in code, not Northstars)
+The organizers keep Northstars locked (help desk, 11:46: the explicit-yes Northstar is the sale judge; build extra checks into the coach). So the 4 checks live in `nimbus/own_checks.py`, computed from the `create_order` arguments against the catalog and the stated needs/budget in `nimbus/own_buyers.json`, no LLM, no transcript reading:
+1. **needs**: ordered plan + extras cover stated fiber speed, lines, GB per line, whole-home WiFi, TV.
+2. **budget**: ordered monthly fee <= stated budget.
+3. **quote**: order's monthly fee equals the last `price_quote` (score.py `price_mismatch`, inverted).
+4. **one**: at most one `create_order`.
+`own_eur` = score.py value, zeroed when needs or budget fail. Run: `python -I nimbus/own_checks.py runs/nimbus/<branch>`.

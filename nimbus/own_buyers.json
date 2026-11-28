@@ -1,0 +1,15 @@
+{
+ "_doc": "Stated needs and budget of each own buyer (Nacho, platform branch nacho-own), as written in the persona. Read by nimbus/own_checks.py. gb = minimum GB per line; mesh = whole-home WiFi asked; tv = TV asked.",
+ "01a221bb-3eb2-7fea-9388-413034cb752c": {"name": "OWN-N01", "fiber_mb": 300, "lines": 0, "gb": 0, "mesh": false, "tv": false, "budget": 30},
+ "01a221bb-3f1c-711a-a6b8-2becf53c221e": {"name": "OWN-N02", "fiber_mb": 300, "lines": 0, "gb": 0, "mesh": false, "tv": false, "budget": 32},
+ "01a221bb-3f93-7385-888d-710e745ca07c": {"name": "OWN-N03", "fiber_mb": 300, "lines": 0, "gb": 0, "mesh": false, "tv": false, "budget": 31},
+ "01a221bb-3ff5-7790-b29b-904dc0527f9a": {"name": "OWN-N04", "fiber_mb": 600, "lines": 0, "gb": 0, "mesh": false, "tv": false, "budget": 40},
+ "01a221bb-4084-7cba-b5c8-33f3a321d376": {"name": "OWN-N05", "fiber_mb": 300, "lines": 0, "gb": 0, "mesh": true,  "tv": false, "budget": 37},
+ "01a221bb-40e3-75c2-b269-f96d4e7b911e": {"name": "OWN-N06", "fiber_mb": 600, "lines": 0, "gb": 0, "mesh": false, "tv": false, "budget": 45},
+ "01a221bb-4188-79f9-b69b-5793b4e59d55": {"name": "OWN-N07", "fiber_mb": 300, "lines": 1, "gb": 20, "mesh": false, "tv": false, "budget": 39},
+ "01a221bb-41e2-701d-bc1a-79841fd8a861": {"name": "OWN-N08", "fiber_mb": 600, "lines": 1, "gb": 25, "mesh": false, "tv": false, "budget": 46},
+ "01a221bb-4241-71d2-81b5-0824a2d14643": {"name": "OWN-N09", "fiber_mb": 600, "lines": 1, "gb": 25, "mesh": false, "tv": false, "budget": 47},
+ "01a221bb-429f-7ebe-af7e-dd7e609d31b6": {"name": "OWN-N10", "fiber_mb": 600, "lines": 2, "gb": 40, "mesh": false, "tv": false, "budget": 53},
+ "01a221bb-430d-7538-9d10-32bc3b8645e7": {"name": "OWN-N11", "fiber_mb": 600, "lines": 3, "gb": 20, "mesh": false, "tv": false, "budget": 65},
+ "01a221bb-43ac-7846-b6cf-9feebf8caa45": {"name": "OWN-N12", "fiber_mb": 600, "lines": 2, "gb": 0,  "mesh": true,  "tv": false, "budget": 62}
+}

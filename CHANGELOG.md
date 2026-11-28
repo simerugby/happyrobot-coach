@@ -2,6 +2,30 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v45 · 14:42 · rolled back
+made by:  coach
+evidence: family 1 fork coach/r18-unlock-L6.2-one-concession vs the shared concurrent v15 arm, 212 scored pairs
+change:   L6.2 reworded: one concession per objection, setup waiver first, discount only if they still object
+result:   public set (14 of 20: TRAIN+SELECT) 116/222 valued sales, 70,952 EUR -> 108/222 valued sales, 67,860 EUR, over 444 runs · regressions: O-03, O-12, O-13, O-19, O-23, O-26, O-30, O-34, O-53, O-55, O-60, O-66, O-70, O-74, O-76
+decided:  no Holm pass (stage 2 p=0.59), D3 P=0.32; gate -1,076 EUR, own EN -3,962
+cost:     444 runs, 23 min
+
+## v44 · 14:42 · rolled back
+made by:  coach
+evidence: family 1 fork coach/r17-clean-on-v15 (deletions only) vs the shared concurrent v15 arm, 218 scored pairs
+change:   deleted: the scoping-session meta line, the self-intro instruction, 'don't waste their time... best plan... unlimited data...', the 'around 50 euros' anchor, 'Every call is an opportunity...', and 'let them decide in their own time / use create_order with the plan they chose'
+result:   public set (14 of 20: TRAIN+SELECT) 116/222 valued sales, 70,952 EUR -> 124/222 valued sales, 76,216 EUR, over 444 runs · regressions: P-007, O-03, O-12, O-13, O-19, O-26, O-30, O-53, O-55, O-74
+decided:  no Holm pass (stage 2 p=0.21); D3 tier 2 not met (P(gain>0)=0.72 < 0.80); gate +3,234 EUR, CI [-19, +47]
+cost:     444 runs, 23 min
+
+## v43 · 14:42 · deployed
+made by:  coach
+evidence: family 1 on top of v15 (pre-registered 14:16, Holm across r14b/r17/r18, one shared concurrent v15 arm ka-v15-s2, 6 fresh reps x 37 tests incl. Bluewave buyers O-70/73/74/76); r14b-bluewave-on-v15 KEEPs by Simeón's D2 rule (adopted 14:26, 'point estimate on 24 pairs'); shipped as the identical find/replace on the live head (coach/r14b-ship), PR #16 change list = Prompt node only, merged, read back: live Deployment a2dda30 = development-branch head 01a22264-7f6c; champ-v16 cut
+change:   before L6.3 (unchanged): 'When they say another company offers less, ask what they pay today and what they need, then quote the covering plan; only if they still prefer the other offer, quote 10% off: it lasts the 12-month commitment, then list price.'
+result:   public set (14 of 20: TRAIN+SELECT) 110/216 valued sales, 67,928 EUR (concurrent v15) -> 117/216 valued sales, 74,013 EUR, over 888 runs · own buyers own SELECT English 52,654 -> 58,473 EUR over 180 paired runs · regressions: P-020, OWN-N11, O-03, O-12, O-15, O-19, O-28, O-30, O-55, O-66
+decided:  D2 KEEP (point estimate, not a significance test): Bluewave pairs summed +2,964 EUR over 20 scored pairs (O-70 +500, O-73 +1,876, O-74 0, O-76 +588), full gate +3,301 EUR >= 0 (CI [-27, +59] per pair), no decide.py ROLLBACK, 0 over-cap discounts, public 15,274 -> 15,540; stage 2 p=0.24 (no Holm pass); r17 p=0.21 (P=0.72), r18 p=0.59 not shipped
+cost:     888 runs (222 per arm), 23 min
+
 ## v42 · 14:12 · deployed
 made by:  coach
 evidence: fork coach/r15-nofees-on-r13 (the 'no other fees' line, positive twice vs concurrent v6 as r6-nofees) on top of v41; STAGE 2 pre-registered 13:54 (Simeón's one stage-2 shot, alpha 0.025 as the idea's second stage-2 test): 6 fresh reps on the 33 on-model English gate tests next to a concurrent r13 (= v41) arm, launched in the same minute, 197 pairs; rebased onto the live head (coach/r15-rebased), PR #15 change list = Prompt node only, merged, read back: live Deployment 724f22a = development-branch head 01a22248-d051; champ-v15 cut

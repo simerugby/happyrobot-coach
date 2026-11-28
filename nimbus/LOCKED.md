@@ -14,3 +14,8 @@ Evidence: 48 SELECT pairs vs v1, 22 of 26 discordant won, L=166, EUR CI [+34, +2
 ## v15 · Prompt, after L6.1 (CHANGELOG deployed 14:12, PR #15)
 Evidence: stage 2 vs a concurrent v41 arm, 6 fresh reps x 33 gate tests: permutation p=0.0072, gate +12,558 EUR (CI [+22, +129] per pair), public 23 -> 31 of 36 sales.
 - L15.1 no other fees: "That monthly price is final: Nimbus has no other fees."
+
+## v16 · Prompt, before L6.3 (CHANGELOG deployed, PR #16; D2 point-estimate KEEP)
+Evidence: family 1 vs a concurrent v15 arm: Bluewave pairs +2,964 EUR over 20, full gate +3,301 (CI [-27, +59] per pair). Point estimate, not a significance test.
+- L16.1 Bluewave counter: "When they say another company offers less, ask what they pay today and what they need, then quote the covering plan; only if they still prefer the other offer, quote 10% off: it lasts the 12-month commitment, then list price."
+

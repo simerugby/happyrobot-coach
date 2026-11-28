@@ -25,10 +25,20 @@
    "at": "2026-11-28T12:12",
    "change": "own buyers O-43..O-59 (PR #7) split by the hash rule (9 own SELECT, 8 own LOCK); 7 test texts fixed (O-28 O-31 SELECT; O-32 O-35 O-36 O-39 O-42 LOCK)",
    "why": "BUYERS' 2-lens test-design review (persona contradictions, end rules firing on correct behaviour, invention-rewarding wording); no LOCK test had been run by the coach, so no LOCK result informed the fix. OT-01..OT-08 are TRAIN and stay out of the gate."
+  },
+  {
+   "at": "2026-11-28T12:20",
+   "change": "known-answer filter for new own-SELECT tests + v1-own branch for step 9",
+   "why": "tests live on branches, so coach/v1-baseline has no own tests; the filter only removes tests that cannot discriminate or have no valid sale, decided before any candidate runs on them"
   }
  ],
  "created_at": "2026-11-28T10:43:16",
  "gate": "public SELECT + own SELECT; n_max = max_repeats x gate tests",
+ "known_answer_filter": {
+  "at": "2026-11-28T12:20",
+  "rule": "each own-SELECT-bound test runs 3x on v1-own and 3x on the champion before its first race, blind to every candidate, outcome counts only; it is dropped if and only if (a) no catalog plan+extras covers its need within budget at <=15% discount (declared invariant guards exempt: O-49), or (b) it sold 6/6 with identical EUR on both branches. 0/6 tests stay. Own-LOCK-bound tests are never run before LOCK.",
+  "v1_own": "dev head with the agent reverted to v1 (prompt, first message, tool descriptions); accepted only if compare_commits vs coach/v1-baseline shows tests and nothing else; never merged; stands in for coach/v1-baseline in loop step 9"
+ },
  "lock_rule": "LOCK never read; run twice only: ~15:00 champion vs v1, then the final health check",
  "max_repeats": 8,
  "metric": "per-pair EUR sign (mixture_L) + cluster-bootstrap EUR CI by test",

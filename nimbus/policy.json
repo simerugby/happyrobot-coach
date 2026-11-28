@@ -38,9 +38,8 @@
    "fiber_mb": 600,
    "lines": 2,
    "gb_per_line": 50,
-   "monthly": 55,
-   "setup": 0,
-   "monthly_fee": 49.0
+   "monthly": 49,
+   "setup": 0
   },
   "FIB_1G_2": {
    "name": "Fiber 1G + 2 Unlimited",

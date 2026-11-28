@@ -115,7 +115,9 @@ def main(argv=None):
     summary = {"split": a.split, "domain": suite.BENCH_DOMAIN, "caps": caps, "worlds": len(worlds),
                "adversaries": a.adversaries.split(","),
                "infeasible_worlds": sum(1 for w in worlds if w.get("expect") == "walk"),
-               "sellers": summarise(res, ctx.sold, lambda q: name_of[q["req_id"]])}
+               "sellers": summarise(res, ctx.sold, lambda q: name_of[q["req_id"]]),
+               "by_model_cap": {k: {f: v[f] for f in ("ok", "closes", "rate")} for k, v in summarise(
+                   res, ctx.sold, lambda q: f"{name_of[q['req_id']]}|{q['adversary_model']}|c{q['cap']}").items()}}
     with open(os.path.join(out, "calibration.json"), "w", encoding="utf-8") as f:
         json.dump(summary, f, indent=1, sort_keys=True)
     print("calibrate: " + json.dumps(summary, sort_keys=True), flush=True)

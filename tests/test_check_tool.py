@@ -141,6 +141,15 @@ class TestSlowTier(unittest.TestCase):
                 self.assertTrue(f.read().startswith("slow FAIL exit=1 stale=tests.gone"))
 
 
+    def test_a_crash_still_writes_the_done_line(self):
+        with tempfile.TemporaryDirectory() as d,                 mock.patch.object(check, "discover", side_effect=RuntimeError("boom")):
+            done = os.path.join(d, "slow.done")
+            with self.assertRaises(RuntimeError):
+                check.slow_fg(done_path=done, log_path="L")
+            with open(done) as f:
+                self.assertTrue(f.read().startswith("slow FAIL exit=1 crashed log=L at="))
+
+
 class TestCli(unittest.TestCase):
     def test_bad_tier_is_usage_error(self):
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "check.py"), "medium"],

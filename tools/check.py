@@ -12,8 +12,8 @@ CLI (from the repo root):
   python -I tools/check.py all    fast, then slow in the background (slow only if fast is green)
   --fg            run the slow tier in the foreground instead (all: fast + slow = the full suite)
   --durations N   print the N slowest tests of the tiers run in the foreground
-  --jobs N        fast-tier worker processes (default 4); tests of one class share a worker
-  --out DIR       slow-tier log and done file, fast-tier `fast-times.json` (default runs/check; $COACH_CHECK_DIR)
+  --jobs N        worker processes per tier (default 4); tests of one class share a worker
+  --out DIR       slow-tier log and done file, `fast-times.json`, `slow-times.json` (default runs/check; $COACH_CHECK_DIR)
 Tiers: `tools/check_tiers.json` lists the slow tests by test-id prefix (module, class or method), each with its
 measured seconds; every other discovered test is fast. A prefix that matches no test is an error, so the two tiers
 always add up to the discovered suite. Background slow tier: `<out>/slow-<stamp>.log`, then one line in
@@ -265,24 +265,31 @@ def fast(durations=0, jobs=None, out_dir=None):
     return 1 if fails else 0
 
 
-def slow_fg(durations=0, done_path=None, log_path=None, stream=None):
-    tests = discover()
-    f_ids, s_ids, stale = split([t.id() for t in tests], load_tiers())
-    if stale:
-        line = "slow FAIL exit=1 stale=" + ",".join(stale)
-        print(line + "; next: remove them from tools/check_tiers.json", file=sys.stderr)
-        code, summary = 1, None
-    else:
-        keep = set(s_ids)
-        summary = run_tests([t for t in tests if t.id() in keep], "slow", durations, stream)
-        code = 0 if summary["ok"] else 1
-        line = (f"slow {'PASS' if code == 0 else 'FAIL'} exit={code} tests={summary['tests']} "
-                f"failures={summary['failures']} errors={summary['errors']} skipped={summary['skipped']} "
-                f"wall={summary['wall']}s")
-    if done_path:
-        stamp = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
-        with open(done_path, "w", encoding="utf-8") as f:
-            f.write(f"{line} log={log_path} at={stamp}\n")
+def slow_fg(durations=0, done_path=None, log_path=None, stream=None, jobs=1, out_dir=None):
+    """The slow tier; jobs > 1 spreads its classes over worker processes. Always writes the done line."""
+    line, code = "slow FAIL exit=1 crashed", 1
+    try:
+        tests = discover()
+        f_ids, s_ids, stale = split([t.id() for t in tests], load_tiers())
+        if stale:
+            line = "slow FAIL exit=1 stale=" + ",".join(stale)
+            print(line + "; next: remove them from tools/check_tiers.json", file=sys.stderr)
+        else:
+            if jobs > 1:
+                times = os.path.join(out_dir or os.path.join(ROOT, "runs", "check"), "slow-times.json")
+                summary = run_parallel(s_ids, "slow", jobs, durations, times)
+            else:
+                keep = set(s_ids)
+                summary = run_tests([t for t in tests if t.id() in keep], "slow", durations, stream)
+            code = 0 if summary["ok"] else 1
+            line = (f"slow {'PASS' if code == 0 else 'FAIL'} exit={code} tests={summary['tests']} "
+                    f"failures={summary['failures']} errors={summary['errors']} skipped={summary['skipped']} "
+                    f"wall={summary['wall']}s")
+    finally:  # a crash still ends the wait: the done line says `crashed`
+        if done_path:
+            stamp = datetime.datetime.now().astimezone().isoformat(timespec="seconds")
+            with open(done_path, "w", encoding="utf-8") as f:
+                f.write(f"{line} log={log_path} at={stamp}\n")
     return code
 
 
@@ -305,8 +312,9 @@ def launch_background(argv, out_dir, name="slow"):
     return p.pid, log, done
 
 
-def slow_bg(out_dir, durations=0):
-    argv = [sys.executable, "-I", os.path.abspath(__file__), "slow", "--fg", "--durations", str(durations)]
+def slow_bg(out_dir, durations=0, jobs=1):
+    argv = [sys.executable, "-I", os.path.abspath(__file__), "slow", "--fg", "--durations", str(durations),
+            "--jobs", str(jobs), "--out", out_dir]
     pid, log, done = launch_background(argv, out_dir)
     print(f"slow: started in background pid={pid}\n  log  {log}\n  done {done} (one line when it ends)")
     return 0
@@ -321,7 +329,7 @@ def main(argv=None):
     ap.add_argument("tier", choices=["fast", "slow", "all"])
     ap.add_argument("--fg", action="store_true", help="run the slow tier in the foreground")
     ap.add_argument("--durations", type=int, default=0, metavar="N")
-    ap.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help="fast-tier worker processes")
+    ap.add_argument("--jobs", type=int, default=DEFAULT_JOBS, help="worker processes per tier")
     ap.add_argument("--out", default=os.environ.get("COACH_CHECK_DIR") or os.path.join(ROOT, "runs", "check"))
     ap.add_argument("--done", help=argparse.SUPPRESS)  # set by the background launcher
     ap.add_argument("--log", help=argparse.SUPPRESS)
@@ -332,8 +340,8 @@ def main(argv=None):
         if a.tier == "fast" or code:
             return code
     if a.fg:
-        return slow_fg(a.durations, a.done, a.log)
-    return slow_bg(a.out, a.durations)
+        return slow_fg(a.durations, a.done, a.log, jobs=a.jobs, out_dir=a.out)
+    return slow_bg(a.out, a.durations, a.jobs)
 
 
 if __name__ == "__main__":

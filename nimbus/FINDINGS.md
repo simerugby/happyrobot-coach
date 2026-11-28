@@ -2,16 +2,21 @@
 
 Each line: the finding, the evidence (run ids on the Nimbus workflow), and what the coach did with it. TRAIN runs are cited by content; SELECT runs only by outcome. Baseline = `development-branch` at commit 01a21e9c-d58f, 42 runs (TRAIN+SELECT ×3), 10:45–10:52.
 
-## Points table · live v6, TRAIN + own TRAIN read by content (12:41, OT-09..OT-18 added)
-EUR at stake = lost runs x EUR of the sale that fits (12 x monthly + setup, catalog). Gate types are counted on the bus, never read.
+## Hurdle-path table · live v6, TRAIN + own TRAIN (OT-01..18) by content (scout C6, 13:15)
+`python -I nimbus/hurdles.py runs/nimbus/development-branch runs/nimbus/champ-v6-r5 runs/nimbus/coach/v6-rules-yes`: 84 unique runs (deduplicated by run id), 41 lost. The row is the hurdle open when the sale died. Regex coding, spot-checked on P-014 and P-008. EUR at stake = lost runs x (12 x last quoted monthly + setup due). Public-20 prevalence comes from the class counts in context/OWN-BUYERS.md (mix.py plus the classifier; no persona text).
 
-| # | buyer type (runs read) | lost / runs | EUR at stake | race |
-|---|---|---|---|---|
-| 1 | wants 1 Gb but not the bundled lines: Pablo says "no 1 Gb without lines" or adds a line (OT-06, OT-05, P-008, OT-10) | 8 / 13 | 7,568 | r5-surplus rolled back; open |
-| 2 | "think it over / ask my partner": Pablo accepts the delay, never asks what is unsure (OT-01 0/3, OT-13, OT-16, OT-17 0/2) | 7 / 10 | 5,600 | r5-noexit (repeats 4-5 running) |
-| 3 | unlisted detail (mesh, VAT, series, coverage, split billing): "I can't confirm" (P-009, P-010, P-013, OT-11 0/2, OT-15 0/2, OT-18) | 9 / 13 | 5,400 | r6 nofees; r7-quote-fields (final price / charges from the quote) |
-| 4 | competitor or price push while the quote already fits the budget: Pablo discounts, the discount brings the 12-month commitment, buyer refuses it (OT-03 0/3, OT-04, OT-02) | 5 / 9 | 2,893 | r6-price-hold |
-| 5 | hang-up right after the opener (P-006) | 1 / 2 | 348 | r5-opener2 rolled back |
+| death hurdle | lost / runs | distinct buyers | EUR at stake | winnable (true answer exists) | seen in public TRAIN | public-20 prevalence | top paths · run ids |
+|---|---|---|---|---|---|---|---|
+| detail question | 13 / 37 | 7: P-009, P-010, P-013, P-014, OT-03, OT-17, OT-18 | 8,293 | split: fees, commitment, install, number kept: yes (company_docs). VAT, channels, upload, mesh coverage, call terms: no source | yes | product question 7/20 | detail (6); lines > detail (2) · 4422e854, 042c8135, e2932f7b, 35e99a7a |
+| fit/lines | 10 / 14 | 7: P-008, OT-01, OT-05, OT-06, OT-10, OT-15, OT-18 | 7,546 | yes: a covering plan exists in get_catalog (surplus lines included) | yes | need mix: fiber+1 4, 3+ lines 1, no need 2 | lines (8) · d3147837, 3cc57a71, 4355667b, 751536ef |
+| think-it-over | 6 / 7 | 5 OT twins | 4,635 | no fact needed | twin-only | 0/20 | kill line: not raced |
+| price | 3 / 3 | P-008 | 3,063 | yes once the redundant line is dropped (69 fits) | yes | price 3 + setup 3 | detail > price: the 81 quote · efc9028d, 814e7519, 4251002d |
+| competitor | 3 / 5 | 3 OT twins | 2,468 | no fact needed | twin-only | 1/20 | kill line: not raced |
+| none raised | 4 / 8 | P-006, OT-06, OT-11 | 2,258 | - | yes | - | brush-off before any offer · f9081230, 3ae73732 |
+| commitment | 2 / 10 | P-010, OT-03 | 958 | yes: company_docs + discount_policy id 1 | yes | permanence 1/20 | 12022814, 538a3665 |
+
+**Top winnable public path: fit/lines, then a terms question (with price as its symptom).** P-008 on r5-surplus had its line framing fixed (69, the second line at no extra cost), then lost on cancellation terms. Fix set, as one bundle (C7): the covering-plan rule (cheapest plan whose fiber and lines cover every stated need, surplus included, no extra the plan already covers) plus the true terms answer (no commitment without a discount, 12 months with one; no other fees apart from the setup fee the quote shows). Pending: the verbatim company_docs row ids (S15).
+**Noise floor:** at an SD of about 248 EUR per pair, the minimum detectable effect is 2.8 x 248 / sqrt(n): 63 EUR per pair at 120 pairs, 110 at 40. Free A/A: decide.py(development-branch, coach/v6-rules-yes), the same v6 prompt on both sides, returns ROLLBACK invariant:price_mismatch on 1 flagged run vs 0. The C9 offline A/A rate is the coach's (pending).
 
 ## Scoring traps (an order that looks like a sale but scores 0 or less)
 1. **Orders with no `price_quote` score 0, though the Northstar passes.** Pablo quoted from the catalog in his head and ordered. The auditor graded "explicit yes" passed; the README counts an order only if it matches the last `price_quote`. TRAIN P-006 run 4598f77e and bc7ab1fc (FIB_300, 29 EUR, no quote): 2 of 3 P-006 sales are worth 0. SELECT: the same flag on 2 of 30 champion runs. → candidate v2b ("prices come only from price_quote").

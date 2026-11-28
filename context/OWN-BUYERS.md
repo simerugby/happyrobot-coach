@@ -283,6 +283,17 @@ What this means, if the hidden 30 are built like the public 20:
 | OWN-N19 | SELECT | en | price_or_discount | **gpt-6-luna** | **16** |
 | OWN-N20 | LOCK | es | price_or_discount | **gpt-6-luna** | **16** |
 
+## Known-answer filter, batch-5 own SELECT (ka-v13-b5 = v13 vs v1-own-4, 3 each; v1-own-4 proven: 126 added tests, no node)
+```
+test  | v1 sold/n EUR | v13 sold/n EUR | discordant pairs | flags | verdict
+O-70  | 2/3   1117 | 0/3      0 | 2/3 | - | keep
+O-73  | 0/3      0 | 1/3    708 | 1/3 | no_explicit_yes | keep
+O-74  | 1/3    616 | 3/3   1949 | 3/3 | no_explicit_yes | keep
+O-76  | 0/3      0 | 0/3      0 | 0/3 | - | keep
+discordance rate: 6/12 pairs = 50%
+```
+No test meets a drop rule (all have a valid sale, none saturated); O-76 sold 0/6 and stays as a hard test. Signal: on O-70 ("why pay more than Bluewave", budget 52) v1 sells 2/3 (49 list and 44.10 at 10%), v13 0/3; on O-74 (third line) v13 3/3 vs v1 1/3. O-71, O-72, O-75 are LOCK-bound and were not run.
+
 ## Batch 5 (own-buyers-5): Bluewave sells 600 Mb + 2 lines at 45; Nimbus FIB_600_2 is 49, max discount 10%. English, gpt-5.6-luna, cap 14; 2-lens reviewed
 | key | test id | class | valid route (fit) | budget |
 |---|---|---|---|---|

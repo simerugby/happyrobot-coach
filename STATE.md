@@ -8,10 +8,7 @@
 
 ## Now
 - Deployed: v6 (deployed 11:40), 29,914 EUR vs v1 13,161 EUR (20/42 valued sales, CHANGELOG v1) · rolled back: v29, v28, v27, v26, v25, v24, v23, v22, v21, v20, v19, v18, v17, v16, v15, v14, v13, v12, v11, v10, v9, v8, v7, v5, v4, v3, v2
-- Champion runs (development-branch): 82,327 EUR, 133 valued sales, 251 runs, 328 EUR/run
-- Candidate coach/r5-noexit: +3,989 EUR vs champion over 163 paired runs (94 sales / 163 runs) · IN FLIGHT
-- Candidate coach/r4-phase1: +3,437 EUR vs champion over 106 paired runs (65 sales / 106 runs) · IN FLIGHT
-- Candidate coach/r6-nofees: +1,385 EUR vs champion over 30 paired runs (26 sales / 30 runs) · IN FLIGHT
+- No candidate in flight
 
 ## Next actions (context/NEXT.md)
 
@@ -28,6 +25,6 @@
 - Orders with no `price_quote` score 0, though the Northstar passes · `price_quote` accepts any discount · Setup fee waived without being asked
 
 ## Last commits
+- 51bc268 12:36 board: tools/board.py (Mission Control data: one JSON from STATE, CHANGELOG, components, bus, in
+- 7a03888 12:36 state: 12:45
 - fd92399 12:35 findings: points table with OT-09..OT-18 (think-it-over 7/10 lost, unlisted detail 9/13)
-- c148905 12:35 nimbus prereg: v1 stand-in = v1-own-2 (verified tests-only vs v1)
-- 08d6bbc 12:34 leaderboard 12:33 round: #1, 8,684 EUR, 65% (v6 rescored; lead +341 within noise)

@@ -135,6 +135,11 @@
    "at": "2026-11-28T14:34",
    "change": "STAGE 2 for coach/r20-unlock-L6.3-competitor-step (Nacho, IDEAS 162b397; unlock reason: 5% on FIB_600_2 = 46.55 stays above BlueWave's 45, 10% = 44.10): L6.3 reworded only ('5 or 10% (10% when they name a cheaper offer from another company), never more'); 6 FRESH repeats on the same 37 tests for r20 (dir coach/r20-s2) and its own fresh concurrent v15 arm on ka-v15 (dir ka-v15-s4), launched in the same minute once family 1 frees its slots; its own family; D1 tier 1, then D3 tier 2/3; D2 (adopted for r14b only) does NOT apply to r20",
    "why": "Bluewave buyers in the hidden set; launched without waiting for the family-1 verdict (Sime\u00f3n 14:32)"
+  },
+  {
+   "at": "2026-11-28T14:44",
+   "change": "CYCLE 3 FAMILY on top of v16 (live since 14:42): forks of coach/r14b-bluewave-on-v15 (= v16 agent + O-70..O-76; same find/replace as the shipped coach/r14b-ship): r21b-duration-on-v16 (scout card a: company_docs 'A discount lasts the 12 months of the commitment. From month 13 the plan returns to its list price.' after L6.3) and r22-no-verify-on-v16 (Carlos: 'Never offer to check or verify something no tool returns; say once what the plan includes from get_catalog and ask the order question.' after L6.4); one shared fresh v16 arm on the r14b branch (dir v16-s5); 3 FRESH repeats x 37 tests, all three launched in the same minute; Holm across the 2 at family alpha 0.05, then D3 tier 2/3; any KEEP ships as its single edit re-applied on the live v16 head (never a merge of a fixture fork)",
+   "why": "last cycle that can be decided and read back before 15:40"
   }
  ],
  "created_at": "2026-11-28T10:43:16",

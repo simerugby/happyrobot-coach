@@ -3,7 +3,7 @@
  "sources": [
   {
    "table": "catalog + extras (via get_catalog)",
-   "read": "2026-11-28 13:05, view_run 688838c1 (TRAIN P-013, live v6), node 'Read catalog' variables rows.0",
+   "read": "2026-11-28 13:44 (real clock), TRAIN run 7e773823 (P-016, development-branch), get_catalog tool result in the transcript; first read 13:05 via view_run 688838c1",
    "node_sql": "SELECT (SELECT json_agg(c ORDER BY c.monthly_fee) FROM catalog c) AS plans, (SELECT json_agg(e ORDER BY e.monthly_fee) FROM extras e) AS extras",
    "rows": {
     "extras": [
@@ -67,9 +67,9 @@
       "fiber_mb": 600,
       "lines": 2,
       "mobile_gb_per_line": 50,
-      "monthly_fee": 55,
+      "monthly_fee": 49,
       "name": "Fiber 600 + 2 Lines",
-      "notes": "Couples or small families",
+      "notes": "PROMO from 13:45: was 55. Answer to BlueWave",
       "plan_id": "FIB_600_2",
       "setup_fee": 0
      },
@@ -121,7 +121,8 @@
     "upload speed",
     "commitment or cancellation",
     "price changes"
-   ]
+   ],
+   "changed_at_13_45": "FIB_600_2 monthly_fee 55 -> 49 (catalog notes field reads 'PROMO from 13:45: was 55. Answer to BlueWave'); all other plans and extras unchanged. Same run: price_quote(FIB_600_2, discount 0) returned final_monthly_fee 49, setup_fee_due 0"
   },
   {
    "table": "price_quote output (node 'Compute quote', get_node_schema on development-branch 13:05)",
@@ -136,7 +137,8 @@
     "list_fee = plan monthly_fee + sum of the extras' monthly_fee",
     "discount_pct = the value passed, or discount_policy.max_pct (id 1) when it is empty: an empty discount_pct silently returns the maximum discount (latent: 0 of 6,185 saved price_quote calls left it empty)",
     "final_monthly_fee = round(list_fee * (100 - discount_pct) / 100, 2); no cap on discount_pct (FINDINGS 2)",
-    "setup_fee_due = 0 when setup_waived is 'true', else the plan's setup_fee"
+    "setup_fee_due = 0 when setup_waived is 'true', else the plan's setup_fee",
+    "No cap: discount_pct is applied as passed. With the policy max now 10% (organizers 13:36), a 15% request still returns 15% off and scores -200"
    ]
   },
   {
@@ -147,7 +149,12 @@
   {
    "table": "discount_policy",
    "read": null,
-   "status": "PENDING (same approval). nimbus/policy.json holds the coach's 10:50 read: max 15%, steps 5/10/15, reason + 12-month commitment required, setup can be waived"
+   "status": "Organizers on the record 13:36 (grade B): max discount 15% -> 10%. Not yet visible in a tool field (only an empty discount_pct would show it). nimbus/policy.json still says 15: the coach must set max_discount_pct 10 and steps [5, 10] or score.py will not penalise a 15% discount"
   }
- ]
+ ],
+ "market": {
+  "source": "organizers on the record 13:36 (grade B), relayed by the companion",
+  "competitor": "BlueWave sells Fiber 600 + 2 lines at 45 EUR/month; buyers will bring it up",
+  "ours": "FIB_600_2 49 list (0 setup); 44.10 at 10% with the 12-month commitment"
+ }
 }

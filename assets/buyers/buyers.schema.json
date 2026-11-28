@@ -57,7 +57,7 @@
         "seller_open": {"type": "number", "minimum": 0}, "seller_limit": {"type": "number", "minimum": 0},
         "reservation_price": {"type": "number", "minimum": 0}, "target_price": {"type": "number", "minimum": 0},
         "budget": {"type": "number", "minimum": 0}, "opening_ask": {"type": "number", "minimum": 0},
-        "reservation_reason": {"type": "string"}, "constraint": {"type": "string"}, "feasible": {"type": "boolean"}
+        "reservation_reason": {"type": "string"}, "constraint": {"type": "string"}, "price_feasible": {"type": "boolean"}, "feasible": {"type": "boolean"}
       }
     },
     "objections": {

@@ -12,6 +12,7 @@ import hashlib
 RULE = "stratified_by_archetype"
 PANEL_SHARE = 2      # REVIEW-FINDINGS #4 #40: the panel holds about n_max / 2 scenarios
 PER_WORLD = 4        # STRATEGY §4/§5: 2 caps x 2 adversary models per world (wiring.CAPS x wiring.ADVERSARY_MODELS)
+WALK_SHARE = 1 / 6   # the bank's declared infeasible share: one floor level of six (assets/buyers/axes.json, D10)
 
 
 def _u(*parts):
@@ -75,11 +76,19 @@ def sample(worlds, n_worlds, seed, key):
     for w in worlds:
         by.setdefault(w["archetype"], []).append(w)
     quota = allocate({a: len(v) for a, v in by.items()}, n_worlds)
-    out = []
-    for a in sorted(by):
-        ranked = sorted(by[a], key=lambda w: _u(seed, key, w["world_id"]))
-        out += ranked[:quota[a]]
-    return sorted(out, key=lambda w: w["world_id"])
+    ranked = {a: sorted(by[a], key=lambda w: _u(seed, key, w["world_id"])) for a in by}
+    out = {a: ranked[a][:quota[a]] for a in sorted(by)}
+    # stratified by floor too (N1, READINESS risk 3): at most WALK_SHARE of the seats go to infeasible worlds;
+    # an excess walker gives its seat to the next feasible world of its own archetype, in seeded order
+    cap = int(sum(quota.values()) * WALK_SHARE + 1e-9)
+    walkers = sorted((w for a in out for w in out[a] if w.get("expect") == "walk"),
+                     key=lambda w: _u(seed, key, "walk", w["world_id"]))
+    for w in walkers[cap:]:
+        a = w["archetype"]
+        spare = [x for x in ranked[a] if x.get("expect") != "walk" and x not in out[a]]
+        if spare:
+            out[a] = [spare[0] if x is w else x for x in out[a]]
+    return sorted((w for a in out for w in out[a]), key=lambda w: w["world_id"])
 
 
 class Panel:

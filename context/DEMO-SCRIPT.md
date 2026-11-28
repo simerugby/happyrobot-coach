@@ -36,7 +36,7 @@ Before going up: Mission Control tab open, film C and D loaded and paused, the c
 - "Most changes lost": {{FILL at 16:00: M of N}} rolled back (CHANGELOG.md counts; 40 of 44 at 14:42).
 - "The gate was too strict": measured by self-comparison (CLAIMS "Margin-3 rule" and "Two-step check", SIMULATED on real v6 runs), then fixed.
 - "The last ship is not significant": the BlueWave counter went live on a pre-registered point-estimate rule, +2,964 EUR on 20 Bluewave pairs, full gate +3,301 EUR, p = 0.24 (CHANGELOG v43; CLAIMS "v16 = r14b").
-- "The holdout": 6 public + 26 own English tests x 3, never read, measured 14:31 on the 14:15 agent, no rule break (CLAIMS "LOCK passed 14:31"). {{FILL at 16:00: final LOCK line if the 15:55 check reports one}}.
+- "The holdout": 6 public + 26 own English tests x 3, never read, measured 14:31 on the 14:12 agent, no rule break (CLAIMS "LOCK passed 14:31"). {{FILL at 16:00: final LOCK line if the 15:55 check reports one}}.
 - Board numbers: "public preview" only (CLAIMS "v6 scored ... on the board": the same agent moved between readings).
 
 ## Rehearsal log (two full runs under 4:00, 16:00-16:25)

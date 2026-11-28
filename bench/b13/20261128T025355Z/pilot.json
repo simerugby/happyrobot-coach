@@ -1,0 +1,15 @@
+{
+ "cadence": {
+  "batch_pairs": 5,
+  "batch_s": 5.079,
+  "decision_min": 2.03
+ },
+ "engine": "platform",
+ "env_errors": 0,
+ "n_max": 120,
+ "pairs": 5,
+ "requested": 5,
+ "seconds": 5.079,
+ "tau": 59.0667,
+ "tier": "A"
+}

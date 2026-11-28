@@ -1,0 +1,8 @@
+world: fake (coach.hr on assets.fake_hr)
+python: OK 3.11.9 (need 3.11+)
+disk: OK 4.6 GB free (need 0.10 GB)
+ram: OK 6.1 GB available (twin needs 3.5 GB)
+claude cli: OK C:\Users\simem\.local\bin\claude.EXE
+assets: OK fake_hr, buyers, playbook, probe
+world: OK fake (coach.hr on assets.fake_hr): mode branches, engine v3
+v0 required lines: OK v0 carries every required line

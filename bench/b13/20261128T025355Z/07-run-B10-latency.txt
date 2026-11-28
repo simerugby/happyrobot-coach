@@ -1,0 +1,13 @@
+world: fake (coach.hr on assets.fake_hr)
+until +30m (04:24) (hard stop 14:15, STRATEGY §4)
+ports: gate on PlatformSim(adapter, concurrency 10), on the twin in tier C; twin fakeworld.FakeTwin + fake-brain (no model); policy fake policy (assets/fake_hr prices)
+pilot: 5 pairs in 5.079 s on platform -> tau 59.0667/min, cadence {"batch_pairs": 5, "batch_s": 5.079, "decision_min": 2.03}
+tau 59.07 pairs/min -> tier A, gate on PLATFORM, n_max 120, bundles off, ~60 pairs/decision, 34 decisions in 225 min
+cost: $1.73/iteration (Opus step $0.24 + 650 Haiku conv x $0.00229), $58.77/day over 34 iterations; HR 120 runs/iteration, credits unmeasured (probe K6)
+day cap: $60.00 (DECISIONS M1) -> at most 34 decisions (time fits 221); the loop stops at the cap or when spend + $1.73 would pass it
+promotion: off (default; --auto-promote turns it on)
+aa: q95_net {"analytical/price_only": 1.645, "analytical/risk_averse": 1.645, "cooperative/risk_averse": 1.645, "cooperative/value_first": 1.645, "impatient/relationship": 1.645, "impatient/value_first": 1.645, "skeptical/price_only": 1.645, "skeptical/relationship": 1.645}, rho 0.000, 60 pairs; v0 invariant hits 0, A/A sanity ok
+verdict: KEEP reason=None k=22 m=22 L=182361.04 pairs=60
+run: 1 rounds, champion card-f08f602eab84, stopped False (max_rounds)
+spend: $0.00 of the $60.00 day cap; 1 of 34 decisions; transcripts: 665 written to C:\Users\simem\AppData\Local\Temp\claude\8d3ae6e5ca323d63\189ff814-0ac5-45a3-9313-643640667bf0\scratchpad\coach-cold-btz4ue_6\c\runs\transcripts
+select coverage: 33/66 worlds (50%), 15 per round, seed cd3fccf140bb8459

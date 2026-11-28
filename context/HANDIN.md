@@ -3,7 +3,7 @@
 - **Project name:** coach (Team 8)
 - **One-line pitch:** Claude coaches Pablo, the Nimbus sales agent, one edit at a time. Code decides KEEP or ROLLBACK on fresh paired runs, so only changes that win on unseen buyers go live.
 - **Repo:** https://github.com/simerugby/happyrobot-coach (judge access: Simeón's decision, an outward act)
-- **Key files for judges:** `CHANGELOG.md` (every decision), `context/README-DRAFT.md` (what ran today), `nimbus/CLAUDE.md` (the loop), `context/CLAIMS.md` (every number's source)
+- **Key files for judges:** `CHANGELOG.md` (every decision), `README.md` (opens with what ran today), `nimbus/CLAUDE.md` (the loop), `context/CLAIMS.md` (every number's source)
 
 ## What the coach changed and why (every number from context/CLAIMS.md; for the form, use 1, 3, 5, 6, 7 if only 5 lines fit)
 

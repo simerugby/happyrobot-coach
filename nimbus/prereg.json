@@ -164,6 +164,12 @@
   "tier2": "only if no fork passes tier 1, at the 15:20 decision: the fork with the highest posterior P(true gain > 0) ships if P >= 0.80 under the skeptical empirical prior (normal, mean -20, SD 37 EUR per run, from 37 past candidates, BOTTLENECKS-AND-ROI.md section 7; likelihood: mean EUR difference per pair with its cluster-bootstrap SE by test), AND no decide.py ROLLBACK, AND 0 discount_over_max, AND public SELECT not below the arm, AND own SELECT English not below the arm; otherwise v15 stays",
   "tier3": "otherwise v15 stays"
  },
+ "final_ship_check": {
+  "at": "2026-11-28T14:51",
+  "note": "point estimate on 24 pairs, as weak as D2; chosen because these tests have the shape of the real board buyers; the v16 board round is a health check only",
+  "rule": "BUYERS' 8 board-shape tests (cap 6, 5 Bluewave mentions) run 3 reps each on a v15 fixture and on the final candidate's fixture (v16, or v16 + a cycle-3/4 KEEP), launched in the same minute; if the candidate's summed EUR on those 24 pairs is strictly below v15's, the 15:40 final deploy is v15 (re-deploy of champ-v15's prompt by PR, logged as a coach-made rollback); otherwise the candidate stays",
+  "source": "companion plan from Nacho's board-scorer aggregates (13:45 round: 11/20 buyers mention a competitor, mean 4.7 buyer messages, 6 of 7 competitor wins at list price), recorded before any board-shape run"
+ },
  "gate": "public SELECT + own SELECT; n_max = max_repeats x gate tests",
  "gate_exclude": [
   "01a221c3-2ca8-7f63-8327-320db7e01853",

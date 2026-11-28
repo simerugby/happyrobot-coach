@@ -110,3 +110,8 @@ It's **safe** / because it **loses** / in private.
 - The coach loses in private, so Pablo wins in public.
 - The coach isn't clever because it wins. It's safe because it loses in private.
 - The coach isn't clever because it wins. It's safe because it loses in private.
+
+## Gemini's independent check (gemini.google.com, 15:5x)
+- Hardest lines and fixes: "Three orders the judge passed were worth zero" -> "The judge approved three orders. Revenue: zero." · "On tests none of us ever read: ..." -> "On blind tests we never saw: the starting agent made 21,932 euros. The coached one made 32,616." · "Every rule you just heard is a line the coach wrote and the gate kept." -> "Every rule you just heard? The coach wrote it. The gate kept it."
+- The line to remember (same as the Claude judges): "The coach isn't clever because it wins. It's safe because it loses in private." Pause 1.5 s before it, say it slower, drop the pitch on "in private", hold 2 s, then "Thank you."
+- Look at one judge per beat: the HappyRobot engineer on the loop/gate line; the sales leader on "sales die on a doubt" and "One quote. One closing question. One order."; the Anthropic judge on "p equals 0.007" and the closing line.

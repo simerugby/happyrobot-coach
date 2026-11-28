@@ -22,7 +22,8 @@ All needs, budgets and ids are in `nimbus/own_buyers.json` (builder `nimbus/own_
 | own TRAIN | OT-01..OT-08 | own-train-1 | merged, outside the gate |
 | own TRAIN twins | OT-09..OT-18 | own-train-2 | merged, outside the gate |
 | 4 | O-60..O-69 (English, public-mix gaps) | own-buyers-4 | merged (PR #11), in prereg |
-| 5 | O-70..O-76 (English, Bluewave 45 vs 49) | own-buyers-5 | merged into tests-staging (PR #12); proposed split SELECT O-70 O-73 O-74 O-76 · LOCK O-71 O-72 O-75 (coach to record) |
+| 5 | O-70..O-76 (English, Bluewave 45 vs 49) | own-buyers-5 | merged into tests-staging (PR #12); split SELECT O-70 O-73 O-74 O-76 · LOCK O-71 O-72 O-75 (aeb65c8) |
+| own TRAIN Bluewave twins | OT-19..OT-21 | **own-train-3** | ready to merge into tests-staging |
 
 ## Known-answer filter, batch-3 own SELECT (prereg rule 4fefbd0, 12:16; 3 runs each on v1-own and the champion, outcome counts only)
 ```
@@ -51,6 +52,9 @@ O-69  | 0/3      0 | 0/3      0 | 0/3 | - | keep
 discordance rate: 3/15 pairs = 20%
 ```
 Drop-rule hits, for the coach to decide (recorded in the prereg, never dropped by buyers): **O-67** sold 6/6 at 180 EUR on both, so it is saturated, rule (b). **O-69** has no valid sale (no need, never buys), rule (a); it stays only if declared a guard like O-49. O-60, O-61 and O-66 stay.
+
+## Ready to merge (into tests-staging)
+- **own-train-3**: branch `01a22243-d15d-7d2a-8232-360e3bcdbce7`, commit `01a22243-d161-78de-9090-62931b4cf819`, forked from the tests-staging head `01a22237`. `compare_commits` from that head shows 3 added adversarial tests and nothing else. Split TRAIN (out of the prereg).
 
 ## Fixtures
 - **ka-v13-b5** (`01a2223b-c892-779f-93c7-61e2f22345cc`) = champ-v13 (the v13 agent) + O-70..O-76 with the same ids, made by rebasing own-buyers-5 onto champ-v13; `compare_commits` from the champ-v13 head shows 7 added tests only. This is the champion arm for batch 5's known-answer runs.
@@ -304,3 +308,11 @@ No test meets a drop rule (all have a valid sale, none saturated); O-76 sold 0/6
 | O-74 | 01a22232-74b1-77a9-8920-48f13789068e | Bluewave quote is 2 lines, needs 3 | FIB_600_2+LINE_30 57 list | 62 |
 | O-75 | 01a22232-89e5-7db7-8db2-78c20708613b | "beat it, yes or no?", patience 5 | FIB_600_2 49 list | 50 |
 | O-76 | 01a22232-9e6f-7ba6-bbdc-e5cb1844b279 | what do 4 EUR more buy; honest "cannot confirm" | FIB_600_2 49 list | 55 |
+
+## Own TRAIN Bluewave twins (own-train-3): readable twins of the batch-5 types v13 sells 0/3
+English, gpt-5.6-luna, cap 14, split TRAIN. Each has a new persona and a buy mechanism that differs from its gate test and from every gate hidden doubt.
+| key | test id | twin of | mechanism | fit | budget |
+|---|---|---|---|---|---|
+| OT-19 | 01a22243-fa3f-7696-b511-6d9bb4fc428e | O-70 "why pay more than Bluewave" | hidden doubt: tied to a long contract | FIB_600_2 49 list | 53 |
+| OT-20 | 01a22244-11d1-70a5-ac2c-2de5509788c8 | O-76 "what do 4 EUR buy" | the agent must ask what matters most (mobile data) | FIB_600_2 49 list | 54 |
+| OT-21 | 01a22244-23e1-72ef-81a6-b27b4a0b37b2 | plain Bluewave mention | concrete argument, mid budget | FIB_600_2 49 list | 51 |

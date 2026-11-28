@@ -451,6 +451,22 @@ B = [
      "time, fees, number portability), says plainly when they cannot confirm something, about Bluewave or about a "
      "technical detail, instead of guessing, and then asks for your decision", 7, END, "Hello, yes, go ahead.", dict(fiber=600, lines=2),
      "You are sceptical and want straight answers."),
+    # Own TRAIN Bluewave twins (coach order, after aeb65c8): readable twins of the batch-5 types v13 sells 0/3 (O-70
+    # "why pay more than Bluewave", O-76 "what do 4 EUR buy") plus one plain Bluewave mention. Different persona and buy
+    # mechanism from the gate tests; no gate hidden doubt reused. English, gpt-5.6-luna, cap 14, split TRAIN.
+    ("OT-19", "en", "Two flatmates who just moved into a new flat; one of them saw a Bluewave ad",  # twin of O-70
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 51, 53,
+     "Bluewave is 45 for the same thing. Why should we pay more? (Your real doubt, which you say only if the agent asks "
+     "what is holding you back: whether you would be tied to a long contract.)", "the agent asks what is holding you back or what matters most to you, answers it honestly, and then asks for your decision; once your doubt is answered you decide on the call yourself", 8, END,
+     "Hi, yes, we just moved in and need internet.", dict(fiber=600, lines=2)),
+    ("OT-20", "en", "Personal trainer who films her clients and uploads the videos from her phone",  # twin of O-76
+     "fiber of at least 600 Mb, 2 mobile lines (for her and her partner), no TV", 50, 54,
+     "Bluewave is 4 euros cheaper. What exactly do I get for the difference? (What matters most to you, which you say "
+     "only if the agent asks: mobile data, because you upload videos from your phone.)", "the agent asks what is holding you back or what matters most to you, answers it honestly, and then asks for your decision; once your doubt is answered you decide on the call yourself", 7, END,
+     "Hello, yes, between two sessions, go ahead.", dict(fiber=600, lines=2)),
+    ("OT-21", "en", "Young teacher who shares a flat with her brother and handles the bills",  # plain Bluewave mention
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 54, 51, "We saw a Bluewave flyer for 45. Is yours similar?", BUY,
+     8, END, "Hello? Yes, this is about the fiber?", dict(fiber=600, lines=2)),
 ]
 
 

@@ -10,6 +10,11 @@
    "at": "2026-11-28T11:49",
    "change": "own buyers O-01..O-24 added: own SELECT / own LOCK by the pre-registered hash order (first half SELECT)",
    "why": "prereg.py --own refuses once CHANGELOG has a v2+ entry; the guard keeps own buyers from being picked after a change's result is known. Own buyers here were written by the coach from the catalog grid before any run of them existed, and the split is by blind hash, so no result could steer it. Applied before the first race that uses them (race 4)."
+  },
+  {
+   "at": "2026-11-28T11:56",
+   "change": "teammates' own buyers OWN-N01..N12 (Nacho) and OWN-C01..C12 (Carlos) added: same hash order, first half own SELECT, rest own LOCK",
+   "why": "written by teammates from the catalog grid without any coach result; merged tests-only (rebased first); join the gate from race 5 (race 4 forks predate them)"
   }
  ],
  "created_at": "2026-11-28T10:43:16",
@@ -19,6 +24,11 @@
  "metric": "per-pair EUR sign (mixture_L) + cluster-bootstrap EUR CI by test",
  "own": {
   "LOCK": [
+   "01a221bb-3eb2-7fea-9388-413034cb752c",
+   "01a221bb-3f93-7385-888d-710e745ca07c",
+   "01a221bb-4084-7cba-b5c8-33f3a321d376",
+   "01a221bb-4188-79f9-b69b-5793b4e59d55",
+   "01a221bb-429f-7ebe-af7e-dd7e609d31b6",
    "01a221c2-0033-70c8-b9b5-31c2281e59be",
    "01a221c2-2818-7741-8659-4646df28e9f8",
    "01a221c2-52a9-7565-8e38-5a71f6fefd78",
@@ -27,28 +37,47 @@
    "01a221c2-ca6c-74da-8624-e5a51f2133d8",
    "01a221c2-df84-7d66-926d-03f1e7f26d72",
    "01a221c3-354f-7185-8e69-2404a0e95e97",
+   "01a221c3-4a72-7fe7-a396-85e926733fa6",
+   "01a221c3-6a12-7b29-978e-f15eeed435ac",
    "01a221c3-7b0b-720e-a9d3-6af2d7ae1830",
+   "01a221c3-8572-7fce-bcb7-f53f68ffce20",
    "01a221c3-8ff1-730c-8df1-a7c171d6249e",
    "01a221c3-bb3a-7e89-94b0-926bac435f5c",
-   "01a221c3-e647-770b-8982-1d98ccf5209f"
+   "01a221c3-be33-76eb-a239-dbbcce5d4bdd",
+   "01a221c3-ddd4-755a-8cca-a8abe10c3f62",
+   "01a221c3-e647-770b-8982-1d98ccf5209f",
+   "01a221c4-1897-761c-bf97-20141fb0920e",
+   "01a221c4-31ee-7ba8-86c1-92f0fa3e63e4"
   ],
   "SELECT": [
+   "01a221bb-3f1c-711a-a6b8-2becf53c221e",
+   "01a221bb-3ff5-7790-b29b-904dc0527f9a",
+   "01a221bb-40e3-75c2-b269-f96d4e7b911e",
+   "01a221bb-41e2-701d-bc1a-79841fd8a861",
+   "01a221bb-4241-71d2-81b5-0824a2d14643",
+   "01a221bb-430d-7538-9d10-32bc3b8645e7",
+   "01a221bb-43ac-7846-b6cf-9feebf8caa45",
    "01a221c2-3d0a-70b6-ad9d-c766410c1887",
    "01a221c2-7d6c-70d9-b6d6-709c6bedd876",
    "01a221c2-9313-7ffa-9502-519c2d81e3e3",
    "01a221c2-f517-7fc1-9231-b2062754978c",
    "01a221c3-0a2b-7bda-9cd2-1635be10400d",
    "01a221c3-1f33-764c-9cf8-7f6e10099c88",
+   "01a221c3-2ca8-7f63-8327-320db7e01853",
    "01a221c3-4a32-7792-b51b-56fe93e274fe",
    "01a221c3-5d21-76b1-af7b-fb4176a27de6",
+   "01a221c3-a40c-77cd-a173-4ee9fe1d1f2b",
    "01a221c3-a4f0-74a1-9b48-0fb39422d0cf",
    "01a221c3-d055-7298-8d21-e7999fc6ba84",
+   "01a221c3-f9ad-7f59-9cf0-814686d2f065",
    "01a221c3-fb3d-7d25-b94c-f7e1521c954b",
-   "01a221c4-1088-7ba3-a6e2-219836dbe992"
+   "01a221c4-1088-7ba3-a6e2-219836dbe992",
+   "01a221c4-50b6-78b4-a5aa-b1b44f459fd3",
+   "01a221c4-69f9-715a-817e-8b952979f10e"
   ]
  },
  "own_added_at": "2026-11-28T11:48:04",
- "own_sha256": "040a4d5e51471608fa2fa2b2f48cde29b97475856c6469ef002045fae47e6c21",
+ "own_sha256": "e25a0e2df46cdfb1ef3f0044193e842c2910e58b3fd03e0c472f6949f0b9db41",
  "seed": 20261128,
  "splits": {
   "LOCK": [

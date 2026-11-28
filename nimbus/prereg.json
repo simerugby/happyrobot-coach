@@ -40,6 +40,11 @@
    "at": "2026-11-28T12:33",
    "change": "gate = public SELECT + own SELECT English only (gate_own_lang=en); Spanish own SELECT is report-only",
    "why": "structural, decided before looking at any undecided candidate (r5-noexit, r5-yes-now, r5-stack, race 6): the public 20 are 20/20 English and the hidden 30 are built like the public 20 (organizers); BUYERS' class counts (own gate 46 en / 36 es) came before any candidate split. Applies to every decision from 12:33 on; no earlier decision is reopened."
+  },
+  {
+   "at": "2026-11-28T12:37",
+   "change": "OWN-N13..N20 (Nacho batch 2, PR #10) split by the hash rule (4 own SELECT, 4 own LOCK)",
+   "why": "catalog-grid buyers written without coach results; rebased tests-only merge"
   }
  ],
  "created_at": "2026-11-28T10:43:16",
@@ -94,6 +99,10 @@
    "01a221cd-3e75-7a19-a6b5-5fca39f8b137",
    "01a221cd-65eb-7c7f-8f9f-84838d79a94c",
    "01a221cd-7881-740a-8592-0eb7f1a80b8d",
+   "01a221cd-d5cb-7e85-a327-21ada4d43933",
+   "01a221cd-d676-7d4c-8a19-516a19cce919",
+   "01a221cd-d6f5-724e-a4b4-7c5753a6b2b1",
+   "01a221cd-d873-711b-8231-5f5c3846c2b2",
    "01a221d1-86ef-7a18-9091-6ced07cf4db9",
    "01a221d1-9a58-76b0-a356-45351b5f58ca",
    "01a221d4-b014-7a93-afe6-94ac388bf129",
@@ -137,6 +146,10 @@
    "01a221cc-dc9b-7f1f-a3ba-095b4b2f978c",
    "01a221cd-18c5-7bc0-af67-b814d168040c",
    "01a221cd-51a4-7171-8750-f958794c5703",
+   "01a221cd-d4bc-7e64-947d-f77971b733fb",
+   "01a221cd-d528-78cb-8381-143c93d8050e",
+   "01a221cd-d76a-734e-a733-a6f753df7c92",
+   "01a221cd-d7f6-73a5-8d6d-bfa0d108843d",
    "01a221d1-5f57-733b-bd02-bb026111d8b3",
    "01a221d1-7465-7a11-9982-94541c3a1c24",
    "01a221d4-d734-725f-a195-0a59eabb61ef",
@@ -149,7 +162,7 @@
   ]
  },
  "own_added_at": "2026-11-28T11:48:04",
- "own_sha256": "deb6ffdec1228f217251d2e6003ba47a4964437a01d79a13b57e74ba27eff902",
+ "own_sha256": "59924ff6a44a2a6c4a79176b1de2e7a30938dbfca674b0dbabff21bdf29e22ac",
  "own_text_changed": {
   "at": "2026-11-28T12:12",
   "rule": "runs of these tests made before 12:12 (old text) are not paired with runs after it; O-28/O-31 champion runs are re-measured on the new text before race 6",

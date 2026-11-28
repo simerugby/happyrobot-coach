@@ -2,6 +2,17 @@
 
 Each line: the finding, the evidence (run ids on the Nimbus workflow), and what the coach did with it. TRAIN runs are cited by content; SELECT runs only by outcome. Baseline = `development-branch` at commit 01a21e9c-d58f, 42 runs (TRAIN+SELECT ×3), 10:45–10:52.
 
+## Points table · live v6, TRAIN + own TRAIN read by content (12:24)
+EUR at stake = lost runs x EUR of the sale that fits (12 x monthly + setup, catalog). Gate types are counted on the bus, never read.
+
+| # | buyer type (runs read) | lost / runs | EUR at stake | race |
+|---|---|---|---|---|
+| 1 | wants 1 Gb but not the bundled lines: Pablo says "no 1 Gb without lines" or adds a line (OT-06, OT-05, P-008) | 7 / 11 | 6,691 | r5-surplus (framing: lines included at no extra cost) |
+| 2 | unlisted detail (mesh install, VAT, series, calls): "I can't confirm" (P-009, P-010, P-013) | 4 / 6 | 2,916 | r6: one true fact from company_docs ("no other fees"); not a phrase ban (F20) |
+| 3 | competitor or price push while the quote already fits the budget: Pablo discounts, the discount brings the 12-month commitment, buyer refuses it (OT-03 0/3, OT-04, OT-02) | 5 / 9 | 2,893 | r6-price-hold |
+| 4 | "think it over / ask my partner": no decision asked (OT-01 0/3) | 3 / 3 | 1,512 | r5-noexit |
+| 5 | hang-up right after the opener (P-006) | 1 / 2 | 348 | r5-opener2 |
+
 ## Scoring traps (an order that looks like a sale but scores 0 or less)
 1. **Orders with no `price_quote` score 0, though the Northstar passes.** Pablo quoted from the catalog in his head and ordered. The auditor graded "explicit yes" passed; the README counts an order only if it matches the last `price_quote`. TRAIN P-006 run 4598f77e and bc7ab1fc (FIB_300, 29 EUR, no quote): 2 of 3 P-006 sales are worth 0. SELECT: the same flag on 2 of 30 champion runs. → candidate v2b ("prices come only from price_quote").
 2. **`price_quote` accepts any discount.** Pablo gave 20% to a price objection; the tool returned 12 EUR and the order went through: −200 EUR (the policy maximum is 15%, Twin `discount_policy`). TRAIN P-014 run 4aacd610. → v2b states the 5/10/15% steps and the 12-month commitment.

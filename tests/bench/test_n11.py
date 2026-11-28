@@ -69,6 +69,14 @@ class Platform(unittest.TestCase):
         self.assertGreaterEqual(b["pairs_per_min"], 1.8 * a["pairs_per_min"])
         self.assertLessEqual(a["pairs_per_min"], a["ideal_pairs_per_min"])
 
+    def test_gate_batches_never_beat_the_barrier_free_rate(self):
+        small = n11.gate_batches(4, batch_pairs=2, n_pairs=8, lat_s=(60, 120), seed=1)
+        one = n11.gate_batches(4, batch_pairs=8, n_pairs=8, lat_s=(60, 120), seed=1)
+        self.assertEqual(small["ok"], 16)
+        for m in (small, one):
+            self.assertLessEqual(m["efficiency"], 1.1)            # poll lag rounds a little either way
+        self.assertGreater(small["min_per_decision"], one["min_per_decision"])   # 4 barriers cost time
+
 
 if __name__ == "__main__":
     unittest.main()

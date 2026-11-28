@@ -1,0 +1,129 @@
+{
+ "updated": "14:03",
+ "cockpit": "https://claude.ai/artifact/YaJF1g8LJhXGhRnT6ErGeP",
+ "alerts": [
+  {
+   "level": "info",
+   "tag": "Tablero oficial",
+   "text": "Team 8 Mission Control (Nacho/Simeón) es el tablero del equipo. Esta cabina es solo lo de Carlos; se publica también en context/carlos-lanes.json para Mission Control."
+  },
+  {
+   "level": "urgent",
+   "tag": "Hotfix pendiente",
+   "text": "Desde las 13:40 el descuento máximo es 10%. Pablo en vivo (v6) todavía ofrece 15%: cada uno resta 200 €. Simeón adoptó la vía rápida D5; falta el deploy."
+  },
+  {
+   "level": "info",
+   "tag": "Mercado 13:40",
+   "text": "BlueWave ofrece Fibra 600 + 2 líneas a 45 €. Nimbus la baja de 55 a 49 € (con 10%: 44,10 €). El leaderboard usa compradores BlueWave desde las 13:45."
+  },
+  {
+   "level": "ready",
+   "tag": "Listo para el coach",
+   "text": "carlos-terms-tool: tool get_company_terms (permanencia, subidas, comisiones, instalación) · carlos-bluewave: 10 compradores BlueWave · carlos-fit-tool: en construcción."
+  },
+  {
+   "level": "info",
+   "tag": "Tú",
+   "text": "14:30-15:30 grabar una iteración del loop (plan en context/DEMO.md) · antes de las 15:00 ensayar la llamada web, mencionando BlueWave."
+  }
+ ],
+ "lanes": [
+  {
+   "name": "0 deadline conductor · tablero en vivo",
+   "state": "working"
+  },
+  {
+   "name": "1 diagnóstico TRAIN · Claude · hecho",
+   "state": "done"
+  },
+  {
+   "name": "10 compradores BlueWave · Fable",
+   "state": "done"
+  },
+  {
+   "name": "11 tool de términos · Fable",
+   "state": "done"
+  },
+  {
+   "name": "12 tool de plan · Fable",
+   "state": "done"
+  },
+  {
+   "name": "2 compradores propios · Fable · hecho",
+   "state": "done"
+  },
+  {
+   "name": "3a auditoría gate · Codex astra · hecho",
+   "state": "done"
+  },
+  {
+   "name": "3b auditoría gate · Codex luna · hecho",
+   "state": "done"
+  },
+  {
+   "name": "4a hipótesis · Fable · hecho",
+   "state": "done"
+  },
+  {
+   "name": "4b hipótesis · Neon · hecho",
+   "state": "done"
+  },
+  {
+   "name": "4c hipótesis · DeepSeek · hecho",
+   "state": "done"
+  },
+  {
+   "name": "5 tests de prompt · bloqueado (permiso)",
+   "state": "done"
+  },
+  {
+   "name": "6 film demo · Fable · iterando hasta 15:30",
+   "state": "working"
+  },
+  {
+   "name": "7 scout continuo · Fable · hasta 15:30",
+   "state": "working"
+  },
+  {
+   "name": "8 demo (DEMO.md) · Fable · hasta 15:30",
+   "state": "working"
+  },
+  {
+   "name": "9 arreglo del gate · Codex astra",
+   "state": "done"
+  }
+ ],
+ "demos": [
+  {
+   "file": "loop-16x9.mp4",
+   "title": "C · El loop en 75 s (pitch)"
+  },
+  {
+   "file": "dialog-16x9.mp4",
+   "title": "D · Antes y después con un run real de la v6 (35 s)"
+  }
+ ],
+ "demo_checklist": [
+  {
+   "item": "Respuestas para jueces (DEMO.md)",
+   "done": true
+  },
+  {
+   "item": "Film renderizado (14:03)",
+   "done": true
+  },
+  {
+   "item": "Film con el último deploy",
+   "done": true
+  },
+  {
+   "item": "Llamada web ensayada",
+   "done": false
+  },
+  {
+   "item": "Iteración del loop grabada",
+   "done": false
+  }
+ ]
+}

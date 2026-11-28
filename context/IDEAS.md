@@ -1,3 +1,4 @@
+- READY · Carlos, 14:29 · carlos-terms-tool rebased on ka-v15 (01a2224a-3489): tool get_company_terms only, compare_commits clean (tool + its node; Prompt listed only as the tool's parent); prompt line to add in TERMS-TOOL.md; for the last cycle
 # IDEAS · cards for the coach (scout keeps this file; add a card at the top of "Open")
 - Carlos, 14:19 · safety: carlos-quote-default makes an empty discount_pct mean 0 instead of the 10% max (latent leak, did not fire in the 13:45/14:05 rounds); merge when convenient, low priority; see QUOTE-FIX.md
 - Scout (Carlos), 14:20. New champion v41 (= coach v13, "5 or 10%") has NO runs yet on development-branch for the 8 public TRAIN tests or OT-01..18 (nothing after its 13:56 deploy). Read instead: its fork coach/r13-unlock-L6.3-policy10, 46 TRAIN + OT runs at 13:44-13:54, 22 sold, 24 lost, all 24 losses read. Kind: measured runs, coded by a subagent.

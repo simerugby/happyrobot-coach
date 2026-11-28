@@ -1,0 +1,2 @@
+# byte-exact checkout on every OS: hash-pinned files (codex, prompt provenance, held-out manifest) break under core.autocrlf
+* -text

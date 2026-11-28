@@ -1,5 +1,5 @@
 {
- "updated": "14:25",
+ "updated": "14:36",
  "cockpit": "https://claude.ai/artifact/YaJF1g8LJhXGhRnT6ErGeP",
  "alerts": [
   {
@@ -25,12 +25,12 @@
   {
    "level": "ready",
    "tag": "Listo para el coach",
-   "text": "carlos-terms-tool (get_company_terms) · carlos-fit-tool (recommend_plan) · carlos-bluewave (10 compradores BlueWave). Auditoría profunda con 6 modelos en curso, entrega ~14:35."
+   "text": "14:29 en el bus (IDEAS.md): carlos-terms-tool y carlos-fit-tool rebasadas sobre ka-v15, diff limpio (solo la tool y su nodo). carlos-bluewave: 10 compradores BlueWave."
   },
   {
-   "level": "info",
+   "level": "urgent",
    "tag": "Tú",
-   "text": "14:30-15:30 grabar una iteración del loop (plan en context/DEMO.md) · antes de las 15:00 ensayar la llamada web, mencionando BlueWave."
+   "text": "Empieza a grabar a las 14:50 como tarde: el coach decide la carrera de 3 candidatas hacia las 14:55 y despliega la ganadora. Graba todo el ciclo: decisión, PR, merge, deploy, read-back y línea del CHANGELOG."
   }
  ],
  "lanes": [
@@ -143,12 +143,12 @@
    "done": true
   },
   {
-   "item": "Film renderizado (14:04)",
+   "item": "Film renderizado (14:35)",
    "done": true
   },
   {
    "item": "Film con el último deploy",
-   "done": false
+   "done": true
   },
   {
    "item": "Llamada web ensayada",

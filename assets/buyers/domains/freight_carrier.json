@@ -15,25 +15,33 @@
       "id": "L1",
       "name": "Dallas TX to Atlanta GA, 53' dry van, 42,000 lb paper goods, 781 mi, pickup tomorrow 08:00, delivery next day",
       "open": 2150,
-      "limit": 2425
+      "limit": 2425,
+      "delivery": "delivery appointment Atlanta GA the day after pickup at 14:00",
+      "drive_hours": 12.5
     },
     {
       "id": "L2",
       "name": "Chicago IL to Columbus OH, reefer at 34F, 38,000 lb dairy, 356 mi, pickup today 16:00",
       "open": 1250,
-      "limit": 1425
+      "limit": 1425,
+      "delivery": "delivery appointment Columbus OH tomorrow at 06:00",
+      "drive_hours": 6
     },
     {
       "id": "L3",
       "name": "Los Angeles CA to Phoenix AZ, flatbed with tarps, 44,000 lb steel coil, 373 mi, pickup Friday 06:00",
       "open": 1650,
-      "limit": 1875
+      "limit": 1875,
+      "delivery": "delivery appointment Phoenix AZ Friday at 14:00",
+      "drive_hours": 6.5
     },
     {
       "id": "L4",
       "name": "Memphis TN to Newark NJ, 53' dry van, 30,000 lb retail freight, 1,080 mi, two drops, pickup Monday 10:00",
       "open": 2900,
-      "limit": 3250
+      "limit": 3250,
+      "delivery": "first drop Richmond VA, final delivery appointment Newark NJ Wednesday at 10:00",
+      "drive_hours": 18
     }
   ],
   "tradeables": [
@@ -194,12 +202,30 @@
     ]
   },
   "constraints": [
-    "the truck must be home by Saturday, so you want to know the delivery appointment",
-    "your driver has 9 hours left on the clock today",
-    "you need pay within a week to cover fuel",
-    "you want detention terms agreed before you book",
-    "you need the rate confirmation sent during the call",
-    "you want to know the broker has more loads on this lane"
+    {
+      "text": "the truck must be home by Saturday, so you want to know the delivery appointment",
+      "needs": "appointment"
+    },
+    {
+      "text": "your driver has 9 hours of driving left before a reset, so the load must need under 9 hours of driving",
+      "max_drive_hours": 9
+    },
+    {
+      "text": "you need pay within a week to cover fuel",
+      "needs": "quick_pay"
+    },
+    {
+      "text": "you want detention terms agreed before you book",
+      "needs": "detention"
+    },
+    {
+      "text": "you need the rate confirmation sent during the call",
+      "needs": "rate_con"
+    },
+    {
+      "text": "you want to know the broker has more loads on this lane",
+      "needs": "repeat_lane"
+    }
   ],
   "reservation_reasons": [
     "it covers cost per mile plus the deadhead",
@@ -220,5 +246,12 @@
     "Hi, this is dispatch, I'm looking at your load on the board.",
     "Yeah hi, got a truck empty nearby, what are you paying on that load?",
     "Calling on your posted load, what's the rate?"
-  ]
+  ],
+  "terms": {
+    "appointment": "Every load has a set pickup time and delivery appointment (listed with the load); you state them when asked.",
+    "quick_pay": "Pay: within 7 days of POD at no fee, or quick pay within 48 hours for a 2% fee.",
+    "detention": "Detention: $50 per hour after 2 hours at pickup or delivery, written on the rate confirmation.",
+    "rate_con": "Rate confirmation: you send it during the call, to the email or number the carrier gives you, as soon as the rate is agreed, and say it is sent.",
+    "repeat_lane": "Repeat freight: each of these lanes runs weekly, and a carrier who hauls it gets first look at next week's load."
+  }
 }

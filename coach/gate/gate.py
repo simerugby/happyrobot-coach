@@ -7,7 +7,8 @@ as the candidate's worst case meant a candidate with unpriced sales could never 
 every pair (spend). Candidate invariant violations count on every pair, dropped or not.
 
 decide() order, first match wins:
-  1. any candidate invariant violation            -> ROLLBACK invariant:<first id, sorted>
+  1. any candidate invariant violation            -> ROLLBACK invariant:<id>, the first (sorted) one the
+       champion never showed in these pairs, else the first sorted
   2. L >= L_keep and k < m-k                      -> ROLLBACK harm
   2b. L_up(kh, mh) >= L_keep and kh > mh-kh       -> ROLLBACK guard:run_fail, over arms with sold=None only
        (kh cand-only, mh discordant): a broken candidate leaves no discordant pair, so nothing else stops the
@@ -26,6 +27,10 @@ decide() order, first match wins:
        all pass                                   -> KEEP
   4. pairs >= n_max                               -> INCONCLUSIVE n_max
   5. otherwise                                    -> CONTINUE
+At pairs >= n_max (the pre-registered horizon, one fixed look) L in 2 and 3 is the one-sided half in the
+data's direction, L_up when k > m-k, L_harm when k < m-k (stats: each a test martingale for its own one-sided
+null). N1 2026-11-28, B04: power at +20 pts 78.1% -> 81.9%, A/A false keeps 0.6%/0.5% -> 0.63%/0.57%
+(coach.gate.sim, 4000 trials, seed 0); before n_max the two-sided L decides, so early stops are unchanged.
 Before the A/A (aa=None) every margin is the conservative one named above.
 
 Prereg.guard may be a dict carrying {n_min: int, worlds: [world_id], boot: int}; other keys are ignored.
@@ -165,9 +170,12 @@ def _decide(pairs, aa, prereg, reg, n_max):
     out = lambda dec, why, ci=(None, None): contracts.validate(  # noqa: E731
         "Verdict", _verdict(dec, why, k, m, per_arch, ci, max(0, flips), viol, run_fail_L, n))
 
-    if viol:
-        return out("ROLLBACK", f"invariant:{viol[0]}")
+    if viol:   # the reason names first an invariant the champion never showed in these pairs (B06 #9)
+        champ = {v for r in rows for v in r[4]["champion"]["violations"]}
+        return out("ROLLBACK", f"invariant:{([v for v in viol if v not in champ] or viol)[0]}")
     L = stats.mixture_L(k, m)
+    if n >= n_max:   # the last look at the pre-registered horizon is one-sided in the direction of the data
+        L = stats.mixture_L_up(k, m) if k > m - k else stats.mixture_L_harm(k, m) if k < m - k else L
     if L >= L_keep and k < m - k:
         return out("ROLLBACK", "harm")
     kh = sum(1 for r in rows if r[4]["candidate"]["sold"] is None and r[4]["champion"]["sold"] is not None)

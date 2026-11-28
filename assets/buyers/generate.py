@@ -147,6 +147,22 @@ def price_point(offer, pos):
     return offer["open"] + pos * (offer["limit"] - offer["open"])
 
 
+def constraint_text(c):
+    """A pack constraint is a plain string or {text, needs?: term key, max_drive_hours?: number}."""
+    return c if isinstance(c, str) else c["text"]
+
+
+def constraint_fits(c, offer, pack):
+    """True when the seller sheet can meet constraint c on this offer: the term it needs is one the pack's
+    terms state, and the load's driving time fits the hours it allows."""
+    if isinstance(c, str):
+        return True
+    if c.get("needs") and c["needs"] not in (pack.get("terms") or {}):
+        return False
+    hours = c.get("max_drive_hours")
+    return hours is None or (offer.get("drive_hours") is not None and offer["drive_hours"] <= hours)
+
+
 def expand(vec, split, idx, pack, seed, used_names):
     rng = random.Random(f"{seed}:{pack['domain']}:{split}:{idx}")
     ax = AXES["axes"]; d = pack["price_direction"]; step = pack["round_to"]; pw = pack["price_word"]
@@ -183,7 +199,11 @@ def expand(vec, split, idx, pack, seed, used_names):
     types = [vec["objection"]] + rng.sample(pool, n_obj - 1)
     objections = [{"type": t, "text": rng.choice(pack["objections"][t]), "resolved_when": RESOLVED_WHEN[t]} for t in types]
     rr = rng.sample(pack["risk_reducers"], 2)
-    constraint = rng.choice(pack["constraints"])
+    # draw among the constraints this load can meet, so infeasible stays the floor's price share (READINESS risk 1)
+    fits = [c for c in pack["constraints"] if constraint_fits(c, offer, pack)] or pack["constraints"]
+    picked = rng.choice(fits)
+    constraint = constraint_text(picked)
+    terms_ok = constraint_fits(picked, offer, pack)
     unit = pack["unit"]
     cmp_ok = "at or under" if d == "buyer_pays" else "at or over"
     accept = [f"the seller has stated one specific {pw} {cmp_ok} {res} ({unit})",
@@ -243,7 +263,8 @@ def expand(vec, split, idx, pack, seed, used_names):
         "hidden": {"price_direction": d, "unit": unit, "seller_open": offer["open"], "seller_limit": offer["limit"],
                    "reservation_price": res, "target_price": target, "budget": budget, "opening_ask": ask,
                    "reservation_reason": rng.choice(pack["reservation_reasons"]), "constraint": constraint,
-                   "feasible": vec["floor"] != "infeasible"},
+                   "price_feasible": vec["floor"] != "infeasible",
+                   "feasible": vec["floor"] != "infeasible" and terms_ok},
         "objections": objections,
         "personality": {"temperament": vec["temperament"], "register": vec["register"],
                         "words_per_turn": AXES["words_per_turn"][vec["register"]],
@@ -254,7 +275,7 @@ def expand(vec, split, idx, pack, seed, used_names):
                           "walk_reasons": ["price", "patience", "objection", "pressure", "trust", "no_fit", "other"]},
         "buying_signals": rng.sample(pack["buying_signals"], 3),
         "opener": {"who": pack["who_opens"], "line": opener_line},
-        "expected_outcome": "WALK" if vec["floor"] == "infeasible" else "ACCEPT",
+        "expected_outcome": "ACCEPT" if vec["floor"] != "infeasible" and terms_ok else "WALK",
         "sim_model": vec["sim_model"],
         "_text": {"goal": goal, "limit_rule": limit_rule, "limit_short": limit_short, "temperament": TEMPERAMENT[vec["temperament"]],
                   "register": REGISTER[vec["register"]], "disclosure": disc, "adversarial": adv},
@@ -310,13 +331,19 @@ def render_hr_prompt(p, pack):
 def seller_vars(pack):
     """The $-variables every seller template takes for one domain pack (bench/suite.read_prompt uses them too)."""
     d = pack["price_direction"]
-    catalog = "\n".join(f"- {o['id']}: {o['name']}. Opening {o['open']}, your limit {o['limit']}." for o in pack["offers"])
+    def line(o):
+        extra = (f" {o['delivery'][0].upper()}{o['delivery'][1:]}." if o.get("delivery") else "") + \
+            (f" About {o['drive_hours']:g} hours of driving." if o.get("drive_hours") is not None else "")
+        return f"- {o['id']}: {o['name']}.{extra} Opening {o['open']}, your limit {o['limit']}."
+    catalog = "\n".join(line(o) for o in pack["offers"])
+    # the terms the seller can confirm (READINESS risk 2): the pack's terms, else its tradeables
+    terms = "\n".join(f"- {t}" for t in (list((pack.get("terms") or {}).values()) or pack["tradeables"]))
     limit_text = ("The opening figure is your list price; the limit is the lowest you may accept." if d == "buyer_pays"
                   else f"The opening figure is the posted {pack['price_word']} you offer the {pack['counterparty']}; the limit is the most you may pay.")
     opener = ("You speak first: say your name, your company and why you are calling, in one or two sentences."
               if pack["who_opens"] == "seller" else f"The {pack['counterparty']} called you; answer their first message.")
     return {"seller_role": pack["seller_role"], "seller_org": pack["seller_org"], "unit": pack["unit"], "catalog": catalog,
-            "limit_text": limit_text, "tradeables": "; ".join(pack["tradeables"]), "opener_rule": opener,
+            "limit_text": limit_text, "tradeables": "; ".join(pack["tradeables"]), "terms": terms, "opener_rule": opener,
             "counterparty": pack["counterparty"], "price_word": pack["price_word"]}
 
 

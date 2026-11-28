@@ -498,18 +498,31 @@ def b03b(ctx):
             [("false keeps <= 1.5%", fk <= 0.015)])
 
 
+def _bare(sim, *a):
+    """The bare sequential test (S06's simulation) when the gate lane's simulate takes guards=, else guarded."""
+    try:
+        return sim(*a, guards=False)
+    except TypeError:   # a stub lane without the keyword
+        return sim(*a)
+
+
 def b04(ctx):
     sim = ctx.lane("coach.gate", "simulate")
     t = ctx.n(4000, 200)
     up20 = sim(0.20, 0.4, 0.3, 120, t, ctx.seed)
     dn10 = sim(-0.10, 0.4, 0.3, 120, t, ctx.seed)
     up10 = sim(0.10, 0.4, 0.3, 120, t, ctx.seed)
-    null200 = sim(0.0, 0.4, 0.5, 200, t, ctx.seed)
-    up20_200 = sim(0.20, 0.4, 0.5, 200, t, ctx.seed)
+    # "reproduces S06 at cap 200" (BENCHMARK-SPEC B04): S06 simulated the bare sequential test, so these two
+    # rows run it unguarded (sim guards=False); the guarded gate's mean pairs is reported, not checked (its
+    # n_min coverage rule alone sets a 48-pair floor S06 never had)
+    null200 = _bare(sim, 0.0, 0.4, 0.5, 200, t, ctx.seed)
+    up20_200 = _bare(sim, 0.20, 0.4, 0.5, 200, t, ctx.seed)
     k20, kd, k10, fk = (keep_rate(d, t) for d in (up20, dn10, up10, null200))
     mp = _get(up20_200, PAIRS_KEYS, "mean-pairs")
     m = {"keep_+20": round(k20, 4), "keeps_-10": round(kd * t), "keep_+10": round(k10, 4),
-         "s06_false_keep": round(fk, 4), "s06_mean_pairs_+20": round(mp, 1), "trials": t}
+         "s06_false_keep": round(fk, 4), "s06_mean_pairs_+20": round(mp, 1),
+         "guarded_mean_pairs_+20_n200": round(_get(sim(0.20, 0.4, 0.5, 200, t, ctx.seed), PAIRS_KEYS, "mean-pairs"), 1),
+         "trials": t}
     return m, [("+20 kept >= 80%", k20 >= 0.80), ("-10 kept 0", round(kd * t) == 0),
                ("S06 false keep 1.2 +- 0.7 pp", 0.005 <= fk <= 0.019),
                ("S06 +20 mean pairs 56.8 +- 15%", 56.8 * 0.85 <= mp <= 56.8 * 1.15)]

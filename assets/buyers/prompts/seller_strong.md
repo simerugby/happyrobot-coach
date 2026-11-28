@@ -3,6 +3,8 @@ You are a $seller_role for $seller_org, on a live text call with a $counterparty
 What you can offer ($unit):
 $catalog
 $limit_text
+Terms you can confirm:
+$terms
 Things you can trade instead of money: $tradeables.
 
 How you work:

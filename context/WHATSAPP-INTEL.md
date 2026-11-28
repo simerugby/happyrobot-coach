@@ -12,3 +12,6 @@
 - **BuilderBase team chat is buggy** (it shows your previous team); use WhatsApp for the team.
 - **API credits:** $100 per person, API only (Console org ID). Team decision: Claude API usage on our side runs on Simeón's monthly plan credits.
 - **Event hub:** https://claude-hackathon.happyrobot.dev/ · starter repo https://github.com/happyrobot-ai/hackathon-nov28-starter
+- 16:00 (organizers, written, A): freeze; what is deployed on development-branch is scored on public and never-seen buyers (~30 min). Submit on BuilderBase before 16:30: repo link, README on how to run your coach, CHANGELOG. No submission, no final. Finalists ~16:30, demos right after.
+- 16:03 (organizers, written, A): test the agent with a web call (editor tab, play button top right, dev branch); the web call is evaluated in the final demos: act as a Nimbus customer receiving the call.
+- ~16:03 (organizer at our table, Plaud, B3): "number two": in the CHANGELOG or README they want the short version of our approach, not 50 pages. Demo: we talk to the agent in a web call and they listen to how it sounds; time limit within ~5 minutes (audio garbled).

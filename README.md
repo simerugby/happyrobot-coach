@@ -1,5 +1,23 @@
 # Team 8 · Claude coaches Pablo (HappyRobot x Claude hackathon, 2026-11-28)
 
+## TL;DR
+
+- **Approach:** Claude is the coach. It reads lost sales on training tests only, changes ONE thing in Pablo's prompt on its own HappyRobot branch, and code (`nimbus/decide.py`) decides KEEP or ROLLBACK on fresh paired runs against a same-time copy of the live agent. Only a KEEP is merged and deployed.
+- **Today:** 50 changes, 5 deployed, 45 rolled back before any customer heard them (`CHANGELOG.md`). Final agent: v49, deployment 0961a8f.
+- **Proof:** on holdout tests no session ever read, the starting agent earned 21,932 EUR and the coached one 32,616 EUR (+49%).
+
+## How to run the coach
+
+Python 3.11, standard library only. Secrets stay in environment variables.
+
+1. Open Claude Code in this folder with the HappyRobot MCP signed in to the team org.
+2. Tell it: "Read `nimbus/CLAUDE.md` and run the loop." That file is the full procedure; the session then runs:
+   - `python -I nimbus/prereg.py runs/nimbus/tests.json`: splits the tests into TRAIN / SELECT / LOCK before any transcript is read;
+   - per change, over MCP: `create_branch` -> `update_prompt` -> `commit_branch` -> `compare_commits` (the diff must hold only that change);
+   - runs the fork and a fresh champion arm in the same minute, then `python -I nimbus/decide.py <champion runs> <fork runs> --stage2 --fields nimbus/fields.json --policy nimbus/policy.json` -> KEEP / ROLLBACK;
+   - on KEEP: pull request, merge, deploy, read back the deployed commit; every decision: `python -I nimbus/changelog.py add ...` into `CHANGELOG.md`.
+3. Check our numbers without the platform: `python -I nimbus/evidence.py` (one outcome row per saved run, in `evidence/`) and `python -I nimbus/aa.py <run folder>` (the gate tested against itself).
+
 ## What ran today
 
 Claude coached Pablo, the Nimbus sales agent, through a gated loop from 10:50 onward. Of 50 changes, one per branch, 45 were rolled back before any customer saw them and 5 were deployed (CHANGELOG.md, v2 to v51). The check that matters most ran at 14:31 on tests no session had ever read: v1 earned 21,932 EUR and the then-live v15 earned 32,616 EUR (+49%), with 32 of 47 discordant pairs won, CI [+13, +228] EUR per pair, no rule breaks and no regression (nimbus/FINDINGS.md 29).

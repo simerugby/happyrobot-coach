@@ -2,6 +2,8 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+**TL;DR.** 50 changes, each on its own branch: 5 deployed (v6, v41, v42, v43, v49), 45 rolled back before any customer heard them. Each entry gives the change, the runs that decided it and the rule that decided it. Holdout check on never-read tests: 21,932 EUR (v1) -> 32,616 EUR (+49%). How the loop runs: README.md, "How to run the coach".
+
 ## v51 · 15:20 · rolled back
 made by:  coach
 evidence: last cycle (persuasion, alternative arm): coach/r24-holding-back-on-v16 vs v16-s5 reps 4-6, 72 paired runs (pre-registered 15:05)

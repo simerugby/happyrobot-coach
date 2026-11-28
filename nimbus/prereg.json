@@ -125,6 +125,11 @@
    "at": "2026-11-28T14:16",
    "change": "STAGE-2 FAMILY on top of v15 (Sime\u00f3n GO 14:1x): forks from ka-v15 (= live v15 agent + O-70..O-76, verified compare = Prompt node only from ka-v13-b5): r14b-bluewave-on-v15 (scout card #1, replaces the v13-based r14 declared 14:11), r17-clean-on-v15 (deletions only: 5 v1 sentences/paragraph parts, LOCKED lines verbatim), r18-unlock-L6.2-one-concession (L6.2 reworded: one concession per objection, setup waiver first; unlock reason OT-04 double concession 745 vs 877 EUR). ONE shared concurrent arm ka-v15 (dir ka-v15-s2). 6 fresh repeats each on 37 tests: the 33 on-model English gate + own SELECT O-70 O-73 O-74 O-76; all four arms launched in the same minute. Decision: decide.py --stage2 per fork vs ka-v15-s2; Holm across the 3 forks at family alpha 0.05 (sorted p vs 0.05/3, 0.05/2, 0.05); a fork KEEPs iff it passes Holm, obs > 0, no decide.py ROLLBACK, and public SELECT not below the arm. Ship the KEEP with the largest gate EUR gain; a second KEEP is stacked only if it can be measured and read back by 15:40",
    "why": "three ideas, one shared arm, family-wise error controlled"
+  },
+  {
+   "at": "2026-11-28T14:28",
+   "change": "STAGE 2 for coach/r19-commitment-on-v15 (deep pass candidate #1; Sime\u00f3n: launch now): company_docs line verbatim after L15.1 ('No commitment on base plans; a 12-month commitment applies only when a discount is given.'); 6 FRESH repeats on the same 37 tests (33 on-model English gate + O-70 O-73 O-74 O-76) for r19 (dir coach/r19-s2) and its own fresh concurrent v15 arm on ka-v15 (dir ka-v15-s3), launched in the same minute; its family is r19 alone (tier 1: stage-2 p < 0.05 with obs > 0, no ROLLBACK, public SELECT not below); D3 hybrid tier 2/3 apply if it fails tier 1; the tool family, if it launches later, gets its own fresh arm and its own Holm family",
+   "why": "same mechanism as the v42 KEEP (one true company_docs sentence, no instruction); commitment questions in the loss mix"
   }
  ],
  "created_at": "2026-11-28T10:43:16",

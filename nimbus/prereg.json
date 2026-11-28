@@ -130,6 +130,11 @@
    "at": "2026-11-28T14:28",
    "change": "STAGE 2 for coach/r19-commitment-on-v15 (deep pass candidate #1; Sime\u00f3n: launch now): company_docs line verbatim after L15.1 ('No commitment on base plans; a 12-month commitment applies only when a discount is given.'); 6 FRESH repeats on the same 37 tests (33 on-model English gate + O-70 O-73 O-74 O-76) for r19 (dir coach/r19-s2) and its own fresh concurrent v15 arm on ka-v15 (dir ka-v15-s3), launched in the same minute; its family is r19 alone (tier 1: stage-2 p < 0.05 with obs > 0, no ROLLBACK, public SELECT not below); D3 hybrid tier 2/3 apply if it fails tier 1; the tool family, if it launches later, gets its own fresh arm and its own Holm family",
    "why": "same mechanism as the v42 KEEP (one true company_docs sentence, no instruction); commitment questions in the loss mix"
+  },
+  {
+   "at": "2026-11-28T14:34",
+   "change": "STAGE 2 for coach/r20-unlock-L6.3-competitor-step (Nacho, IDEAS 162b397; unlock reason: 5% on FIB_600_2 = 46.55 stays above BlueWave's 45, 10% = 44.10): L6.3 reworded only ('5 or 10% (10% when they name a cheaper offer from another company), never more'); 6 FRESH repeats on the same 37 tests for r20 (dir coach/r20-s2) and its own fresh concurrent v15 arm on ka-v15 (dir ka-v15-s4), launched in the same minute once family 1 frees its slots; its own family; D1 tier 1, then D3 tier 2/3; D2 Bluewave point-estimate rule applies to it as well (it targets the same buyers as r14b)",
+   "why": "Bluewave buyers in the hidden set; launched without waiting for the family-1 verdict (Sime\u00f3n 14:32)"
   }
  ],
  "created_at": "2026-11-28T10:43:16",

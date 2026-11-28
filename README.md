@@ -5,6 +5,7 @@ A gated prompt-improvement loop for a HappyRobot sales agent: Claude proposes on
 ## Quick start
 Python 3.11, standard library only, nothing to install. From this folder:
 ```
+python -I tools/holdout.py regen               # runner + standby only: held-out buyers/worlds from the local store (not in git)
 python -I coach.py doctor --world fake          # python, disk, RAM, claude CLI, assets, world
 python -I coach.py probe  --world fake --check  # read-only: describe(), the agent, production()
 python -I coach.py init   --world fake          # pre-registration: prereg.json + the PREREG ledger line

@@ -2,6 +2,7 @@
 | ID | Status | Measured | Threshold | When (UTC) | Tree |
 |---|---|---|---|---|---|
 | B01 | PASS | tests=39 suite_rc=0 traps=11/11 missing=- | 0 schema violations both modes; 11/11 R20 traps tested | 2026-11-27T08:27:22Z | e275659 |
+| B02 | FAIL | rates_haiku=0.17/0.00/0.03/0.00/0.03 rates_sonnet=0.30/0.10/0.05/0.05/0.05 discordant=5 tau_known=0.2 tau_haiku_sonnet=0.2 greedy_below_floor_flagged=0/0 \| failed: haiku order: <=2 of 10 pairs out of order; sonnet agrees tau>=0.6 | Haiku <=2/10 pairs out of order; Sonnet tau>=0.6; greedy below-floor closes 100% flagged | 2026-11-28T03:08:58Z | f9ffc91 |
 | B03a | PASS | false_keep_rho0.3=0.0063 false_keep_rho0.5=0.0057 trials=4000 | simulated A/A false keeps <=1.0% at rho 0.3 and 0.5, n_max 120 | 2026-11-28T03:02:29Z | b631bf9 |
 | B03b | PASS | false_keep=0 gates=1000 rho=0.185 q95={"analytical/price_only": 1.645, "analytical/value_first": 1.645, "cooperative/relationship": 1.645, "cooperative/risk_averse": 1.645, "impatient/price_only": 1.645, "impatient/value_first": 1.7320508075688774, "skeptical/relationship": 1.645, "skeptical/risk_averse": 1.645} conversations=388 | twin-resampled A/A false keeps <=1.5% (1000 gates) | 2026-11-27T12:25:55Z | 9e06135 |
 | B04 | PASS | keep_+20=0.819 keeps_-10=0 keep_+10=0.2047 s06_false_keep=0.0112 s06_mean_pairs_+20=58.4 guarded_mean_pairs_+20_n200=68.5 trials=4000 | +20 kept >=80%; -10 kept 0/4000; S06 false keep 1.2+-0.7pp; +20 mean pairs 56.8+-15% | 2026-11-28T03:02:21Z | b631bf9 |

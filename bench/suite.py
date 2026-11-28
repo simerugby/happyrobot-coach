@@ -298,6 +298,13 @@ def run_arm(sim, arm, worlds, reps, *, cap=8, adversary=HAIKU, engine="twin", ta
             for r in range(reps) for w in worlds][:n]
     got = {}
     sim.run(reqs, lambda rec: got.__setitem__(rec["req_id"], rec))
+    keep = os.environ.get("COACH_BENCH_RECORDS")  # optional: one RunRecord JSON per conversation, for audit
+    if keep:
+        os.makedirs(keep, exist_ok=True)
+        for rid, rec in got.items():  # the buyer model is in the name: B02 reuses req_ids across Haiku and Sonnet
+            with open(os.path.join(keep, re.sub(r"[^\w.~-]", "_", f"{adversary}-{rid}") + ".json"), "w",
+                      encoding="utf-8") as f:
+                json.dump(rec, f)
     return [(q, got[q["req_id"]]) for q in reqs if q["req_id"] in got]
 
 

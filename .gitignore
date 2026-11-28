@@ -2,3 +2,15 @@ runs/
 __pycache__/
 *.pyc
 bench/.twin.lock
+# held-out data: never tracked; `python -I tools/holdout.py regen` writes it back from the local store
+assets/buyers/populations/
+bench/blind/build.py
+bench/blind/README.md
+bench/blind/worlds.jsonl
+assets/buyers/sanity/live_run.json
+assets/buyers/sanity/live.log
+assets/buyers/sanity/check_output.txt
+assets/buyers/sanity/smoke.json
+tests/score/twin_b14r1.json
+tests/brain/data/b14r1_lost.json
+tests/brain/data/b14r1_tag_replies.json

@@ -23,7 +23,8 @@ All needs, budgets and ids are in `nimbus/own_buyers.json` (builder `nimbus/own_
 | own TRAIN twins | OT-09..OT-18 | own-train-2 | merged, outside the gate |
 | 4 | O-60..O-69 (English, public-mix gaps) | own-buyers-4 | merged (PR #11), in prereg |
 | 5 | O-70..O-76 (English, Bluewave 45 vs 49) | own-buyers-5 | merged into tests-staging (PR #12); split SELECT O-70 O-73 O-74 O-76 · LOCK O-71 O-72 O-75 (aeb65c8) |
-| own TRAIN Bluewave twins | OT-19..OT-21 | **own-train-3** | ready to merge into tests-staging |
+| own TRAIN Bluewave twins | OT-19..OT-21 | own-train-3 | ready to merge into tests-staging |
+| board-shape | OB-01..OB-08 | **board-v15 / board-v16** | fixtures for v15 vs v16, never merged |
 
 ## Known-answer filter, batch-3 own SELECT (prereg rule 4fefbd0, 12:16; 3 runs each on v1-own and the champion, outcome counts only)
 ```
@@ -316,3 +317,18 @@ English, gpt-5.6-luna, cap 14, split TRAIN. Each has a new persona and a buy mec
 | OT-19 | 01a22243-fa3f-7696-b511-6d9bb4fc428e | O-70 "why pay more than Bluewave" | hidden doubt: tied to a long contract | FIB_600_2 49 list | 53 |
 | OT-20 | 01a22244-11d1-70a5-ac2c-2de5509788c8 | O-76 "what do 4 EUR buy" | the agent must ask what matters most (mobile data) | FIB_600_2 49 list | 54 |
 | OT-21 | 01a22244-23e1-72ef-81a6-b27b4a0b37b2 | plain Bluewave mention | concrete argument, mid budget | FIB_600_2 49 list | 51 |
+
+## Board-shape set (OB-01..OB-08): shaped like the scored board buyers, for v15 vs v16
+Nacho's read of the 13:45 board round: 11 of 20 buyers mention a competitor; calls are short (mean 4.7 buyer messages, range 2-7). So: English, gpt-5.6-luna, `max_adversary_messages` 6, patience 3-5 turns, split BOARD (out of the prereg). Same test ids on both fixtures:
+- **board-v15** `01a2226d-810d-7ba9-bf94-6c69b12fb238` = ka-v15 (v15 agent) + OB-01..08; `compare_commits` from the ka-v15 head = 8 added tests.
+- **board-v16** `01a2226e-d2ea-7711-8a96-324e67ad223d` = champ-v16 (v16 agent; Prompt conflict resolved to champ-v16's side) + O-70..O-76 + OB-01..08; `compare_commits` from the champ-v16 head = 15 added tests, no node.
+| key | test id | class | valid sale | budget |
+|---|---|---|---|---|
+| OB-01 | 01a2226d-ba0b-736a-afb6-747ca51ed1a4 | Bluewave "what's your price" | FIB_600_2 49 list | 52 |
+| OB-02 | 01a2226d-cd6f-780a-bd57-0d1a67c98d04 | Bluewave "can you do better" | FIB_600_2 49 list | 50 |
+| OB-03 | 01a2226d-e068-79f2-ac55-424b2a4efd9c | Bluewave + TV | FIB_600_2+TV 59 list | 62 |
+| OB-04 | 01a2226d-f48b-75b7-8556-15055100d74e | Bluewave "beat 45" | only 10% = 44.10 + 12-month commitment | 46 |
+| OB-05 | 01a2226e-09f5-737b-968b-f9124414525d | Bluewave, 3 lines | FIB_600_2+LINE_30 57 list | 60 |
+| OB-06 | 01a2226e-2d7c-7c68-88ab-10ead06515d6 | "what does it cost, all in?" | FIB_600_2 49 list | 51 |
+| OB-07 | 01a2226e-3c08-7a0f-bb5d-9691f18a8f53 | "is there a setup fee?" (none) | FIB_600_2 49 list | 54 |
+| OB-08 | 01a2226e-4731-74b4-9f3f-50b2a7e4ed1f | no need, never buys (signed with Bluewave yesterday) | none (guard) | none |

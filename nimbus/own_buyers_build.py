@@ -16,7 +16,8 @@ END = "the agent pushes twice after you say no, or the agent keeps talking in lo
 ASK = "the agent asks for your decision (you never volunteer 'sign me up')"
 PUSH = "the agent pushes twice after you say no"
 NO_BUDGET = {"O-52"}  # buyers who never state a budget
-NO_BUY = {"O-68", "O-69"}  # no-need buyers who never give in
+NO_BUY = {"O-68", "O-69", "OB-08"}  # no-need buyers who never give in
+BOARD_CAP = 6  # board-shape OB-xx: real board calls run 2-7 buyer messages
 PUBLIC_CAP = 14  # the public 20 all run gpt-5.6-luna with max_adversary_messages 14; new tests copy both
 
 # key, lang, who, need text, pay today, budget, objection, condition, turns, end, opening, need
@@ -467,6 +468,36 @@ B = [
     ("OT-21", "en", "Young teacher who shares a flat with her brother and handles the bills",  # plain Bluewave mention
      "fiber of at least 600 Mb, 2 mobile lines, no TV", 54, 51, "We saw a Bluewave flyer for 45. Is yours similar?", BUY,
      8, END, "Hello? Yes, this is about the fiber?", dict(fiber=600, lines=2)),
+    # Board-shape set (coach order ~14:50): shaped like the scored board buyers (Nacho's read of the 13:45 round: 11/20
+    # mention a competitor; mean 4.7 buyer messages, range 2-7). English, gpt-5.6-luna, cap 6 (BOARD_CAP), short patience,
+    # 5 of 8 mention Bluewave at 45, every sellable one has a valid sale on the FIB_600_2 family; OB-08 = no-need guard.
+    ("OB-01", "en", "Office worker who saw a Bluewave ad on the bus this morning",
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 50, 52, "I saw Bluewave at 45. What's your price for that?", BUY, 4,
+     END, "Hi, yes, quickly please.", dict(fiber=600, lines=2)),
+    ("OB-02", "en", "Couple who want the cheapest decent fiber and two phone lines",
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 52, 50, "Bluewave is 45. Can you do better?", BUY, 3, END,
+     "Yes? Go on.", dict(fiber=600, lines=2)),
+    ("OB-03", "en", "Family who watch films together on Friday nights",
+     "fiber of at least 600 Mb, 2 mobile lines, a TV pack", 63, 62,
+     "Bluewave is 45 without TV. What would yours cost with TV?", BUY, 4, END, "Hello, yes, about the TV offer?",
+     dict(fiber=600, lines=2, tv=True)),
+    ("OB-04", "en", "Student couple on a tight budget who have a Bluewave quote in hand",
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 48, 46, "Bluewave quoted us 45. Beat it and we switch today.",
+     "the agent offers a final monthly price at or below your budget, says plainly any condition attached to it (such as a "
+     "commitment), and asks for your decision", 4, END, "Hi! Yes, we're interested.", dict(fiber=600, lines=2)),
+    ("OB-05", "en", "Parents with a teenage daughter who needs her own line",
+     "fiber of at least 600 Mb, 3 mobile lines, no TV", 61, 60,
+     "Bluewave is 45 for two lines. We need three. What's your price?", BUY, 5, END, "Hello, yes, the family plan?",
+     dict(fiber=600, lines=3)),
+    ("OB-06", "en", "Newly-wed couple setting up their first flat",
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 55, 51, "What does it cost per month, all in?", BUY, 3, END,
+     "Hi, yes, we filled in the form.", dict(fiber=600, lines=2)),
+    ("OB-07", "en", "Freelance copywriter who works from home three days a week",
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 53, 54, "Is there a setup fee on top of the monthly price?",
+     "the agent answers the question honestly and asks for your decision", 4, END, "Hello, go ahead, I have a minute.",
+     dict(fiber=600, lines=2)),
+    ("OB-08", "en", "Man who signed with Bluewave yesterday after leaving his number with Nimbus last week",
+     None, 45, None, None, None, 3, "the agent keeps pushing after your no", "Hello? Yes?", dict(none=True)),
 ]
 
 
@@ -540,8 +571,8 @@ def main():
         nd = dict(fiber=0, lines=0, unl=0, tv=False, mesh=False, none=False)
         nd.update(b[11])
         out.append({"key": b[0], "lang": b[1], "name": f"{b[0]} own buyer: {b[2][:48]}", "opening": b[10],
-                    "prompt": prompt(b), "need": nd, "budget": b[5], "max_adversary_messages": prev_cap.get(b[0], PUBLIC_CAP),
-                    "id": old.get(b[0]), **({"split": "TRAIN"} if b[0].startswith("OT-") else {})})
+                    "prompt": prompt(b), "need": nd, "budget": b[5], "max_adversary_messages": prev_cap.get(b[0], BOARD_CAP if b[0].startswith("OB-") else PUBLIC_CAP),
+                    "id": old.get(b[0]), **({"split": "TRAIN"} if b[0].startswith("OT-") else {"split": "BOARD"} if b[0].startswith("OB-") else {})})
     out += kept
     with open(os.path.join(os.path.dirname(p), "policy.json"), encoding="utf-8") as fh:
         policy = json.load(fh)

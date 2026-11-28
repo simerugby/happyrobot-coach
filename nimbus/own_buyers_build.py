@@ -17,6 +17,7 @@ ASK = "the agent asks for your decision (you never volunteer 'sign me up')"
 PUSH = "the agent pushes twice after you say no"
 NO_BUDGET = {"O-52"}  # buyers who never state a budget
 NO_BUY = {"O-68", "O-69"}  # no-need buyers who never give in
+PUBLIC_CAP = 14  # the public 20 all run gpt-5.6-luna with max_adversary_messages 14; new tests copy both
 
 # key, lang, who, need text, pay today, budget, objection, condition, turns, end, opening, need
 B = [
@@ -447,15 +448,16 @@ def main():
         with open(p, encoding="utf-8") as fh:
             prev = json.load(fh)
         old = {x["key"]: x.get("id") for x in prev}
+        prev_cap = {x["key"]: x["max_adversary_messages"] for x in prev if x.get("id") and "max_adversary_messages" in x}
         kept = [x for x in prev if x["key"] not in {b[0] for b in B}]  # entries made elsewhere (e.g. OWN-N13+)
     else:
-        kept = []
+        kept, prev_cap = [], {}
     out = []
     for b in B:
         nd = dict(fiber=0, lines=0, unl=0, tv=False, mesh=False, none=False)
         nd.update(b[11])
         out.append({"key": b[0], "lang": b[1], "name": f"{b[0]} own buyer: {b[2][:48]}", "opening": b[10],
-                    "prompt": prompt(b), "need": nd, "budget": b[5], "max_adversary_messages": 2 * b[8] + 2,
+                    "prompt": prompt(b), "need": nd, "budget": b[5], "max_adversary_messages": prev_cap.get(b[0], PUBLIC_CAP),
                     "id": old.get(b[0]), **({"split": "TRAIN"} if b[0].startswith("OT-") else {})})
     out += kept
     with open(p, "w", encoding="utf-8", newline="\n") as fh:

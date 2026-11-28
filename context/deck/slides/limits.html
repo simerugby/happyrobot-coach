@@ -4,9 +4,9 @@
 <div class="limits">
 <div class="limit">
 <p class="chip">Rolled back</p>
-<p class="limit-fill">{{FILL at 16:00: M of N}}</p>
-<p class="limit-t">changes rolled back by the gate before any customer heard them.</p>
-<p class="limit-s">CHANGELOG.md counts</p>
+<p class="limit-v">45 of 50</p>
+<p class="limit-t">changes rolled back before any customer saw them. One example: the commitment fact lost 4,981 EUR over 203 fresh pairs (public 28 → 22 of 36) and never went live.</p>
+<p class="limit-s">CHANGELOG.md counts · v47</p>
 </div>
 <div class="limit">
 <p class="chip">Measured</p>
@@ -15,12 +15,12 @@
 <p class="limit-s">self-comparison on real v6 runs, simulated · aa.py 40c91d4</p>
 </div>
 <div class="limit">
-<p class="chip">Point estimate</p>
-<p class="limit-v">p = 0.24</p>
-<p class="limit-t">The last ship, the BlueWave answer: +2,964 EUR on 20 BlueWave pairs, full gate +3,301 EUR. Kept by a rule written before the run.</p>
-<p class="limit-s">CHANGELOG v43 · CLAIMS.md “v16 = r14b”</p>
+<p class="chip">Expected-value ship</p>
+<p class="limit-v">P = 0.92</p>
+<p class="limit-t">The last ship, v49 (the month-13 fact, live 15:21): 91.9% likely better on 182 fresh pairs, not proven. Kept by a rule written before the run; its re-check passed at 15:26.</p>
+<p class="limit-s">CHANGELOG v49 · final-ship rule D3</p>
 </div>
 </div>
 <p class="foot">Leaderboard figures are a public preview only. We make no claim about the hidden buyers. Held-out check: CLAIMS.md “LOCK passed 14:31”.</p>
-<aside>Q&amp;A, limits we say first. “Most changes lost”: {{FILL at 16:00: M of N}} rolled back (CHANGELOG counts; 40 of 44 at 14:42). “The gate was too strict”: we measured it by running the live agent against itself, then fixed it. “The last ship is not significant”: the BlueWave answer went live on a rule we wrote before the run, p = 0.24. “The holdout”: 6 public + 26 own English tests × 3, never read, measured 14:31 on the 14:15 agent, no rule broken. {{FILL at 16:00: final LOCK line if the 15:55 check reports one}}.</aside>
+<aside>Q&amp;A, limits we say first. “Most changes lost”: 45 of 50 rolled back before any customer saw them; the commitment fact (v47) lost 4,981 EUR over 203 fresh pairs and never went live. “The gate was too strict”: we measured it by running the live agent against itself, then fixed it. “The last ship is not proven”: v49, the month-13 fact, went live at 15:21 on an expected-value rule written before the run, P = 0.92 on 182 fresh pairs; re-check passed 15:26. “The holdout”: 6 public + 26 own English tests × 3, never read, measured 14:31 on the 14:15 agent, no rule broken. {{FILL at 16:00: final LOCK line if the 15:55 check reports one}}.</aside>
 </section>

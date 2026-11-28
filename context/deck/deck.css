@@ -49,6 +49,8 @@ section.accent { background: var(--orange); color: var(--ink); }
 .ro-col { position: absolute; left: 1290px; top: 40px; width: 374px; display: flex; flex-direction: column; gap: 28px; border-top: 4px solid var(--ink); padding-top: 20px; }
 .ro { display: flex; flex-direction: column; gap: 6px; }
 .ro-v { font-family: var(--mono); font-size: 28px; font-weight: 600; line-height: 1.15; }
+.ro-n { font-family: var(--mono); font-size: 72px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.console { font-family: var(--mono); font-size: 24px; color: var(--graphite); border-left: 4px solid var(--orange); padding-left: 16px; }
 .ro-k { font-family: var(--display); font-size: 28px; line-height: 1.2; }
 .ro-note { font-family: var(--display); font-size: 28px; line-height: 1.25; color: var(--graphite); }
 

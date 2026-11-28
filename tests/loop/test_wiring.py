@@ -66,7 +66,7 @@ class Panel(unittest.TestCase):
         C.validate("Prereg", pr)
         ps = pr["guard"]["panel"]
         self.assertEqual(ps["seed"], panel.seed_for(pr["splits_hash"]))
-        self.assertEqual((ps["rule"], ps["max_pairs"], ps["worlds"]), ("stratified_by_archetype", 120, 15))
+        self.assertEqual((ps["rule"], ps["max_pairs"], ps["worlds"]), ("stratified_by_archetype_and_floor", 120, 15))
 
     def _gate(self, use_panel):
         table = {H.h(H.after(GOOD)): 0.95}

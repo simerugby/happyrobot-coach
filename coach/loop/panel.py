@@ -9,7 +9,7 @@ of SELECT the rounds have touched.
 """
 import hashlib
 
-RULE = "stratified_by_archetype"
+RULE = "stratified_by_archetype_and_floor"   # N1: walk worlds capped at WALK_SHARE
 PANEL_SHARE = 2      # REVIEW-FINDINGS #4 #40: the panel holds about n_max / 2 scenarios
 PER_WORLD = 4        # STRATEGY §4/§5: 2 caps x 2 adversary models per world (wiring.CAPS x wiring.ADVERSARY_MODELS)
 WALK_SHARE = 1 / 6   # the bank's declared infeasible share: one floor level of six (assets/buyers/axes.json, D10)

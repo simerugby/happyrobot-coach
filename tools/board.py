@@ -4,7 +4,7 @@
 
 Read-only on the repo. Each section says where it came from (`src`). Sources: context/leaderboard.json, STATE.md,
 CHANGELOG.md, context/components.json (else context/prompts/improve.md), context/NEXT.md, context/INSIGHTS.md,
-context/IDEAS.md, context/DEPTH-STRATEGY.md (Top 10), context/DEMO.md, and the git branch `bus` (read with plumbing;
+context/IDEAS.md, context/DEPTH-STRATEGY.md (Top 10), context/DEMO.md, context/DECISIONS.md, and the git branch `bus` (read with plumbing;
 no bus-seen file is touched).
 """
 import datetime
@@ -267,6 +267,21 @@ def demo():
     return rows
 
 
+def decisions():
+    """Open items of context/DECISIONS.md: `- D<n> · question · RECOMMENDATION · evidence · "reply"` (answered ones are deleted there)."""
+    rows = []
+    for ln in read("context/DECISIONS.md").splitlines():
+        m = re.match(r"^- (D\d+) · (.+)$", ln.strip())
+        if not m:
+            continue
+        parts = [p.strip() for p in m.group(2).split(" · ")]
+        if len(parts) < 4:
+            continue
+        rows.append({"id": m.group(1), "question": parts[0], "rec": parts[1], "evidence": " · ".join(parts[2:-1]),
+                     "reply": parts[-1].strip('"“” '), "src": "context/DECISIONS.md"})
+    return rows
+
+
 def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     ours, teams = live()
@@ -285,7 +300,7 @@ def main():
         "champion": [champ | {"src": "STATE.md (nimbus/state.py)"}], "candidates": cands,
         "versions": vers, "components": comps, "timeline": timeline(vers),
         "team": team(feed), "feed": feed, "insights": insights(), "ideas": ideas(),
-        "focus": focus(comps), "demo": demo(),
+        "focus": focus(comps), "demo": demo(), "decisions": decisions(),
     }
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)

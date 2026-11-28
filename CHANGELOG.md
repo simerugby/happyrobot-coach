@@ -2,6 +2,14 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v47 · 14:52 · rolled back
+made by:  coach
+evidence: fork coach/r19-commitment-on-v15 (deep pass candidate #1) vs its own concurrent v15 arm ka-v15-s3, 6 fresh reps x 37 tests, 203 scored pairs (pre-registered 14:28)
+change:   after L15.1: 'No commitment on base plans; a 12-month commitment applies only when a discount is given.' (company_docs verbatim)
+result:   public set (14 of 20: TRAIN+SELECT) 115/217 valued sales, 71,589 EUR (concurrent v15) -> 106/217 valued sales, 68,294 EUR, over 434 runs · own buyers own SELECT English 56,637 -> 54,944 EUR over 181 paired runs · regressions: P-003, P-004, O-15, O-21, O-23, O-26, O-40, O-60, O-66, O-70, O-76
+decided:  stage 2 NO_KEEP p=0.85; D3 P(gain>0)=0.11 < 0.80; gate -4,981 EUR, CI [-69, +17] per pair; public 28 -> 22 of 36 sales
+cost:     434 runs, 24 min
+
 ## v46 · 14:52 · rolled back
 made by:  coach
 evidence: fork coach/r20-unlock-L6.3-competitor-step (Nacho, IDEAS 162b397) vs its own concurrent v15 arm; WITHDRAWN by its author at 14:52 on real board-scorer evidence (two board rounds, 40 calls, aggregates only: a 10% first move sold 0 of 1, any 10% quote 1 of 3; restating the price and asking again sold 7 of 12); both workflows stopped by the coach to free platform capacity; no verdict computed

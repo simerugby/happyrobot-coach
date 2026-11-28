@@ -34,6 +34,18 @@ discordance rate: 12/27 pairs = 44%
 ```
 No test meets a drop rule: (a) all have a valid catalog sale (O-49 is a declared guard), (b) none sold 6/6 at the same EUR.
 
+## Known-answer filter, batch-4 own SELECT (v1-own-3 vs champion, 3 each; v1-own-3 proven: 119 added tests, no node)
+```
+test  | v1-own sold/n EUR | champion sold/n EUR | discordant pairs | flags | verdict
+O-60  | 2/3    696 | 3/3   1044 | 1/3 | price_mismatch | keep
+O-61  | 2/3   1008 | 3/3   1512 | 1/3 | - | keep
+O-66  | 1/3    828 | 2/3   1705 | 1/3 | - | keep
+O-67  | 3/3    540 | 3/3    540 | 0/3 | - | DROP saturated (b)
+O-69  | 0/3      0 | 0/3      0 | 0/3 | - | keep
+discordance rate: 3/15 pairs = 20%
+```
+Drop-rule hits, for the coach to decide (recorded in the prereg, never dropped by buyers): **O-67** sold 6/6 at 180 EUR on both, so it is saturated, rule (b). **O-69** has no valid sale (no need, never buys), rule (a); it stays only if declared a guard like O-49. O-60, O-61 and O-66 stay.
+
 ## Fixtures
 - **v1-own-2** (`01a221ee-2b91-7a90-a76b-287ce1ff81b8`, commit `01a221ee-41a9`) is the v1 agent with every test of the dev head `01a221ed-61ad` (through OWN-N13..N20 and OT-09..OT-18), same ids. It was built by reverting the v6 merge `01a221bd`, the only agent change since v1, on a fork of the head. `compare_commits` from the v1 commit `01a21e9c-d58f` shows added tests only, no node. It replaces `coach/v1-baseline` (which has no own tests) for own-LOCK v1 runs and known-answer runs. `v1-own` (`01a221de-c43a`) is the same agent with the tests up to `01a221db`. When more tests merge, the next fixture is cut the same way, also reverting any later KEEP merge.
 

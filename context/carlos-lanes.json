@@ -1,5 +1,5 @@
 {
- "updated": "14:14",
+ "updated": "14:25",
  "cockpit": "https://claude.ai/artifact/YaJF1g8LJhXGhRnT6ErGeP",
  "alerts": [
   {
@@ -9,13 +9,13 @@
   },
   {
    "level": "ready",
-   "tag": "Hotfix desplegado",
-   "text": "v41 en vivo desde las 13:56: descuento máximo 10% (PR #13). Prueba de humo: 13.905 → 16.854 € en 40 runs."
+   "tag": "v42 en vivo",
+   "text": "Desde las 14:15: v41 (descuento máx. 10%) + 'That monthly price is final: Nimbus has no other fees.' Primer KEEP por etapa 2 (p=0.0072): gate 51.906 → 64.464 €."
   },
   {
-   "level": "urgent",
+   "level": "info",
    "tag": "Leaderboard 14:10",
-   "text": "Último (#11) con 3.696 €, 7 órdenes, 35% de conversión y 528 € de media, tras v41 (13:56) y los compradores BlueWave. Antes: #3, 7.588 €, 55%. Investigando: scout + 6 auditorías."
+   "text": "#11 con 3.696 € en la ronda de las 14:05 (v41): 7 ventas de 19, cierres tras presupuesto 44% (antes 69%) y ninguna venta de 1 Gb. Sin errores, precios ni descuentos mal. Ruido o efecto: la ronda con v42 lo dirá."
   },
   {
    "level": "info",
@@ -56,11 +56,11 @@
   },
   {
    "name": "13a auditoría profunda · Codex astra",
-   "state": "working"
+   "state": "done"
   },
   {
    "name": "13b auditoría profunda · Codex sol",
-   "state": "working"
+   "state": "done"
   },
   {
    "name": "13c auditoría profunda · Fable",
@@ -68,11 +68,11 @@
   },
   {
    "name": "13d auditoría profunda · Neon xhigh",
-   "state": "working"
+   "state": "done"
   },
   {
    "name": "13e auditoría profunda · DeepSeek v4.1 flash",
-   "state": "working"
+   "state": "done"
   },
   {
    "name": "13f palancas de plataforma (docs) · Fable",
@@ -80,7 +80,7 @@
   },
   {
    "name": "14 arreglo de price_quote · Fable",
-   "state": "working"
+   "state": "done"
   },
   {
    "name": "2 compradores propios · Fable · hecho",

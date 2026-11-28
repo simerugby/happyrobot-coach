@@ -25,3 +25,8 @@ Each line: the finding, the evidence (run ids on the Nimbus workflow), and what 
 
 ## Tools
 14. **leaderboard: no MCP access.** No MCP tool or connection field exposes the leaderboard or a score (ToolSearch "leaderboard score ranking": none; get_connection_info: org, user, platform URL only). The gate stays the decider; the big-screen board is read by a person.
+
+## Race 2-3 (11:20-11:38)
+15. **The KEEP came from the one fix the gate had asked for.** v6 = the v3 rules + "order only on an unconditional yes to 'Shall I place the order for X at Y euros a month?'". The only flag that had rolled v3 back disappeared, and the gate passed on 48 SELECT pairs: 22 of 26 discordant pairs won, L=166, CI [+34, +204] EUR per pair; TRAIN+SELECT 20,381 -> 29,914 EUR.
+16. **The public SELECT set saturates once Pablo is decent.** On v6, P-004 sells 8 of 8, P-018 8 of 8 and P-020 7 of 8, and P-002 sells 0 of 8 on every branch so far. Race 3 candidates show 5-11 discordant pairs out of 30, too few for a KEEP. The gate needs unseen buyers (own buyers), not more repeats of the same 6.
+17. **A facts section hurt twice.** v2a (race 1) and v9 facts-lite (race 3) both lost TRAIN+SELECT EUR (v9: 22,144 -> 18,596). Pablo used "no commitment" and "no other fees" as reassurance, but buyers then asked for guarantees he still could not give (VAT, symmetric upload, price fixed forever) and walked: TRAIN P-010 lost 3 of 3 on v9.

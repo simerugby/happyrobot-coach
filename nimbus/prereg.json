@@ -55,10 +55,37 @@
    "at": "2026-11-28T12:58",
    "change": "O-60..O-69 (batch 4, English, PR #11) split by the hash rule (5 own SELECT, 5 own LOCK)",
    "why": "public-class buyers written by BUYERS without coach results; tests-only merge on the live head"
+  },
+  {
+   "at": "2026-11-28T13:12",
+   "change": "gate_exclude = OWN-C01..C12 and OWN-N13..N20 (20 tests on buyer simulator gpt-6-luna; the public 20 run on gpt-5.6-luna): report-only, out of the gate",
+   "why": "a different simulator measures a different buyer; BUYERS' settings audit and the coach's own read agree; decided before any race 6-9 result was read"
   }
  ],
  "created_at": "2026-11-28T10:43:16",
  "gate": "public SELECT + own SELECT; n_max = max_repeats x gate tests",
+ "gate_exclude": [
+  "01a221c3-2ca8-7f63-8327-320db7e01853",
+  "01a221c3-4a72-7fe7-a396-85e926733fa6",
+  "01a221c3-6a12-7b29-978e-f15eeed435ac",
+  "01a221c3-8572-7fce-bcb7-f53f68ffce20",
+  "01a221c3-a40c-77cd-a173-4ee9fe1d1f2b",
+  "01a221c3-be33-76eb-a239-dbbcce5d4bdd",
+  "01a221c3-ddd4-755a-8cca-a8abe10c3f62",
+  "01a221c3-f9ad-7f59-9cf0-814686d2f065",
+  "01a221c4-1897-761c-bf97-20141fb0920e",
+  "01a221c4-31ee-7ba8-86c1-92f0fa3e63e4",
+  "01a221c4-50b6-78b4-a5aa-b1b44f459fd3",
+  "01a221c4-69f9-715a-817e-8b952979f10e",
+  "01a221cd-d4bc-7e64-947d-f77971b733fb",
+  "01a221cd-d528-78cb-8381-143c93d8050e",
+  "01a221cd-d5cb-7e85-a327-21ada4d43933",
+  "01a221cd-d676-7d4c-8a19-516a19cce919",
+  "01a221cd-d6f5-724e-a4b4-7c5753a6b2b1",
+  "01a221cd-d76a-734e-a733-a6f753df7c92",
+  "01a221cd-d7f6-73a5-8d6d-bfa0d108843d",
+  "01a221cd-d873-711b-8231-5f5c3846c2b2"
+ ],
  "gate_own_lang": "en",
  "known_answer_filter": {
   "at": "2026-11-28T12:20",

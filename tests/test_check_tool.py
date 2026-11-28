@@ -15,9 +15,12 @@ check = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(check)
 
 
-class _Tiny(unittest.TestCase):
-    def test_one(self):
-        pass
+def _tiny():
+    """One passing test, defined inside a function so discovery never collects it."""
+    class Tiny(unittest.TestCase):
+        def test_one(self):
+            pass
+    return Tiny("test_one")
 
 
 class TestSplit(unittest.TestCase):
@@ -115,7 +118,7 @@ class TestSlowTier(unittest.TestCase):
                 self.assertIn("child ran", f.read())
 
     def test_slow_fg_runs_only_slow_tests_and_reports(self):
-        tests = [_Tiny("test_one")]
+        tests = [_tiny()]
         with tempfile.TemporaryDirectory() as d, \
                 mock.patch.object(check, "discover", return_value=tests), \
                 mock.patch.object(check, "load_tiers", return_value={tests[0].id(): {"s": 0, "why": "x"}}):
@@ -129,7 +132,7 @@ class TestSlowTier(unittest.TestCase):
 
     def test_stale_prefix_fails_slow(self):
         with tempfile.TemporaryDirectory() as d, \
-                mock.patch.object(check, "discover", return_value=[_Tiny("test_one")]), \
+                mock.patch.object(check, "discover", return_value=[_tiny()]), \
                 mock.patch.object(check, "load_tiers", return_value={"tests.gone": {"s": 1, "why": "x"}}):
             done = os.path.join(d, "slow.done")
             with mock.patch("sys.stderr", new=open(os.devnull, "w")):

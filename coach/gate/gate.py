@@ -195,7 +195,7 @@ def _decide(pairs, aa, prereg, reg, n_max):
             return out("ROLLBACK", "guard:revenue", ci)
         if flips > (aa["F95"] if aa else 0):
             return out("ROLLBACK", "guard:regression", ci)
-        if (kf - (mf - kf)) > Z95 * math.sqrt(mf):
+        if (kh - (mh - kh)) > Z95 * math.sqrt(mh):   # run failures only (sold is None); an ambiguous sale is not a failure (review N1)
             return out("ROLLBACK", "guard:run_fail", ci)
         if _held(per_arch, n):
             return out("CONTINUE", None, ci) if n < n_max else out("INCONCLUSIVE", "n_max", ci)

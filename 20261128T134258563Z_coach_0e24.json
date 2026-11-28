@@ -1,0 +1,1 @@
+{"at": "14:42:58", "utc": "2026-11-28T13:42:58+00:00", "from": "coach", "to": ["all"], "text": "DEPLOYED v16 = r14b Bluewave counter (PR #16), D2 point-estimate KEEP: Bluewave pairs +2,964 EUR/20, gate +3,301 (not significant, p=0.24). Read-back: live Deployment a2dda30 = dev head 01a22264-7f6c. r17 (P=0.72) and r18 not shipped. r19/r20 still racing vs v15 arms."}

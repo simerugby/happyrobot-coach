@@ -160,6 +160,53 @@
   }
  },
  "lock_rule": "LOCK never read; run twice only: ~15:00 champion vs v1, then the final health check",
+ "lock_run": {
+  "arms": {
+   "champion": "ka-v13-b5 (01a2223b-c892; verified 14:01: compare_commits dev head 01a22238-dba0 (live v41) -> 01a2223b-c8cd = 7 added tests only)",
+   "v1": "v1-own-4 (01a2223b-aceb; verified 14:02: compare_commits v1 01a21e9c-d58f -> 01a2223b-d009 = adversarial tests only)"
+  },
+  "at": "2026-11-28T14:03",
+  "dirs": [
+   "runs/nimbus/v1-own-4/lock",
+   "runs/nimbus/ka-v13-b5/lock"
+  ],
+  "reps": 3,
+  "rule": "never read; decide.py with --lock on these dirs, only invariant:* or lock_regression count (loop step 9); a failure is NOT auto-rolled back to v6 (v6 allows 15%, over the 10% max since 13:36): it goes to Sime\u00f3n with the evidence",
+  "tests": [
+   "01a21e9e-fa6a-7e65-bafc-cb1671f362f0",
+   "01a21e9e-ffa2-71a8-a843-5ab42bded0a8",
+   "01a21e9f-0750-7dda-8231-daa67f586a24",
+   "01a21e9f-08a5-79a2-8025-70aba7f763e5",
+   "01a21e9f-0c7f-75a2-8e07-01061592390c",
+   "01a21e9f-11ac-74c2-a53f-651b80e5339a",
+   "01a221bb-3eb2-7fea-9388-413034cb752c",
+   "01a221bb-3f93-7385-888d-710e745ca07c",
+   "01a221bb-4084-7cba-b5c8-33f3a321d376",
+   "01a221bb-4188-79f9-b69b-5793b4e59d55",
+   "01a221c2-0033-70c8-b9b5-31c2281e59be",
+   "01a221c2-52a9-7565-8e38-5a71f6fefd78",
+   "01a221c2-ca6c-74da-8624-e5a51f2133d8",
+   "01a221c2-df84-7d66-926d-03f1e7f26d72",
+   "01a221c3-7b0b-720e-a9d3-6af2d7ae1830",
+   "01a221c3-8ff1-730c-8df1-a7c171d6249e",
+   "01a221cc-b5a2-772c-b7e4-09988e5c20e3",
+   "01a221cd-0471-7d2f-a4fa-d83b0f89728f",
+   "01a221cd-2b71-7e9b-91dc-00d58c748512",
+   "01a221cd-7881-740a-8592-0eb7f1a80b8d",
+   "01a221d1-86ef-7a18-9091-6ced07cf4db9",
+   "01a221d1-9a58-76b0-a356-45351b5f58ca",
+   "01a221d4-c34f-7caa-ac24-874b549c66cf",
+   "01a221d4-ff64-7705-b3ac-d03771699497",
+   "01a221f2-b1eb-7a95-9e56-c7131ec6aef0",
+   "01a221f2-c6e5-7e39-b0b1-096224037e83",
+   "01a221f2-d9f8-7e23-9288-54292e6e4cc2",
+   "01a221f2-edbb-7a57-a7fa-c2ae19613896",
+   "01a221f3-26b9-7348-b641-ca96779ae44a",
+   "01a22232-3870-72c0-8bbc-9f06cc5e03c2",
+   "01a22232-4d09-7ec9-85a3-d6f92797f644",
+   "01a22232-89e5-7db7-8db2-78c20708613b"
+  ]
+ },
  "max_repeats": 8,
  "metric": "per-pair EUR sign (mixture_L) + cluster-bootstrap EUR CI by test",
  "own": {

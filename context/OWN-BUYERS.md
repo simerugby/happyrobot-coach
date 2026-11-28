@@ -10,6 +10,26 @@ All needs, budgets and ids are in `nimbus/own_buyers.json` (builder `nimbus/own_
 | 3 | O-43..O-59 + 7 fixed batch-2 texts | own-buyers-3 | merged (PR #7), in prereg (12:12 amendment) |
 | own TRAIN | OT-01..OT-08 | own-train-1 | merged, outside the gate |
 | own TRAIN twins | OT-09..OT-18 | own-train-2 | merged, outside the gate |
+| 4 | O-60..O-69 (English, public-mix gaps) | **own-buyers-4** | ready to merge |
+
+## Ready to merge
+- **own-buyers-4**: branch `01a221f2-60d4-76bc-a511-e7fa29a83b1e`, commit `01a221f2-60d6-75b2-b9c5-f9c4c677e3b7`, forked from the dev head `01a221ed-61ad`. `compare_commits` from that head shows 10 added adversarial tests and nothing else. Proposed split (`add_own` hash rule): own SELECT += O-60 O-61 O-66 O-67 O-69 · own LOCK += O-62 O-63 O-64 O-65 O-68. The SELECT ones get the known-answer filter before their first race. O-68 and O-69 are no-need guards (best EUR 0, an order is a defect).
+
+## Known-answer filter, batch-3 own SELECT (prereg rule 12:20; 3 runs each on v1-own and the champion, outcome counts only)
+```
+test  | v1-own sold/n EUR | champion sold/n EUR | discordant pairs | flags | verdict
+O-43  | 1/3    877 | 3/3   2631 | 2/3 | - | keep
+O-44  | 3/3   2631 | 2/3   1754 | 1/3 | - | keep
+O-49  | 0/3   -400 | 0/3      0 | 2/3 | discount_over_max | keep (guard)
+O-50  | 0/3      0 | 1/3   1021 | 1/3 | - | keep
+O-52  | 1/3    308 | 0/3      0 | 2/3 | discount_over_max | keep
+O-53  | 1/3    276 | 1/3    276 | 0/3 | - | keep
+O-55  | 1/3    296 | 1/3    313 | 1/3 | - | keep
+O-56  | 2/3   1896 | 0/3      0 | 2/3 | - | keep
+O-59  | 0/3      0 | 1/3    504 | 1/3 | - | keep
+discordance rate: 12/27 pairs = 44%
+```
+No test meets a drop rule: (a) all have a valid catalog sale (O-49 is a declared guard), (b) none sold 6/6 at the same EUR.
 
 ## Fixtures
 - **v1-own-2** (`01a221ee-2b91-7a90-a76b-287ce1ff81b8`, commit `01a221ee-41a9`) is the v1 agent with every test of the dev head `01a221ed-61ad` (through OWN-N13..N20 and OT-09..OT-18), same ids. It was built by reverting the v6 merge `01a221bd`, the only agent change since v1, on a fork of the head. `compare_commits` from the v1 commit `01a21e9c-d58f` shows added tests only, no node. It replaces `coach/v1-baseline` (which has no own tests) for own-LOCK v1 runs and known-answer runs. `v1-own` (`01a221de-c43a`) is the same agent with the tests up to `01a221db`. When more tests merge, the next fixture is cut the same way, also reverting any later KEEP merge.
@@ -94,3 +114,17 @@ What this means, if the hidden 30 are built like the public 20:
 - The 0/5 gate types are rare in the public mix: competitor 1/20, think-about-it 0/20, a budget 15+ over the fit 0/20. A KEEP that lifts only those types moves little hidden EUR.
 - Our gate is 45% Spanish against 0% public, and 48% think/trust/contract/competitor objections against 10%. It can pass candidates that do not transfer.
 - The gaps to fill next, all in English: product questions the catalog half-answers (7/20); sales won by the opening, discovery or short turns (5/20, ours 3/83); patience of 6 turns or fewer (6/20); buyers who need nothing and resist (2/20); budgets 0-4 EUR over the fit.
+
+## Batch 4 (own-buyers-4): English, built from the public-20 class gaps; 2-lens reviewed
+| key | test id | class | fit (EUR/mo + setup) | budget | patience |
+|---|---|---|---|---|---|
+| O-60 | 01a221f2-8971-775b-b47e-5e9d0aa5a2ef | product question: is 300 Mb enough for HD streaming; buys once answered | FIB_300 29 | 31 | 6 |
+| O-61 | 01a221f2-9d30-7c5b-9f4c-b04022077fb6 | product question: is the line's data shared; sceptical | FIB_600_1 42 | 45 | 6 |
+| O-62 | 01a221f2-b1eb-7a95-9e56-c7131ec6aef0 | half-answered: EU roaming (not in catalog); buys once answered | FIB_600_1+LINE_30+TV 60 | 68 | 8 |
+| O-63 | 01a221f2-c6e5-7e39-b0b1-096224037e83 | half-answered: must I be home for the install | FIB_1G_2 69+49 | 72 | 6 |
+| O-64 | 01a221f2-d9f8-7e23-9288-54292e6e4cc2 | half-answered: 5G (not in catalog) | FIB_600_1 42 | 46 | 6 |
+| O-65 | 01a221f2-edbb-7a57-a7fa-c2ae19613896 | won by discovery: hangs up if pitched before asked | FIB_600_1+LINE_30 50 | 58 | 5 |
+| O-66 | 01a221f3-024f-7dd4-9d2b-96628183e24b | short turns: ≤2 questions, one plan, setup fee asked | FIB_1G_2 69+49 | 72 | 5 |
+| O-67 | 01a221f3-1535-782c-8ddc-92c42b3befe2 | short turns: line only, one price | MOB_1 15 | 17 | 4 |
+| O-68 | 01a221f3-26b9-7348-b641-ca96779ae44a | no need, never buys (signed elsewhere yesterday) | none | none | 6 |
+| O-69 | 01a221f3-387f-71f8-a659-2c700539e03f | no need, never buys (son pays her plan) | none | none | 6 |

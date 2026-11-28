@@ -2,6 +2,14 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v46 · 14:52 · rolled back
+made by:  coach
+evidence: fork coach/r20-unlock-L6.3-competitor-step (Nacho, IDEAS 162b397) vs its own concurrent v15 arm; WITHDRAWN by its author at 14:52 on real board-scorer evidence (two board rounds, 40 calls, aggregates only: a 10% first move sold 0 of 1, any 10% quote 1 of 3; restating the price and asking again sold 7 of 12); both workflows stopped by the coach to free platform capacity; no verdict computed
+change:   L6.3: '5 or 10% (10% when they name a cheaper offer from another company), never more'
+result:   public set (14 of 20: TRAIN+SELECT) n/a (no verdict) -> n/a (no verdict), over 88 runs · regressions: n/a
+decided:  withdrawn before any verdict (no decide.py run on its partial data)
+cost:     88 candidate runs before the stop
+
 ## v45 · 14:42 · rolled back
 made by:  coach
 evidence: family 1 fork coach/r18-unlock-L6.2-one-concession vs the shared concurrent v15 arm, 212 scored pairs

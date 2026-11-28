@@ -25,6 +25,6 @@
 - Orders with no `price_quote` score 0, though the Northstar passes · `price_quote` accepts any discount · Setup fee waived without being asked
 
 ## Last commits
-- bf21d68 12:17 nimbus prereg: v1-own branch verified (tests only vs v1) for step 9
-- 137d721 12:16 own buyers: needs/budgets for OWN-N01..N12 in own_buyers.json (score.py checks needs+budget on t
-- e36c082 12:16 improve.md: scout review (row 2 within-buyer evidence, row 3 history, row 5 model facts + engine
+- 37b731f 12:18 STATE: drop stray nacho-own candidate lines (local v1 own-buyer dumps moved out of runs/)
+- e2eb8ef 12:18 nimbus: points table (row 6) at the top of FINDINGS, from TRAIN + own TRAIN on v6
+- 632481a 12:18 feat: add needs and budgets for Carlos's own buyers

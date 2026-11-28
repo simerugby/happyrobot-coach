@@ -36,6 +36,9 @@ Avoid on stage:
 - A conditional yes ("I'll take it, provided...") as the final answer: no order follows, and the call drags (FINDINGS 12).
 - Two people talking, a second "yes" after the order, silence: have the buyer line for each step on a card. If the call fails live, play the best rehearsal recording and say it is a recording.
 
+
+**Backup rehearsal (15:27, v49, 2:15):** run 8a5bf562-41b1-4630-94cb-76e29d88bfc8, https://platform.eu.happyrobot.ai/hackathonnov28team08/workflows/p2hps8qsjwla/runs?run_id=8a5bf562-41b1-4630-94cb-76e29d88bfc8 (Deployment 0961a8f). Beats: get_catalog; price_quote 49 'no other fees'; BlueWave 45 -> asks needs; closing question; second price_quote 44.10 with 12-month commitment, month 13 back to 49; 'Sure. Place the order.' -> exactly one create_order at 44.10. Play it if the live call fails, named as a recording. On stage: open with needs AND BlueWave in one turn to land near 90 s.
+
 ## Screen recording · 14:30-15:30 · one full loop iteration in the captain's coach session
 Trigger: the coach prints `RECORD NOW: iteration <N>` at the start of an iteration; the file must exist before 15:55 (nimbus/CLAUDE.md:44). The demo owner records and never types in that session.
 Windows, one screen, 1080p, large terminal font, notifications off:

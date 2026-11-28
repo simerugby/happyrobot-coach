@@ -27,7 +27,7 @@ Before going up: Mission Control tab open, film C and D loaded and paused, the c
 1. "Hi. I need fiber at home and two mobile lines. BlueWave offers me 45 euros a month." (the competitor counter, CHANGELOG v43 change)
 2. Pablo asks what you pay and need, then quotes a plan. Answer in one line: "600 megabits and two lines is enough."
 3. Pablo states a monthly fee from `price_quote`. Say: "BlueWave is still cheaper." Expect 10% off with a 12-month commitment and a new quote (CHANGELOG v43, v41 change; CLAIMS "49 x 0.9 = 44.10 < Bluewave 45": never say this number first, let Pablo quote it).
-4. "Is there a commitment, and any other fees?" Expect: 12 months with the discount, no other fees (CHANGELOG v42 change).
+4. "Is there a commitment, and any other fees?" Expect: 12 months with the discount, list price from month 13, no other fees (CHANGELOG v42 and v49 changes).
 5. Pablo asks "Shall I place the order for [plan] at [fee] euros a month?" Only now: "Yes, place the order." Nothing after it.
 - Never: a yes before the closing question, a conditional yes, questions outside the catalog (TV channels, VAT, upload speed), two people talking.
 - Timekeeping: card at 3:20. If the closing question has not come, SPEAKER says "we will let them finish" and SCREEN cuts to the rehearsal recording, named as a recording.
@@ -35,7 +35,7 @@ Before going up: Mission Control tab open, film C and D loaded and paused, the c
 ## Limits we say ourselves (Q&A, 2 min)
 - "Most changes lost": {{FILL at 16:00: M of N}} rolled back (CHANGELOG.md counts; 40 of 44 at 14:42).
 - "The gate was too strict": measured by self-comparison (CLAIMS "Margin-3 rule" and "Two-step check", SIMULATED on real v6 runs), then fixed.
-- "The last ship is not significant": the BlueWave counter went live on a pre-registered point-estimate rule, +2,964 EUR on 20 Bluewave pairs, full gate +3,301 EUR, p = 0.24 (CHANGELOG v43; CLAIMS "v16 = r14b").
+- "The last two ships are not significance KEEPs": the BlueWave counter went live on a pre-registered point-estimate rule, +2,964 EUR on 20 Bluewave pairs, full gate +3,301 EUR, p = 0.24 (CHANGELOG v43; CLAIMS "v16 = r14b"); the 15:20 line "from month 13 the plan returns to its list price" shipped on a pre-registered probability rule, P(gain > 0) = 0.919 against a 0.80 bar, gate +5,626 EUR over 182 pairs, CI [0, 67] EUR per pair (CHANGELOG v49).
 - "The holdout": 6 public + 26 own English tests x 3, never read, measured 14:31 on the 14:12 agent, no rule break (CLAIMS "LOCK passed 14:31"). {{FILL at 16:00: final LOCK line if the 15:55 check reports one}}.
 - Board numbers: "public preview" only (CLAIMS "v6 scored ... on the board": the same agent moved between readings).
 

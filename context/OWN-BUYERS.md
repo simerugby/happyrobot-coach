@@ -2,6 +2,12 @@
 
 All needs, budgets and ids are in `nimbus/own_buyers.json` (builder `nimbus/own_buyers_build.py`, idempotent; it keeps entries other sessions add). `score.py` grades needs-covered and within-budget from it.
 
+## How a batch ships (coach routing, 13:25)
+- Fork each batch from the head of **`tests-staging`** (`01a221ff-3b7c-703d-b0be-0e9f24e70727`; agent = champ-v6; head `01a221f5-acf8` at 13:25), never from or into `development-branch`. A merge into dev auto-deploys and re-rolls the live board.
+- Before posting: `compare_commits` from the tests-staging head shows added/modified adversarial tests only. The coach merges after reading the change list.
+- New tests: English, `gpt-5.6-luna`, `max_adversary_messages` 14, classes from the public-20 gaps, 2-lens review before creation.
+- Known-answer runs: the champion arm runs on `tests-staging` (counts as v6). The v1 arm runs on a v1 fixture cut from the tests-staging head after the batch merges (revert the v6 merge `01a221bd`; `compare_commits` from v1 = tests only).
+
 ## State
 | batch | tests | branch | status |
 |---|---|---|---|

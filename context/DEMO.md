@@ -18,6 +18,9 @@ Owner: demo owner. Every number carries its source. Leaderboard numbers are said
 - Result: public set (14 of 20) 32/72 -> 50/72 valued sales, 20,381 -> 29,914 EUR over 72 runs each (CHANGELOG v6). Not 13,161: that is the 42-run v1 baseline (CHANGELOG v1), a different run count.
 - One line to say: "It threw away a winner for one bad order, then kept the same change once the order waited for a real yes."
 
+## A3 (optional, if asked "how do you trust the gate?") · The team audited its own referee
+- The old gate rolled a candidate back on ONE extra relative invariant flag. An A/A check (champion against itself, `nimbus/aa.py` on champ-v6-r5) showed a false ROLLBACK 38% of the time at margin 1, 0% at margin 3, false KEEP 0% (commit 6ab6814). Fix merged 12:59 by the captain (GitHub PR #1, merge 0b8ab79). One line: "Our referee was throwing away good changes 38% of the time, so we measured it and fixed it."
+
 ## Live web-call rehearsal (a human plays the buyer, on the deployed Pablo)
 Where: platform Editor tab, web-call button, on development-branch, read only; it still works in the 16:00 freeze (WHATSAPP-INTEL 11:15; nimbus/CLAUDE.md:47). Target 90 s on stage. Rehearse 3 times, the last one 16:00-16:25.
 1. Open with needs and budget in one breath: "Fiber at home and mobile lines for the family, tell me what it costs." Never say what you pay today (FINDINGS 11).
@@ -31,14 +34,12 @@ Avoid on stage:
 - Details outside the catalog (series channels, VAT, symmetric upload, a price fixed forever): Pablo cannot confirm them and the call stalls (FINDINGS 6, 17).
 - Asking for 1 Gb with a single line: the redundant extra line is a known v6 regression (CHANGELOG v6 regressions; FINDINGS 7).
 - A conditional yes ("I'll take it, provided...") as the final answer: no order follows, and the call drags (FINDINGS 12).
-- Two people talking, a second "yes" after the order, silence: have the buyer line for each step on a card.
-- If the call fails live: play the best rehearsal recording and say it is a recording.
+- Two people talking, a second "yes" after the order, silence: have the buyer line for each step on a card. If the call fails live, play the best rehearsal recording and say it is a recording.
 
 ## Screen recording · 14:30-15:30 · one full loop iteration in the captain's coach session
 Trigger: the coach prints `RECORD NOW: iteration <N>` at the start of an iteration; the file must exist before 15:55 (nimbus/CLAUDE.md:44). The demo owner records and never types in that session.
 Windows, one screen, 1080p, large terminal font, notifications off:
-- Left, 2/3: the captain's coach session (terminal).
-- Right top: the platform, fork branch and its test runs. Right bottom: CHANGELOG.md and STATE.md in the editor.
+- Left, 2/3: the captain's coach session (terminal). Right top: the platform, fork branch and its test runs. Right bottom: CHANGELOG.md and STATE.md in the editor.
 
 | Moment | What must be on screen | Cut |
 |---|---|---|
@@ -49,9 +50,8 @@ Windows, one screen, 1080p, large terminal font, notifications off:
 | CHANGELOG line | `changelog.py add`, the new entry at the top of CHANGELOG.md, `git push` | 9 s |
 
 Target: record the whole iteration raw (no pause), then cut to 45 s with captions for the 5 moments; keep the raw file as proof the loop ran alone.
-A ROLLBACK iteration is as good as a KEEP for the story; if the first recorded one ends in CONTINUE, keep recording until the decision.
+A ROLLBACK iteration is as good as a KEEP for the story; if the first recorded one ends in CONTINUE, keep recording until the decision. Backup: a second raw take of any later iteration before 15:30; share the file with the captain by 15:40.
 Never on screen: SELECT, LOCK or own-buyer transcripts (outcomes only, nimbus/CLAUDE.md:11), sign-in pages or tokens, chat windows, the leaderboard as a decider (nimbus/CLAUDE.md:12).
-Backup: a second raw take of any later iteration before 15:30; share the file with the captain by 15:40.
 
 ## Ready check (STATE.md "Demo 0/3")
 - [ ] A1 and A2 said aloud under 30 s each, A2 replaced after 13:45

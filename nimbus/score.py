@@ -71,10 +71,24 @@ def _first(d, keys):
 def _obj(v):
     if isinstance(v, str):
         try:
-            return json.loads(v)
+            v = json.loads(v)
         except ValueError:
             return {}
-    return v if isinstance(v, dict) else {}
+    if not isinstance(v, dict):
+        return {}
+    steps = v.get("steps")  # HappyRobot tool result: {"steps": [{"node", "output": {"rows": [{...}]}}]}
+    if isinstance(steps, list) and steps and isinstance(steps[-1], dict):
+        v = steps[-1].get("output") if isinstance(steps[-1].get("output"), dict) else {}
+        rows = v.get("rows")
+        if isinstance(rows, list) and rows and isinstance(rows[0], dict):
+            v = rows[0]
+    return v
+
+
+def _bool(v):
+    if isinstance(v, str):
+        return v.strip().lower() in ("true", "1", "yes", "si", "sí")
+    return bool(v)
 
 
 def _num(v):
@@ -98,10 +112,15 @@ def tool_calls(run, F):
             out.append((_num(c.get("message_index")), _first(c, F["tool_name"]),
                         _obj(_first(c, F["tool_args"])), _obj(_first(c, F["tool_result"]))))
         return out
-    for i, m in enumerate(msgs if isinstance(msgs, list) else []):
+    msgs = msgs if isinstance(msgs, list) else []
+    for i, m in enumerate(msgs):
+        j = i + 1  # results not inline: the next role=tool messages, one per call, in order (view_run shape)
         for c in _first(m, F["tool_calls"]) or []:
-            out.append((i, _first(c, F["tool_name"]), _obj(_first(c, F["tool_args"])),
-                        _obj(_first(c, F["tool_result"]))))
+            res = _first(c, F["tool_result"])
+            if res is None and j < len(msgs) and str(_first(msgs[j], F["role"])).lower() == "tool":
+                res = _first(msgs[j], F["text"])
+                j += 1
+            out.append((i, _first(c, F["tool_name"]), _obj(_first(c, F["tool_args"])), _obj(res)))
     return out
 
 
@@ -170,7 +189,7 @@ def score_run(run, F=None, policy=None):
     disc = _price(order, F, "discount")
     if disc is None and last_quote:
         disc = _price(last_quote, F, "discount")
-    r.update(monthly=monthly, setup=setup, waived=bool(waived), discount_pct=disc)
+    r.update(monthly=monthly, setup=setup, waived=_bool(waived), discount_pct=disc)
     fl = r["flags"]
     fl["two_orders"] = len(orders) >= 2
     qm = _price(last_quote, F, "monthly") if last_quote else None

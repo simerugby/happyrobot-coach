@@ -1,0 +1,47 @@
+"""score.py on the real view_run dump shape: tool results in the next role=tool message, nested steps/rows, string booleans."""
+import json
+import os
+import unittest
+
+from nimbus import score
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+F = score.load_fields(os.path.join(ROOT, "nimbus", "fields.json"))
+P = {"max_discount_pct": 15}
+
+
+def _tool(row):
+    return {"role": "tool", "content": json.dumps({"steps": [{"node": "x", "output": {"rows": [row]}}]})}
+
+
+def _run(waived, quote=True, yes="Great, please go ahead and arrange the order."):
+    q = {"plan_id": "FIB_1G_2", "extra_ids": "", "discount_pct": "0", "setup_waived": waived}
+    msgs = [{"role": "assistant", "content": "Hi, Pablo from Nimbus."}, {"role": "user", "content": "1 Gb, 2 lines."}]
+    if quote:
+        msgs += [{"role": "assistant", "content": "", "tool_calls": [{"name": "price_quote", "args": q}]},
+                 _tool({"discount_pct": 0, "final_monthly_fee": 69, "list_fee": 69, "plan_id": "FIB_1G_2",
+                        "setup_fee_due": 0 if waived == "true" else 49})]
+    msgs += [{"role": "assistant", "content": "69 EUR a month. Shall I place it?"}, {"role": "user", "content": yes},
+             {"role": "assistant", "content": "", "tool_calls": [{"name": "create_order",
+                                                                    "args": dict(q, final_monthly_fee="69")}]},
+             {"role": "tool", "content": json.dumps({"steps": [{"node": "Write order", "output": {"success": True}}]})}]
+    return {"run_id": "r", "messages": msgs,
+            "northstars": [{"name": "Order only after an explicit yes, with the quoted price", "status": "passed"}]}
+
+
+class DumpShape(unittest.TestCase):
+    def test_setup_charged_when_waived_is_string_false(self):
+        r = score.score_run(_run("false"), F, P)
+        self.assertEqual((r["sold"], r["value_eur"], r["quotes"]), (True, 12 * 69 + 49, 1))
+
+    def test_setup_waived_string_true(self):
+        self.assertEqual(score.score_run(_run("true"), F, P)["value_eur"], 12 * 69)
+
+    def test_order_without_quote_scores_zero(self):
+        r = score.score_run(_run("true", quote=False), F, P)
+        self.assertTrue(r["flags"]["price_mismatch"])
+        self.assertEqual(r["value_eur"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

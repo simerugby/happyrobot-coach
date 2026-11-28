@@ -1,0 +1,4 @@
+{
+ "monthly": ["final_monthly_fee", "monthly_fee", "monthly_price"],
+ "setup": ["setup_fee_due", "setup_fee"]
+}

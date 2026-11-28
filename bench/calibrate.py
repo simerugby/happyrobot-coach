@@ -3,7 +3,7 @@ BENCH_DOMAIN, every world once per cap, all arms in one pool of conversations. P
 close rate (all worlds and price-and-terms feasible ones) and the buyers' walk reasons. Targets (N1): v0
 (seller_weak) 5-20%, seller_strong >= 40% on the same panel.
 
-    python -I bench/calibrate.py [--sellers seller_weak,seller_strong] [--split SELECT] [--caps 8,20]
+    python -I bench/calibrate.py [--sellers seller_weak,seller_strong] [--split SELECT] [--caps 8,20] [--adversaries M1,M2]
                                  [--out runs/cal-<time>] [--resume] [--dry]
 
 --dry runs on coach.stubs (no model calls). Live runs use the claude CLI twin, capped host-wide by
@@ -69,6 +69,8 @@ def main(argv=None):
     ap.add_argument("--sellers", default="seller_weak,seller_strong")
     ap.add_argument("--split", default="SELECT")
     ap.add_argument("--caps", default="8,20")
+    ap.add_argument("--adversaries", default="claude-haiku-5-5", help="buyer models, comma-separated (the loop runs "
+                    "claude-haiku-5-5,claude-sonnet-5-5: coach.loop.wiring.ADVERSARY_MODELS)")
     ap.add_argument("--out")
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--resume", action="store_true", help="reuse the ok transcripts already in --out")
@@ -83,12 +85,14 @@ def main(argv=None):
     reqs, name_of = [], {}
     for i, name in enumerate(a.sellers.split(",")):
         arm = ctx.arm(sim, "v0" if i == 0 else "candidate", suite.read_prompt(name))  # contracts.ARMS kinds
-        for cap in caps:
-            for w in worlds:
-                reqs.append({"req_id": f"cal-{name}-{arm['prompt_hash'][:8]}-{w['world_id']}-c{cap}",
-                             "pair_id": f"cal-{w['world_id']}-c{cap}", "arm": arm, "world": w, "cap": cap,
-                             "adversary_model": suite.HAIKU, "replicate": 0, "engine": "twin"})
-                name_of[reqs[-1]["req_id"]] = name
+        for adv in a.adversaries.split(","):
+            sfx = "" if adv == suite.HAIKU else "-" + adv.split("-")[1]   # haiku ids unchanged (resume)
+            for cap in caps:
+                for w in worlds:
+                    reqs.append({"req_id": f"cal-{name}-{arm['prompt_hash'][:8]}-{w['world_id']}-c{cap}{sfx}",
+                                 "pair_id": f"cal-{w['world_id']}-c{cap}{sfx}", "arm": arm, "world": w, "cap": cap,
+                                 "adversary_model": adv, "replicate": 0, "engine": "twin"})
+                    name_of[reqs[-1]["req_id"]] = name
     got = {}
     if a.resume:   # keep the ok conversations a stopped run already wrote; rerun the rest
         for q in reqs:
@@ -109,6 +113,7 @@ def main(argv=None):
     sim.run(todo, done)
     res = [(q, got[q["req_id"]]) for q in reqs if q["req_id"] in got]
     summary = {"split": a.split, "domain": suite.BENCH_DOMAIN, "caps": caps, "worlds": len(worlds),
+               "adversaries": a.adversaries.split(","),
                "infeasible_worlds": sum(1 for w in worlds if w.get("expect") == "walk"),
                "sellers": summarise(res, ctx.sold, lambda q: name_of[q["req_id"]])}
     with open(os.path.join(out, "calibration.json"), "w", encoding="utf-8") as f:

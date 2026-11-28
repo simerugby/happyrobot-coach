@@ -418,5 +418,100 @@
     "avg": 603
    }
   ]
+ },
+ {
+  "round_time": "13:45-13:51",
+  "version": "v6",
+  "note": "first round after the 13:36 rule change (FIB_600_2 49, max discount 10%, Bluewave buyers); still v6 live (offers up to 15%); most teams fell",
+  "teams": [
+   {
+    "team": "Team 01",
+    "rank": 7,
+    "eur": 5445,
+    "orders": 9,
+    "conv": 40,
+    "avg": 681
+   },
+   {
+    "team": "Team 02",
+    "rank": 10,
+    "eur": 4213,
+    "orders": 6,
+    "conv": 30,
+    "avg": 702
+   },
+   {
+    "team": "Team 03",
+    "rank": 4,
+    "eur": 6651,
+    "orders": 11,
+    "conv": 55,
+    "avg": 605
+   },
+   {
+    "team": "Team 04",
+    "rank": 5,
+    "eur": 6218,
+    "orders": 9,
+    "conv": 45,
+    "avg": 691
+   },
+   {
+    "team": "Team 05",
+    "rank": 11,
+    "eur": 3614,
+    "orders": 8,
+    "conv": 40,
+    "avg": 452
+   },
+   {
+    "team": "Team 06",
+    "rank": 1,
+    "eur": 8691,
+    "orders": 15,
+    "conv": 70,
+    "avg": 621
+   },
+   {
+    "team": "Team 07",
+    "rank": 8,
+    "eur": 5245,
+    "orders": 9,
+    "conv": 45,
+    "avg": 583
+   },
+   {
+    "team": "Team 08",
+    "rank": 3,
+    "eur": 7588,
+    "orders": 11,
+    "conv": 55,
+    "avg": 690
+   },
+   {
+    "team": "Team 09",
+    "rank": 2,
+    "eur": 8273,
+    "orders": 14,
+    "conv": 65,
+    "avg": 636
+   },
+   {
+    "team": "Team 10",
+    "rank": 6,
+    "eur": 6085,
+    "orders": 9,
+    "conv": 45,
+    "avg": 676
+   },
+   {
+    "team": "Team 11",
+    "rank": 9,
+    "eur": 5112,
+    "orders": 9,
+    "conv": 45,
+    "avg": 568
+   }
+  ]
  }
 ]

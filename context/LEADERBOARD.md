@@ -6,3 +6,4 @@
 | 12:35 | 12:33 (v6 again: test-merge redeploy) | **1 of 11** | 8,684 | 13 | 65% | us; #2 Team 09 8,343 | +341 lead | agrees (same v6; its 3 scorings 7,367 / 7,873 / 8,684: spread ~1,300 EUR, so the lead is inside the noise) |
 | 12:56 | 12:47-12:49 (v6 again: redeploy after the PR #11 test merge) | 3 of 11 | 7,809 | 12 | 60% | Team 09 8,343 | -534 | agrees (same v6; 4 scorings 7,367 / 7,873 / 8,684 / 7,809: mean 7,933, sd ~560; the rank moves with each re-roll, the agent did not change) |
 | 12:55 | 12:53 (v6; re-scored inside the round with no deploy: 7,809 -> 8,280 -> 7,620 -> 7,694) | 4 of 11 | 7,694 | 12 | 60% | Team 06 8,450 | -756 | agrees (same v6; 5 readings mean ~7,885) |
+| 13:53 | 13:45-13:51 (first round after the 13:36 rule change; v6 still live) | 3 of 11 | 7,588 | 11 | 55% | Team 06 8,691 | -1,103 | new prices and buyers; most teams fell (Team 10 7,897 -> 6,085, Team 11 6,032 -> 5,112); we rose #4 -> #3 |

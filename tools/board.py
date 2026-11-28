@@ -77,6 +77,11 @@ def state():
     if m:
         champ.update(version=m.group(1), deployed=m.group(2), gate_eur=int(m.group(3).replace(",", "")),
                      base_eur=int(m.group(4).replace(",", "")))
+    # Prefer the one-paired-base line (Public 15): v1's 13,161 EUR is a 42-run base and must not sit beside a 72-run figure.
+    m = re.search(r"Public 15[^\n]*?\(([\d,]+) -> ([\d,]+) EUR, (\d+) runs", s)
+    if m:
+        champ.update(base_eur=int(m.group(1).replace(",", "")), gate_eur=int(m.group(2).replace(",", "")),
+                     paired_runs=int(m.group(3)))
     m = re.search(r"Champion runs \(development-branch\): ([^\n]+)", s)
     if m:
         champ["runs_line"] = m.group(1).strip()

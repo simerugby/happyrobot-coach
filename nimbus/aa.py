@@ -73,6 +73,19 @@ def flag_sign_p(a, b, flag="price_mismatch"):
     return sum(comb(n, j) for j in range(x, n + 1)) / 2 ** n if n else 1.0
 
 
+def flag_excess(a, b, flag="price_mismatch"):
+    """(candidate - champion flagged paired runs with an order, paired runs with an order on either arm)."""
+    x = y = n = 0
+    for t in sorted(set(a) & set(b)):
+        for i in range(min(len(a[t]), len(b[t]))):
+            fa = bool(a[t][i]["orders"] and a[t][i]["flags"].get(flag))
+            fb = bool(b[t][i]["orders"] and b[t][i]["flags"].get(flag))
+            x += fb
+            y += fa
+            n += bool(a[t][i]["orders"] or b[t][i]["orders"])
+    return x - y, n
+
+
 def perm_p(a, b, rng, n_perm=2000):
     """One-sided sign-flip permutation p for mean(B - A) > 0, flipping whole tests."""
     diffs = []
@@ -89,7 +102,8 @@ def perm_p(a, b, rng, n_perm=2000):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("champion_dir", nargs="?", default=os.path.join(ROOT, "runs", "nimbus", "development-branch"))
+    ap.add_argument("champion_dir", nargs="*", default=[os.path.join(ROOT, "runs", "nimbus", "development-branch")],
+                    help="one or more v6 run folders; runs of the same test are pooled (full race size)")
     ap.add_argument("--splits", type=int, default=200)
     ap.add_argument("--lifts", default="0,1,2,3")
     a = ap.parse_args(argv)
@@ -97,14 +111,17 @@ def main(argv=None):
     F = score.load_fields(os.path.join(ROOT, "nimbus", "fields.json"))
     P = score.load_policy(os.path.join(ROOT, "nimbus", "policy.json"))
     g = gate_tests(pre)
-    full = {t: [r for r in rs if r["sold"] is not None] for t, rs in score.score_dir(a.champion_dir, F, P).items()}
+    full = {}
+    for d in a.champion_dir:
+        for t, rs in score.score_dir(d, F, P).items():
+            full.setdefault(t, []).extend(r for r in rs if r["sold"] is not None)
     champ = {t: rs for t, rs in full.items() if t in g}  # lift and power read the gate tests
     reps = sorted(len(rs) for rs in champ.values())
-    print(f"champion {a.champion_dir}: {len(champ)} gate tests, runs per test {reps[0]}-{reps[-1]}, splits {a.splits}")
-    print("lift (+sales/20) | pairs | decide KEEP | decide ROLLBACK | ROLLBACK reasons | perm p<0.05 | price_mismatch sign p<0.05")
+    print(f"champion {', '.join(os.path.basename(x) for x in a.champion_dir)}: {len(champ)} gate tests, runs per test {reps[0]}-{reps[-1]}, splits {a.splits}")
+    print("lift (+sales/20) | pairs | decide KEEP | decide ROLLBACK | ROLLBACK reasons | perm p<0.05 | price_mismatch sign p<0.05 | scaled margin max(3, 5% of order pairs)")
     for d in [int(x) for x in a.lifts.split(",")]:
         rng = random.Random(SEED + d)
-        keep = rb = perm = pairs = sig = 0
+        keep = rb = perm = pairs = sig = scaled = 0
         reasons = {}
         for _ in range(a.splits):
             A, B = split(full, rng)  # every test, as in a real decision: invariant flags count over all paired runs
@@ -118,9 +135,11 @@ def main(argv=None):
                 reasons[v["reason"]] = reasons.get(v["reason"], 0) + 1
             perm += perm_p({t: A[t] for t in A if t in g}, {t: B[t] for t in B if t in g}, rng) < 0.05
             sig += flag_sign_p(A, B) < 0.05
+            ex, no = flag_excess(A, B)
+            scaled += ex >= max(3, -(-5 * no // 100))
         n = a.splits
         print(f"+{d} | {pairs / n:.0f} | {keep / n:.1%} | {rb / n:.1%} | "
-              f"{', '.join(f'{k} {v}' for k, v in sorted(reasons.items())) or '-'} | {perm / n:.1%} | {sig / n:.1%}")
+              f"{', '.join(f'{k} {v}' for k, v in sorted(reasons.items())) or '-'} | {perm / n:.1%} | {sig / n:.1%} | {scaled / n:.1%}")
     return 0
 
 

@@ -10,3 +10,7 @@ Evidence: 48 SELECT pairs vs v1, 22 of 26 discordant won, L=166, EUR CI [+34, +2
 - L6.4 explicit order question: "Before ordering, answer every question the customer asked, then ask: \"Shall I place the order for [plan] at [monthly fee] euros a month?\""
 - L6.5 unconditional yes: "Call create_order only when their latest reply is a clear, unconditional yes to that question. A question, a condition (\"provided that...\", \"if you confirm...\") or \"sounds good\" is not a yes: answer it and ask again."
 - L6.6 one exact order: "Call create_order once, with exactly the plan, extras, discount, setup_waived and final_monthly_fee of the last quote."
+
+## v15 · Prompt, after L6.1 (CHANGELOG deployed 14:15, PR #15)
+Evidence: stage 2 vs a concurrent v41 arm, 6 fresh reps x 33 gate tests: permutation p=0.0072, gate +12,558 EUR (CI [+22, +129] per pair), public 23 -> 31 of 36 sales.
+- L15.1 no other fees: "That monthly price is final: Nimbus has no other fees."

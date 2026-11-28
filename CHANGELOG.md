@@ -2,6 +2,14 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v42 · 14:15 · deployed
+made by:  coach
+evidence: fork coach/r15-nofees-on-r13 (the 'no other fees' line, positive twice vs concurrent v6 as r6-nofees) on top of v41; STAGE 2 pre-registered 13:54 (Simeón's one stage-2 shot, alpha 0.025 as the idea's second stage-2 test): 6 fresh reps on the 33 on-model English gate tests next to a concurrent r13 (= v41) arm, launched in the same minute, 197 pairs; rebased onto the live head (coach/r15-rebased), PR #15 change list = Prompt node only, merged, read back: live Deployment 724f22a = development-branch head 01a22248-d051; champ-v15 cut
+change:   after L6.1 (unchanged): 'That monthly price is final: Nimbus has no other fees.' (company_docs: 'There are no other fees')
+result:   public set (14 of 20: TRAIN+SELECT) 90/197 valued sales, 55,888 EUR (concurrent v41) -> 113/197 valued sales, 71,726 EUR, over 396 runs · own buyers own SELECT English 43,341 -> 54,345 EUR over 161 paired runs · regressions: P-003, O-06, O-15, O-23, O-30, O-56, O-59
+decided:  decide.py --stage2 KEEP: permutation p=0.0072 < 0.025, gate 51,906 -> 64,464 EUR (+12,558), CI [+22, +129] EUR per pair, 34 of 49 discordant won; decide.py CONTINUE run_fail (no ROLLBACK); transfer guard met: public TRAIN+SELECT 12,547 -> 17,381 (23 -> 31 of 36 sales)
+cost:     396 runs (198 per arm), 17 min
+
 ## v41 · 13:56 · deployed
 made by:  coach
 evidence: compliance fast-track (D5, Simeón 13:4x) after the organizers' 13:36 change (Twin discount_policy max_pct 10, steps 5,10): fork coach/r13-unlock-L6.3-policy10 vs a concurrent v6 arm (tests-staging-pol) on TRAIN ×2 + the 8 tests where v6 discounted today ×3; PR #13 (change list: Prompt node only), merged, read back: live Deployment cb3f36d = development-branch head 01a22238-dba0

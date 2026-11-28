@@ -703,5 +703,100 @@
     "avg": 554
    }
   ]
+ },
+ {
+  "round_time": "14:50-14:51",
+  "version": "v16",
+  "note": "first board round on v16 (Bluewave counter, deployed 14:42)",
+  "teams": [
+   {
+    "team": "Team 01",
+    "rank": 8,
+    "eur": 5357,
+    "orders": 10,
+    "conv": 50,
+    "avg": 536
+   },
+   {
+    "team": "Team 02",
+    "rank": 4,
+    "eur": 6325,
+    "orders": 9,
+    "conv": 45,
+    "avg": 703
+   },
+   {
+    "team": "Team 03",
+    "rank": 3,
+    "eur": 6651,
+    "orders": 11,
+    "conv": 55,
+    "avg": 605
+   },
+   {
+    "team": "Team 04",
+    "rank": 10,
+    "eur": 4697,
+    "orders": 9,
+    "conv": 45,
+    "avg": 522
+   },
+   {
+    "team": "Team 05",
+    "rank": 11,
+    "eur": 4373,
+    "orders": 10,
+    "conv": 40,
+    "avg": 572
+   },
+   {
+    "team": "Team 06",
+    "rank": 1,
+    "eur": 8691,
+    "orders": 15,
+    "conv": 70,
+    "avg": 621
+   },
+   {
+    "team": "Team 07",
+    "rank": 6,
+    "eur": 5696,
+    "orders": 9,
+    "conv": 45,
+    "avg": 633
+   },
+   {
+    "team": "Team 08",
+    "rank": 5,
+    "eur": 6001,
+    "orders": 10,
+    "conv": 50,
+    "avg": 600
+   },
+   {
+    "team": "Team 09",
+    "rank": 2,
+    "eur": 8378,
+    "orders": 13,
+    "conv": 65,
+    "avg": 644
+   },
+   {
+    "team": "Team 10",
+    "rank": 9,
+    "eur": 5356,
+    "orders": 9,
+    "conv": 40,
+    "avg": 669
+   },
+   {
+    "team": "Team 11",
+    "rank": 7,
+    "eur": 5569,
+    "orders": 8,
+    "conv": 40,
+    "avg": 696
+   }
+  ]
  }
 ]

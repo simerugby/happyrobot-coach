@@ -124,6 +124,7 @@ class _Ctx:
         agents = {c: round(m["count"] * m["agent_share"]) for c, m in self.modes.items()}
         total = sum(agents.values())
         self.share = {c: (a / total if total else 0.0) for c, a in agents.items()}
+        self.tagged = {c: {"k": a, "n": total} for c, a in agents.items()}  # C-09: the count behind each share
         self.windows = windows
         self.turns = _turn_maps(windows)
         w_arch = {w["req_id"]: w.get("archetype") for w in windows}
@@ -249,6 +250,8 @@ def draft_errors(d, ctx, prefix="card"):
     card = {"card_id": "card-" + contracts.canonical_hash({"parent": ctx.parent, "mode": mode, "op": op})[:12],
             "mode": mode, "share": ctx.share.get(mode, 0.0), "cause": d["cause"].strip(), "op": op,
             "cited": out_cited, "predict": {"repair": pr["repair"], "lift_pp": pr["lift_pp"]}}
+    if mode in ctx.tagged:
+        card["tagged"] = dict(ctx.tagged[mode])
     ce = contracts.errors("Card", card)
     return (None, [f"{prefix}: {e}" for e in ce]) if ce else (card, [])
 

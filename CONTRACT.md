@@ -68,7 +68,7 @@ Outcome   {req_id, sold: 0|1|null, price?, revenue, floor_ok, rounds, violations
 Pair      {pair_id, world_id, archetype, replicate, champion: Outcome, candidate: Outcome}
 Tag       {req_id, triage: agent|simulator|unwinnable, loss: process|price, stage, pivot_i, code, note, quote}
 Card      {card_id, mode, share, cause, op: EditOp, cited[{req_id, i, quote, archetype}],
-           predict: {repair, lift_pp}, bundle_of?[card_id]}
+           predict: {repair, lift_pp}, bundle_of?[card_id], tagged?: {k, n}}   # share = k of n tagged agent-fault losses
 Prereg    {metric: close|revenue, guard, L_keep: 20, n_max, K, caps[], adversary_models[], splits_hash,
            northstars[], invariants_hash, policy_hash}
 AABands   {q95_net{archetype: float}, rev_half_band, F95, rho, disc_rate, pairs}

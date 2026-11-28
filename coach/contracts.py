@@ -279,7 +279,8 @@ SHAPES = {
     "Card": ("obj", {
         "card_id": ID, "mode": "str", "share": "num", "cause": "str", "op": ("ref", "EditOp"),
         "cited": ("list", ("obj", {"req_id": ID, "i": "int", "quote": "str", "archetype": "str"})),
-        "predict": ("obj", {"repair": "num", "lift_pp": "num"}), "bundle_of?": ("list", ID)}),
+        "predict": ("obj", {"repair": "num", "lift_pp": "num"}), "bundle_of?": ("list", ID),
+        "tagged?": ("obj", {"k": "int", "n": "int"})}),
     "Prereg": ("obj", {
         "metric": ("enum", METRICS), "guard": ("or", "str", "dict", "list"), "L_keep": "num", "n_max": "int",
         "K": "int", "caps": ("list", "int"), "adversary_models": ("list", "str"), "splits_hash": "str",
@@ -297,7 +298,8 @@ SHAPES = {
         "tier": ("enum", TIERS), "card?": ("ref", "Card"),
         "diff?": ("obj", {"before": ("or", "str", "list"), "after": ("or", "str", "list"), "words_delta": "int"}),
         "lint?": ("list", "dict"),
-        "screen?": ("obj", {"twin?": ("obj", {"repair": "num", "placebo": "num", "n": "int"}),
+        "screen?": ("obj", {"twin?": ("obj", {"repair": "num", "placebo": "num", "n": "int",
+                                                     "placebo_n?": "int"}),
                             "platform?": ("obj", {"passed": "num", "placebo_passed": "num", "reps": "int"})}),
         "verdict?": ("ref", "Verdict"), "decision?": ("enum", LEDGER_DECISIONS), "decided_by": "str",
         "proposer?": "str", "platform_refs?": ("obj", {"commit?": ("null", "str"), "deployment?": ("null", "str"),
@@ -393,6 +395,9 @@ def _x_runrecord(v, path, errs):
 def _x_card(v, path, errs):
     if _is_num(v.get("share")) and not 0 <= v["share"] <= 1:
         errs.append(f"{path}.share: must be in [0, 1]")
+    t = v.get("tagged")
+    if isinstance(t, dict) and _is_int(t.get("k")) and _is_int(t.get("n")) and not 0 <= t["k"] <= t["n"]:
+        errs.append(f"{path}.tagged: need 0 <= k <= n, got k {t['k']} n {t['n']}")
 
 
 CROSS = {"EditOp": _x_editop, "Verdict": _x_verdict, "Prereg": _x_prereg, "LedgerRecord": _x_ledger,

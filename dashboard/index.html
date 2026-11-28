@@ -789,7 +789,7 @@ footer { margin-top: 30px; color: var(--ink-3); font-size: var(--t-label); font-
         h("span", { cls: "badge " + g, text: BADGE[g] || g }));
       head.addEventListener("click", function () { setZoom(state.zoom === c.id ? null : c.id); $("cand-" + c.id).scrollIntoView({ block: "start" }); });
       inner.appendChild(head);
-      var left = h("div", null, h("h3", { text: "What the lost calls showed" + (card.share != null ? ", " + Math.round(100 * card.share) + "% of agent-fault losses" : "") }));
+      var left = h("div", null, h("h3", { text: "What the lost calls showed" + (card.tagged ? ", " + card.tagged.k + " of " + card.tagged.n + " tagged agent-fault losses" : ", the most common cause (count not recorded)") }));
       var cited = card.cited || [];
       cited.slice(0, 3).forEach(function (q, j) {
         var r = c.cites ? c.cites[j] : null;
@@ -816,7 +816,7 @@ footer { margin-top: 30px; color: var(--ink-3); font-size: var(--t-label); font-
       }
       if (c.rates) nums.appendChild(h("span", null, "SELECT ", h("b", { text: pct(c.rates.select) })));
       if (c.day_false_keep_bound != null) nums.appendChild(h("span", null, "day false-keep bound ", h("b", { text: num(c.day_false_keep_bound) })));
-      if (c.screen && c.screen.twin) nums.appendChild(h("span", null, "twin repair ", h("b", { text: num(c.screen.twin.repair) }), " vs placebo " + num(c.screen.twin.placebo)));
+      if (c.screen && c.screen.twin) nums.appendChild(h("span", null, "twin screen ", h("b", { text: Math.round(c.screen.twin.repair * c.screen.twin.n) + " of " + c.screen.twin.n }), " replayed losses sold; no lift claimed"));
       if (c.screen && c.screen.platform) nums.appendChild(h("span", null, "platform ", h("b", { text: num(c.screen.platform.passed) + " of " + c.screen.platform.reps }), " vs placebo " + num(c.screen.platform.placebo_passed)));
       (c.lint || []).forEach(function (l) { nums.appendChild(h("span", { cls: "lint mono" + (l.severity === "block" ? " block" : ""), title: l.msg || "", text: l.id })); });
       vbox.appendChild(nums);
@@ -862,7 +862,7 @@ footer { margin-top: 30px; color: var(--ink-3); font-size: var(--t-label); font-
       gate.appendChild(h("div", { cls: "nums" }, h("span", null, h("b", { text: v.k + " of " + v.m }), " discordant pairs"),
         h("span", null, h("b", { text: "L " + num(v.L) }), (v.L >= Lkeep(d) ? " ≥ " : " < ") + Lkeep(d)),
         h("span", null, h("b", { text: String(v.pairs) }), d.prereg ? " of " + d.prereg.n_max + " pairs" : " pairs"),
-        d.feed ? h("span", null, "A/A band ", h("b", { text: num(d.feed.aa_band.lo) + " to " + num(d.feed.aa_band.hi) + " pp" })) : null));
+        d.feed ? h("span", null, "A/A guard ", h("b", { text: "±" + num(d.feed.aa_band.hi) + "·√m" }), " net discordant pairs") : null));
       if (c.reason) gate.appendChild(h("div", { cls: "note", text: reasonText(c.reason) }));
     } else {
       gate.appendChild(h("div", { cls: "verdict-word" }, slot("ledger VERDICT of d6.candidate_id")));

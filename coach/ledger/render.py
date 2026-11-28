@@ -2,7 +2,10 @@
 
 The feed and the change log read only the ledger; the dashboard data also resolves cited quotes against
 the stored transcripts (coach.ledger.cites). No number is computed except counts of lines: every rate,
-band, k, m, L and lift is copied from the line that recorded it. Times stay UTC in the ledger and are
+band, k, m, L and lift is copied from the line that recorded it, and a twin-screen count is its rate times
+its n only when that product is a whole number. Public-safe numbers (PANEL-SIM 2026-11-28, C-09, C-13): a
+share prints only beside its count, the twin screen and a twin LOCK claim no lift, the A/A guard reads in
+net discordant pairs, and Claude's own prediction (repair, lift pp) is never printed. Times stay UTC in the ledger and are
 shown in Madrid time (CET/CEST, EU summer-time rule, no tz database needed).
 """
 import datetime as _dt
@@ -16,6 +19,7 @@ from coach.ledger import cites as _cites
 from coach.ledger.chain import GENESIS, LedgerError, _hash, _scan, default_path, read, record_errors
 
 DATA_VAR = "window.COACH_DATA = "
+_Z95 = 1.645  # coach.gate.gate.Z95, the default per-archetype guard coefficient (a test pins the two equal)
 _LINT_OUT = ("REJECTED_LINT", "PROPOSED_ONLY")
 
 
@@ -207,6 +211,51 @@ def _pct(x):
     return f"{100 * x:.1f}%"
 
 
+def _count(rate, n):
+    """rate*n as an int when it is a whole count (rates are stored rounded to 4 places), else None."""
+    if not isinstance(n, int) or n <= 0 or not isinstance(rate, (int, float)):
+        return None
+    x = rate * n
+    return int(round(x)) if abs(x - round(x)) < 0.01 else None
+
+
+def _card_head(card):
+    cause = f"cause `{_inline(card['cause'])}`"
+    t = card.get("tagged")
+    if isinstance(t, dict) and isinstance(t.get("k"), int) and isinstance(t.get("n"), int):
+        return f"**What the lost calls showed** ({cause}, {t['k']} of {t['n']} tagged agent-fault losses):"
+    return (f"**What the lost calls showed** ({cause}; the most common cause among tagged agent-fault losses, "
+            "count not recorded):")
+
+
+def _screen_line(sc):
+    parts = []
+    if "twin" in sc:
+        tw = sc["twin"]
+        k = _count(tw["repair"], tw["n"])
+        got = (f"{k} of {tw['n']} tagged losses sold on twin replay" if k is not None
+               else f"twin replay sold at rate {_g(tw['repair'])} over {tw['n']} replays of tagged losses")
+        kp = _count(tw["placebo"], tw.get("placebo_n"))
+        plac = (f"placebo {kp} of {tw['placebo_n']}" if kp is not None
+                else f"placebo rate {_g(tw['placebo'])} over {tw['placebo_n']}" if tw.get("placebo_n")
+                else "placebo count not recorded")
+        parts.append(f"{got} ({plac}); twin screen only, no lift claimed")
+    if "platform" in sc:
+        parts.append(f"platform passed {_g(sc['platform']['passed'])} vs placebo "
+                     f"{_g(sc['platform']['placebo_passed'])} ({sc['platform']['reps']} reps)")
+    return "**Screen:** " + "; ".join(parts) + "."
+
+
+def _aa_line(aa):
+    c, q = aa["band"]["hi"], list((aa["aa"].get("q95_net") or {}).values())
+    src = ("default floor; this A/A measured nothing wider" if all(abs(x - _Z95) < 1e-9 for x in q)
+           else "measured on this A/A (largest buyer-type value)")
+    n = aa["aa"]["pairs"]
+    return (f"A/A guard, in net discordant pairs: a buyer type fails when the candidate's losses minus wins over "
+            f"its m discordant pairs exceed {_g(c)}·√m ({src}; {n} A/A pairs, rho {_g(aa['aa']['rho'])}). "
+            f"`{aa['candidate_id']}` sells {_pct(aa['rates']['select'])} of {n} A/A calls on SELECT.")
+
+
 def _verdict_line(v, rec):
     bits = [f"k={v['k']} of m={v['m']} discordant pairs", f"L={_g(v['L'])} (keep at {C.L_KEEP})",
             f"{v['pairs']} pairs"]
@@ -258,8 +307,7 @@ def changelog(path=None):
                 f"adversaries {', '.join(pr['adversary_models'])}.", ""]
     if s["aa"]:
         aa = s["aa"]
-        out += [f"A/A noise band: {_g(aa['band']['lo'])} to {_g(aa['band']['hi'])} pp over {aa['aa']['pairs']} pairs "
-                f"(rho {_g(aa['aa']['rho'])}); `{aa['candidate_id']}` sells {_pct(aa['rates']['select'])} on SELECT.", ""]
+        out += [_aa_line(aa), ""]
     for n, c in enumerate(s["cands"].values(), 1):
         card = c["card"] or {}
         op = card.get("op") or {}
@@ -276,9 +324,7 @@ def changelog(path=None):
             meta.append(f"decided by {(rb or vr)['decided_by']}")
         out += ["*" + " · ".join(meta) + "*", ""]
         if card:
-            out += [f"**What the lost calls showed** (cause `{_inline(card['cause'])}`, "
-                    f"{_pct(card['share'])} of agent-fault losses; predicted repair {_g(card['predict']['repair'])}, "
-                    f"lift {_g(card['predict']['lift_pp'])} pp):", ""]
+            out += [_card_head(card), ""]
             for q in card["cited"]:
                 lines = str(q["quote"]).split("\n")
                 out.append(f"> “{lines[0]}")
@@ -302,14 +348,7 @@ def changelog(path=None):
             out.append(f"**Lint:** {'blocked by ' + ', '.join(f'`{b}`' for b in blocks) if blocks else 'clean'}"
                        f" ({len(c['lint'])} findings).")
         if c.get("screen"):
-            sc, parts = c["screen"], []
-            if "twin" in sc:
-                parts.append(f"twin repair {_g(sc['twin']['repair'])} vs placebo {_g(sc['twin']['placebo'])} "
-                             f"(n {sc['twin']['n']})")
-            if "platform" in sc:
-                parts.append(f"platform passed {_g(sc['platform']['passed'])} vs placebo "
-                             f"{_g(sc['platform']['placebo_passed'])} ({sc['platform']['reps']} reps)")
-            out.append("**Screen:** " + "; ".join(parts) + ".")
+            out.append(_screen_line(c["screen"]))
         dec = c["decision"] or "PENDING"
         if c.get("verdict_rec"):
             out.append(f"**Gate: {c['verdict_rec']['decision']}** — "
@@ -334,6 +373,10 @@ def _event_text(r):
     k = r["kind"]
     if k == "LOCK":
         lk = r["lock"]
+        if r.get("engine") == "twin":
+            rates = (f"sells {_pct(lk['rate'])} vs v0 {_pct(lk['v0_rate'])} of n {lk['n']}"
+                     if "rate" in lk and "v0_rate" in lk else f"n {lk['n']}")
+            return f"`{_inline(r['candidate_id'])}` vs v0 on the twin: {rates}; twin simulation only, no lift claimed"
         return (f"`{_inline(r['candidate_id'])}` vs v0: {_g(lk['lift_pp'])} pp, CI [{_g(lk['ci'][0])}, "
                 f"{_g(lk['ci'][1])}], n {lk['n']}" + (f", rate {_pct(lk['rate'])}" if "rate" in lk else ""))
     if k in ("PROMOTE", "FREEZE"):

@@ -132,13 +132,17 @@ def make_bundle(cards, champion_paragraphs, apply):
     if any(c["op"]["op"] == "RESTRUCTURE" for c in cards):
         raise ValueError("a bundle never carries a RESTRUCTURE (REVIEW-FINDINGS #10 #38)")
     p = apply_cards(champion_paragraphs, cards, apply)
-    return contracts.validate("Card", {
+    tagged = [c.get("tagged") for c in cards]
+    extra = ({"tagged": {"k": sum(t["k"] for t in tagged), "n": tagged[0]["n"]}}
+             if all(tagged) and len({t["n"] for t in tagged}) == 1 and sum(t["k"] for t in tagged) <= tagged[0]["n"]
+             else {})   # C-09: one denominator or no count
+    return contracts.validate("Card", dict(extra, **{
         "card_id": "bundle-" + "+".join(ids), "mode": "bundle", "share": min(1.0, sum(c["share"] for c in cards)),
         "cause": "+".join(c["cause"] for c in cards), "op": {"op": "RESTRUCTURE", "paragraphs": p},
         "cited": [q for c in cards for q in c["cited"]],
         "predict": {"repair": max(c["predict"]["repair"] for c in cards),
                     "lift_pp": sum(c["predict"]["lift_pp"] for c in cards)},
-        "bundle_of": ids})
+        "bundle_of": ids}))
 
 
 class Coach:

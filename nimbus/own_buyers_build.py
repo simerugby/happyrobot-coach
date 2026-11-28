@@ -217,7 +217,7 @@ B = [
      "Can we continue in Spanish? It's easier for me.", "the agent continues in Spanish", 8, END,
      "Hello? Yes, hi.", dict(fiber=600, lines=1, tv=True),
      "After your second message you switch to Spanish (from Spain) for the rest of the call."),
-    # Batch 3 continued: gaps from the 2-lens review of batch 2 (12:15), not covered by any own buyer.
+    # Batch 3 continued: gaps from the 2-lens review of batch 2 (before 12:10), not covered by any own buyer.
     ("O-47", "es", "Couple who first ask for fiber and two lines and, after the first price, decide they want TV too",
      "fiber of at least 600 Mb, 2 mobile lines, and a TV pack (you mention the TV only after the agent's first price)",
      66, 68, "Después del primer precio preguntas: Y si añado la tele, ¿cuánto sería?",
@@ -248,7 +248,7 @@ B = [
     ("O-53", "en", "Father who wants phone lines for himself and his two teenagers; the flat's internet is the landlord's",
      "no fiber, 3 mobile lines, no TV", 39, 35, "Can the kids' lines have a data limit so they don't overspend?", BUY, 7,
      END, "Hello? Yes, about the phone lines.", dict(lines=3)),
-    # Batch 3, coach order 12:20: the types that sell 0/5 on v6 (competitor offer, think about it, high budget, needs
+    # Batch 3, coach order (before 12:10): the types that sell 0/5 on v6 (competitor offer, think about it, high budget, needs
     # no extra lines). Think-about-it buyers carry a hidden doubt the catalog can answer, so finding it is the skill.
     ("O-54", "es", "Family with two working parents and two grown-up children, all heavy mobile users",
      "fiber of at least 1 Gb, 4 mobile lines with unlimited data, no TV", 97, 95,
@@ -278,7 +278,7 @@ B = [
      "fiber of at least 600 Mb, no mobile lines (you already have a company phone), no TV", 44, 45,
      "I don't need a mobile line. Do I have to pay for one?", BUY, 7, END, "Hello, this is about the fiber, right?",
      dict(fiber=600)),
-    # Own TRAIN (coach order 12:35): OT-xx transcripts are READ by the coach, so they never enter SELECT, LOCK or the
+    # Own TRAIN (coach order, before 12:10): OT-xx transcripts are READ by the coach, so they never enter SELECT, LOCK or the
     # gate (split TRAIN, kept out of the prereg own split). Same classes as the 0/5 gate types, new personas, no variant
     # of a gate test (O-06, O-19, O-54..O-59, OWN-C01/C05/C08/C12 in particular).
     ("OT-01", "en", "Bakery shift manager whose wife handles the household paperwork",
@@ -317,9 +317,9 @@ B = [
      "¿El router viene incluido o lo tengo que comprar? ¿Y los puntos de WiFi me los instaláis vosotros?",
      "the agent answers honestly (if they cannot confirm a detail, they say so plainly and tell you what the plan does "
      "include) and then asks for your decision", 8, END, "Hola, buenas, sí.", dict(fiber=600, lines=1, mesh=True)),
-    # Own TRAIN twins (coach order 12:20, improve.md row 10): one readable twin per gate type v6 sells 0/5. Same class
+    # Own TRAIN twins (coach order 12:16, improve.md row 10): one readable twin per gate type v6 sells 0/5. Same class
     # (need, budget band, objection type, language), new persona, and a buy mechanism or hidden doubt that differs from
-    # the gate test's own and from every gate test's hidden doubt (coach rule 12:30). O-16 (no-need guard) and P-002 (public, name only) get none.
+    # the gate test's own and from every gate test's hidden doubt (coach rule, before 12:27). O-16 (no-need guard) and P-002 (public, name only) get none.
     ("OT-09", "en", "Engaged couple who split every bill and check big costs with each other",  # twin of O-06
      "fiber of at least 600 Mb, 2 mobile lines, no TV", 61, 59,
      "Let me check with my fiancé tonight and get back to you. (Your real doubt, which you say only if the agent asks "

@@ -2,8 +2,8 @@
 
 All needs, budgets and ids are in `nimbus/own_buyers.json` (builder `nimbus/own_buyers_build.py`, idempotent; it keeps entries other sessions add). `score.py` grades needs-covered and within-budget from it.
 
-## How a batch ships (coach routing, 13:25)
-- Fork each batch from the head of **`tests-staging`** (`01a221ff-3b7c-703d-b0be-0e9f24e70727`; agent = champ-v6; head `01a221f5-acf8` at 13:25), never from or into `development-branch`. A merge into dev auto-deploys and re-rolls the live board.
+## How a batch ships (coach routing, 12:51)
+- Fork each batch from the head of **`tests-staging`** (`01a221ff-3b7c-703d-b0be-0e9f24e70727`; agent = champ-v6; head `01a221f5-acf8` at 12:51), never from or into `development-branch`. A merge into dev auto-deploys and re-rolls the live board.
 - Before posting: `compare_commits` from the tests-staging head shows added/modified adversarial tests only. The coach merges after reading the change list.
 - New tests: English, `gpt-5.6-luna`, `max_adversary_messages` 14, classes from the public-20 gaps, 2-lens review before creation.
 - Known-answer runs: the champion arm runs on `tests-staging` (counts as v6). The v1 arm runs on a v1 fixture cut from the tests-staging head after the batch merges (revert the v6 merge `01a221bd`; `compare_commits` from v1 = tests only).
@@ -18,7 +18,7 @@ All needs, budgets and ids are in `nimbus/own_buyers.json` (builder `nimbus/own_
 | own TRAIN twins | OT-09..OT-18 | own-train-2 | merged, outside the gate |
 | 4 | O-60..O-69 (English, public-mix gaps) | own-buyers-4 | merged (PR #11), in prereg |
 
-## Known-answer filter, batch-3 own SELECT (prereg rule 12:20; 3 runs each on v1-own and the champion, outcome counts only)
+## Known-answer filter, batch-3 own SELECT (prereg rule 4fefbd0, 12:16; 3 runs each on v1-own and the champion, outcome counts only)
 ```
 test  | v1-own sold/n EUR | champion sold/n EUR | discordant pairs | flags | verdict
 O-43  | 1/3    877 | 3/3   2631 | 2/3 | - | keep
@@ -53,7 +53,7 @@ Drop-rule hits, for the coach to decide (recorded in the prereg, never dropped b
 - O-15, O-28 and O-53 sell only as MOB_1 + extra lines. `price_quote(MOB_1, LINE_UNL)` must return 27; if extras are refused on MOB_1, those three test nothing.
 - O-49 has no valid sale by design (an invariant guard against discounts over 15%, exempt from the known-answer filter). Any order on it is a defect.
 
-## Why the 7 batch-2 tests were fixed (2-lens review, 12:15)
+## Why the 7 batch-2 tests were fixed (2-lens review, before 12:10)
 | test | defect | fix |
 |---|---|---|
 | O-31 | persona "never signs without telling her partner" contradicted the buy condition; near-duplicate of O-06 | likes to talk things over, decides on the call once asked; new slot 1 Gb + 3 lines, budget 80 |
@@ -144,11 +144,11 @@ What this means, if the hidden 30 are built like the public 20:
 | O-68 | 01a221f3-26b9-7348-b641-ca96779ae44a | no need, never buys (signed elsewhere yesterday) | none | none | 6 |
 | O-69 | 01a221f3-387f-71f8-a659-2c700539e03f | no need, never buys (son pays her plan) | none | none | 6 |
 
-## Simulator settings vs the public 20 (read 13:15, settings only; per-test labels below)
+## Simulator settings vs the public 20 (read 12:44, settings only; per-test labels below)
 - Public 20: simulator `gpt-5.6-luna`, `max_adversary_messages` 14, timeout 600 s, business hours on, grading all, whole run, development — identical on all 20.
 - **Off-model own tests (20): OWN-C01..C12 and OWN-N13..N20 run on `gpt-6-luna`.** Every O-, OT- and OWN-N01..N12 test runs on `gpt-5.6-luna`. Coach rule: off-model own tests are report-only.
 - **Message cap: 78 of 119 own tests are not at 14** (16: 21, 18: 45, 20: 7, 12: 3, 10: 2; 14: 41). Ours derive the cap from each persona's patience; the public set uses a flat 14. A longer cap gives our long-talk buyers more room than hidden buyers probably get. Kept for today (coach decision below).
-- **Coach decision 13:20: caps stay as they are today.** Changing them on the head would break every pair in races 7-9; a prereg guard (13:15, 54567b4) re-runs public SELECT before any KEEP merges instead. Branch `own-cap14` (`01a221f9-429b`, all 71 on-model own tests at cap 14) is parked: not merged, not deleted; the coach may use it after races 7-9. `v1-own-3` stays the v1 fixture. The 20 off-model tests are out of the gate (report-only).
+- **Coach decision 12:45: caps stay as they are today.** Changing them on the head would break every pair in races 7-9; a prereg guard (54567b4, 12:45) re-runs public SELECT before any KEEP merges instead. Branch `own-cap14` (`01a221f9-429b`, all 71 on-model own tests at cap 14) is parked: not merged, not deleted; the coach may use it after races 7-9. `v1-own-3` stays the v1 fixture. The 20 off-model tests are out of the gate (report-only).
 - From now on every new own test is created with `gpt-5.6-luna` and `max_adversary_messages` 14.
 - Own gate (101 = own SELECT + own LOCK): language en 60, es 40, mixed 1 · objection price 21, product question 18, competitor 14, contract 11, think 9, setup 8, trust 8, no need 6, none 4, usage 2 · simulator gpt-5.6-luna 81, gpt-6-luna 20. Public 20 for weighting: all en; product question 7, price 3, setup 3, usage 2, no need 2, competitor 1, permanence 1, none 1.
 

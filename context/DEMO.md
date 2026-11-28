@@ -10,8 +10,7 @@ Owner: demo owner. Every number carries its source. Leaderboard numbers are said
 - One line to say: "The judge said sold, the money said zero. The coach read the runs and found the gap itself."
 
 ## A2 · One change the coach made this afternoon, with its evidence
-v42, deployed 14:15, a gate KEEP (CHANGELOG v42). Replace only if a later KEEP tells a clearer story.
-- One edit, by the coach: one sentence added to the prompt, 'That monthly price is final: Nimbus has no other fees.', a fact from company_docs; PR #15 change list: Prompt node only (CHANGELOG v42 change, evidence).
+- v42, deployed 14:15, a gate KEEP (CHANGELOG v42; replace only if a later KEEP tells a clearer story). One edit, by the coach: one sentence added to the prompt, 'That monthly price is final: Nimbus has no other fees.', a fact from company_docs; PR #15 change list: Prompt node only (CHANGELOG v42 change, evidence).
 - It was rolled back first: the same line as v40 (13:50) got NO_KEEP, permutation p=0.27, plus ROLLBACK discount_over_max, because that fork still carried the old '5, 10 or 15%' line over the new 10% maximum (CHANGELOG v40 decided).
 - The coach fixed the policy line alone (v41, 13:56: 0 over-max discounts vs 1 on v6, CHANGELOG v41), re-forked the fees line on top of it and ran one pre-registered test: 6 fresh repeats on 33 gate tests, 197 pairs against a concurrent v41 arm (CHANGELOG v42 evidence).
 - Gate: KEEP, permutation p=0.0072 (needs < 0.025), 34 of 49 discordant pairs won, gate 51,906 -> 64,464 EUR (+12,558), CI [+22, +129] EUR per pair (CHANGELOG v42 decided).

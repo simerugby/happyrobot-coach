@@ -21,7 +21,7 @@ import re
 HERE = pathlib.Path(__file__).resolve().parent
 PATH = HERE / "codex.json"
 SOURCE = "research/sales/codex.json"
-SOURCE_SHA256 = "927b1f8bb7e1fb4cc32ec86b0f469fd8a207e11aaaa45f7e8884aba08c221cf5"
+SOURCE_SHA256 = "0a6ae7bb653f8bdda31049df9bbdad974adc1aaf668c76fb57a8412bc2d00187"
 
 TIE_ORDER = ("B01", "B02", "B03", "B04", "B07", "B08", "B11")  # DELTA-SPEC D9: no measured effect beat noise
 STRUCTURAL_ROUNDS = 2   # READINESS risk 4: one 90-min box fits about 2 decisions; the first box goes bundled

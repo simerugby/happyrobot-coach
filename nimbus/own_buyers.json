@@ -2252,5 +2252,175 @@
   "id": "01a221c4-69f9-715a-817e-8b952979f10e",
   "branch": "carlos-own",
   "source": "platform (Carlos batch 1, merged); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-B01",
+  "lang": "es",
+  "name": "OWN-B01 Enfermero recién mudado con su pareja, quiere justo la oferta de BlueWave, acepta permanencia (ES)",
+  "need": {
+   "fiber": 600,
+   "lines": 2,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 46,
+  "id": "01a2222e-beba-732f-ab5a-5e2acd027dbf",
+  "branch": "carlos-bluewave",
+  "source": "platform (Carlos BlueWave batch, 13:45); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-B02",
+  "lang": "en",
+  "name": "OWN-B02 Bike mechanic and flatmate, saw the BlueWave ad, wants a reason for the gap (EN)",
+  "need": {
+   "fiber": 600,
+   "lines": 2,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 49,
+  "id": "01a2222e-dca3-71fc-a2e2-74d7418357b2",
+  "branch": "carlos-bluewave",
+  "source": "platform (Carlos BlueWave batch, 13:45); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-B03",
+  "lang": "es",
+  "name": "OWN-B03 Administrativa que lleva las cuentas de casa, o igualáis los 45 de BlueWave o nada (ES)",
+  "need": {
+   "fiber": 600,
+   "lines": 2,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 45,
+  "id": "01a2222e-fe2f-7499-b57c-15f75775aa5d",
+  "branch": "carlos-bluewave",
+  "source": "platform (Carlos BlueWave batch, 13:45); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-B04",
+  "lang": "en",
+  "name": "OWN-B04 Contract lab technician who may relocate, quotes BlueWave, refuses any commitment (EN)",
+  "need": {
+   "fiber": 600,
+   "lines": 2,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 50,
+  "id": "01a2222f-197f-7336-9a8e-46ba3c91e69b",
+  "branch": "carlos-bluewave",
+  "source": "platform (Carlos BlueWave batch, 13:45); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-B05",
+  "lang": "es",
+  "name": "OWN-B05 Conductor de autobús y su hijo estudiante, compara con BlueWave y pregunta por el alta (ES)",
+  "need": {
+   "fiber": 600,
+   "lines": 2,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 47,
+  "id": "01a2222f-39ec-7630-9d06-98b9a9702e0c",
+  "branch": "carlos-bluewave",
+  "source": "platform (Carlos BlueWave batch, 13:45); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-B06",
+  "lang": "en",
+  "name": "OWN-B06 Single dad with two kids on phones, needs three lines, waves the BlueWave price (EN)",
+  "need": {
+   "fiber": 600,
+   "lines": 3,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 58,
+  "id": "01a2222f-57f9-7752-ad27-77363bc66c76",
+  "branch": "carlos-bluewave",
+  "source": "platform (Carlos BlueWave batch, 13:45); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-B07",
+  "lang": "es",
+  "name": "OWN-B07 Editora de vídeo de bodas, necesita un giga, usa los 45 de BlueWave para apretar (ES)",
+  "need": {
+   "fiber": 1000,
+   "lines": 2,
+   "unl": 2,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 63,
+  "id": "01a2222f-7d33-79b6-a698-e14f35a2a1b1",
+  "branch": "carlos-bluewave",
+  "source": "platform (Carlos BlueWave batch, 13:45); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-B08",
+  "lang": "en",
+  "name": "OWN-B08 Retired couple who follow cycling on TV, compare everything with BlueWave's 45 (EN)",
+  "need": {
+   "fiber": 600,
+   "lines": 2,
+   "unl": 0,
+   "tv": true,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 55,
+  "id": "01a2222f-9aa5-7e33-9279-73c892d9f580",
+  "branch": "carlos-bluewave",
+  "source": "platform (Carlos BlueWave batch, 13:45); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-B09",
+  "lang": "es",
+  "name": "OWN-B09 Feriante que vive en autocaravana, solo dos móviles, usa BlueWave para regatear (ES)",
+  "need": {
+   "fiber": 0,
+   "lines": 2,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 25,
+  "id": "01a2222f-bc2c-7d67-b7d7-cbc1dc75bbd2",
+  "branch": "carlos-bluewave",
+  "source": "platform (Carlos BlueWave batch, 13:45); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-B10",
+  "lang": "en",
+  "name": "OWN-B10 Night-shift baker living alone, one line only, cites BlueWave's two-line deal (EN)",
+  "need": {
+   "fiber": 600,
+   "lines": 1,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 42,
+  "id": "01a2222f-d4f2-7e69-8bfa-6902605e2b5b",
+  "branch": "carlos-bluewave",
+  "source": "platform (Carlos BlueWave batch, 13:45); prompt lives on the platform"
  }
 ]

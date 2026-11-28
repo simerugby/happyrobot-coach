@@ -2,55 +2,55 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
-## v21 · 12:16 · rolled back
+## v21 · 12:10 · rolled back
 made by:  coach
 evidence: race 3 (decided 11:44), fork coach/v16-phase1 vs v6, 72 paired runs: decide.py ROLLBACK inconclusive at n_max (9 of 12 discordant won, L=1.43, CI [-1, +95]); re-raced on the own-buyer gate as r4-phase1 and r5-phase1
 change:   Phase 1 rewritten: discovery first (usage, lines, TV, one question at a time) + the 'around 50 euros' anchor replaced by a catalog pick
 result:   public set (14 of 20: TRAIN+SELECT) 50/72 valued sales, 29,914 EUR -> 50/72 valued sales, 29,458 EUR, over 144 runs · regressions: P-006, P-007, P-009, P-010, P-016
 
-## v20 · 12:16 · rolled back
+## v20 · 12:10 · rolled back
 made by:  coach
 evidence: race 3 (decided 11:44), fork coach/v14-short vs v6, 72 paired runs: decide.py ROLLBACK inconclusive at n_max (4 of 7 discordant won, L=0.46, CI [-1, +92])
 change:   replaced 'Be respectful... let them decide in their own time...' with: at most 3 sentences per turn ending in a question, accept a no without pushing
 result:   public set (14 of 20: TRAIN+SELECT) 50/72 valued sales, 29,914 EUR -> 51/72 valued sales, 29,135 EUR, over 144 runs · regressions: P-007, P-008, P-009, P-016
 
-## v19 · 12:16 · rolled back
+## v19 · 12:10 · rolled back
 made by:  coach
 evidence: race 3 (decided 11:44), fork coach/v13-no-anchor vs v6, 72 paired runs: decide.py ROLLBACK inconclusive at n_max (5 of 10 discordant won, L=0.37, CI [+12, +77]); TRAIN worse
 change:   replaced 'Our most popular plan is around 50 euros a month...' with 'Use get_catalog for plan details, and recommend the plan that covers what the customer needs'
 result:   public set (14 of 20: TRAIN+SELECT) 50/72 valued sales, 29,914 EUR -> 49/72 valued sales, 28,183 EUR, over 144 runs · regressions: P-008, P-009, P-010, P-016, P-017
 
-## v18 · 12:16 · rolled back
+## v18 · 12:10 · rolled back
 made by:  coach
 evidence: race 3 (decided 11:44), fork coach/v12-discovery vs v6, 72 paired runs, SELECT x8: decide.py ROLLBACK inconclusive at n_max (6 of 12 discordant won, L=0.34, CI [-8, +75]); public SELECT saturated (finding 16)
 change:   replaced 'don't waste their time with questions, present our best plan...' with: ask needs one short question at a time (usage, lines, TV), then one plan in one or two sentences
 result:   public set (14 of 20: TRAIN+SELECT) 50/72 valued sales, 29,914 EUR -> 55/72 valued sales, 32,449 EUR, over 144 runs · regressions: P-003, P-016
 
-## v17 · 12:14 · rolled back
+## v17 · 12:09 · rolled back
 made by:  coach
 evidence: race 4, fork coach/r4-stack (phase1 + short turns) vs live v6, 106 paired runs: decide.py CONTINUE run_fail (11 of 23 discordant won, CI [-42, +30]), TRAIN+SELECT -2,691 EUR; dropped
 change:   Phase 1 rewritten (discovery + no anchor) and 'Be respectful... let them decide' replaced with 'at most 3 sentences, end with a question, accept a no'
 result:   public set (14 of 20: TRAIN+SELECT) 61/106 valued sales, 35,458 EUR -> 56/106 valued sales, 32,767 EUR, over 212 runs · regressions: P-006, P-007, P-010, P-013, P-016, P-020, O-12, O-21
 
-## v16 · 12:14 · rolled back
+## v16 · 12:09 · rolled back
 made by:  coach
 evidence: race 4, fork coach/r4-no-anchor vs live v6, 101 paired runs: decide.py CONTINUE (10 of 22 discordant won, L=0.28, CI [-54, +54]); flat, dropped
 change:   replaced 'Our most popular plan is around 50 euros a month...' with 'Use get_catalog for plan details, and recommend the plan that covers what the customer needs'
 result:   public set (14 of 20: TRAIN+SELECT) 58/101 valued sales, 33,946 EUR -> 58/101 valued sales, 34,906 EUR, over 202 runs · regressions: P-010, P-013, P-014, O-12, O-21, O-24
 
-## v15 · 12:14 · rolled back
+## v15 · 12:09 · rolled back
 made by:  coach
 evidence: race 4, fork coach/r4-objection vs live v6, 106 paired runs: decide.py CONTINUE run_fail (9 of 24 discordant won, CI [-72, +52]), TRAIN+SELECT -5,062 EUR; dropped
 change:   added at the top of Phase 2: answer every objection with one concrete true argument tied to what they said (usage, lines, budget, 48 h install, keeping their number), then ask for the decision
 result:   public set (14 of 20: TRAIN+SELECT) 61/106 valued sales, 35,458 EUR -> 50/106 valued sales, 30,396 EUR, over 212 runs · regressions: P-004, P-013, P-014, P-016, P-017, P-020, O-03, O-11, O-12, O-15, O-23
 
-## v14 · 12:14 · rolled back
+## v14 · 12:09 · rolled back
 made by:  coach
 evidence: race 4, fork coach/r4-lines vs live v6, 106 paired runs: decide.py CONTINUE (13 of 31 discordant won, L=0.33, CI [-86, +37]) with EUR down; dropped (idea re-raced sharper as r5-surplus)
 change:   added: a plan with at least N lines covers N, extra lines included at no extra cost, never add a line the plan already has
 result:   public set (14 of 20: TRAIN+SELECT) 61/106 valued sales, 35,458 EUR -> 58/106 valued sales, 34,971 EUR, over 212 runs · regressions: P-013, P-014, P-016, P-020, own O-tests
 
-## v13 · 12:14 · rolled back
+## v13 · 12:09 · rolled back
 made by:  coach
 evidence: race 4 (gate = public SELECT + 12 own O-SELECT x5), fork coach/r4-discovery vs live v6, 106 paired runs: decide.py ROLLBACK invariant:price_mismatch (more no-quote orders than v6), 9 of 25 discordant won, CI [-92, +23]
 change:   replaced 'don't waste their time with questions, present our best plan...' with: ask needs (usage, lines, TV) one short question at a time, then one plan in one or two sentences

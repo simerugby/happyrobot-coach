@@ -1,5 +1,5 @@
 {
- "updated": "14:03",
+ "updated": "14:09",
  "cockpit": "https://claude.ai/artifact/YaJF1g8LJhXGhRnT6ErGeP",
  "alerts": [
   {
@@ -8,9 +8,14 @@
    "text": "Team 8 Mission Control (Nacho/Simeón) es el tablero del equipo. Esta cabina es solo lo de Carlos; se publica también en context/carlos-lanes.json para Mission Control."
   },
   {
+   "level": "ready",
+   "tag": "Hotfix desplegado",
+   "text": "v41 en vivo desde las 13:56: descuento máximo 10% (PR #13). Prueba de humo: 13.905 → 16.854 € en 40 runs."
+  },
+  {
    "level": "urgent",
-   "tag": "Hotfix pendiente",
-   "text": "Desde las 13:40 el descuento máximo es 10%. Pablo en vivo (v6) todavía ofrece 15%: cada uno resta 200 €. Simeón adoptó la vía rápida D5; falta el deploy."
+   "tag": "Leaderboard 14:05",
+   "text": "#8 con 4.813 € tras la primera ronda con compradores BlueWave (13:45-13:51, aún con la v6 y el 15%). La próxima ronda ya es con v41."
   },
   {
    "level": "info",
@@ -20,7 +25,7 @@
   {
    "level": "ready",
    "tag": "Listo para el coach",
-   "text": "carlos-terms-tool: tool get_company_terms (permanencia, subidas, comisiones, instalación) · carlos-bluewave: 10 compradores BlueWave · carlos-fit-tool: en construcción."
+   "text": "carlos-terms-tool (get_company_terms) · carlos-fit-tool (recommend_plan) · carlos-bluewave (10 compradores BlueWave). Auditoría profunda con 6 modelos en curso, entrega ~14:35."
   },
   {
    "level": "info",
@@ -48,6 +53,30 @@
   {
    "name": "12 tool de plan · Fable",
    "state": "done"
+  },
+  {
+   "name": "13a auditoría profunda · Codex astra",
+   "state": "working"
+  },
+  {
+   "name": "13b auditoría profunda · Codex sol",
+   "state": "working"
+  },
+  {
+   "name": "13c auditoría profunda · Fable",
+   "state": "working"
+  },
+  {
+   "name": "13d auditoría profunda · Neon xhigh",
+   "state": "working"
+  },
+  {
+   "name": "13e auditoría profunda · DeepSeek pro",
+   "state": "working"
+  },
+  {
+   "name": "13f palancas de plataforma (docs) · Fable",
+   "state": "working"
   },
   {
    "name": "2 compradores propios · Fable · hecho",
@@ -110,7 +139,7 @@
    "done": true
   },
   {
-   "item": "Film renderizado (14:03)",
+   "item": "Film renderizado (14:04)",
    "done": true
   },
   {

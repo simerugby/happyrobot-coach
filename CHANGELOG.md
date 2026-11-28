@@ -2,6 +2,30 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v35 · 13:15 · rolled back
+made by:  coach
+evidence: race 7, fork coach/r7-phase1 (discovery first, no price anchor; 4th try) vs v6, 115 paired runs
+change:   v1 'don't waste their time with questions... around 50 euros a month' replaced by: ask needs (internet use, lines, TV) one short question at a time, then recommend one plan covering every need
+result:   public set (14 of 20: TRAIN+SELECT) 59/115 valued sales, 38,157 EUR -> 54/115 valued sales, 34,154 EUR, over 115 runs · own buyers own SELECT English 23,761 -> 19,567 EUR over 69 paired runs · regressions: P-006, P-013, O-23, O-24, O-28, O-40, O-44, O-56
+decided:  decide.py CONTINUE run_fail, gate 11 of 23 discordant won, CI [-122, +62] EUR per pair, point estimate below 0; public TRAIN+SELECT +1,201 EUR but own English -4,194; stopped by the coach
+cost:     115 runs, 38 min
+
+## v34 · 13:15 · rolled back
+made by:  coach
+evidence: race 7, fork coach/r7-quote-fields vs v6, 115 paired runs (33 gate tests ×3 + TRAIN ×2)
+change:   after L6.1 (unchanged): on 'final price / promotion / other charges' answer from the last quote (discount_pct 0 = regular price, setup_fee_due the only one-off charge), then ask the order question again
+result:   public set (14 of 20: TRAIN+SELECT) 59/115 valued sales, 38,157 EUR -> 45/115 valued sales, 30,527 EUR, over 115 runs · own buyers own SELECT English 23,761 -> 15,772 EUR over 69 paired runs · regressions: P-010, P-013, P-014, P-016, P-020, OWN-N11, O-12, O-21, O-23, O-24, O-28, O-40, O-53, O-56
+decided:  decide.py CONTINUE run_fail, gate 9 of 25 discordant won, CI [-132, -1] EUR per pair (entirely below 0); stopped by the coach
+cost:     115 runs, 38 min
+
+## v33 · 13:15 · rolled back
+made by:  coach
+evidence: race 10, fork coach/r10-needs vs v6, 118 paired runs (34 on-model gate tests ×3 + TRAIN ×2)
+change:   after L6.3 (unchanged): 'Every plan you quote, including after a price objection, must still cover every need the customer stated (speed, lines, TV); if no cheaper plan does, the discount is the step.'
+result:   public set (14 of 20: TRAIN+SELECT) 64/118 valued sales, 39,521 EUR -> 60/118 valued sales, 36,563 EUR, over 118 runs · own buyers own SELECT English 27,145 -> 24,196 EUR over 81 paired runs · regressions: P-006, P-013, P-016, P-020, OWN-N11, O-03, O-12, O-24, O-28, O-40, O-44, O-56
+decided:  decide.py CONTINUE run_fail (platform-failed runs), gate 15 of 29 discordant won, CI [-93, +39] EUR per pair, point estimate below 0; stopped by the coach (no positive EUR to park for stage 2)
+cost:     118 runs, 22 min
+
 ## v32 · 13:10 · rolled back
 made by:  coach
 evidence: race 9, fork coach/r9-noexit (r5-noexit's edit on the live head) vs v6, 130 paired runs over 38 tests ×3 + TRAIN ×2

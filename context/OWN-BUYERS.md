@@ -22,7 +22,7 @@ All needs, budgets and ids are in `nimbus/own_buyers.json` (builder `nimbus/own_
 | own TRAIN | OT-01..OT-08 | own-train-1 | merged, outside the gate |
 | own TRAIN twins | OT-09..OT-18 | own-train-2 | merged, outside the gate |
 | 4 | O-60..O-69 (English, public-mix gaps) | own-buyers-4 | merged (PR #11), in prereg |
-| 5 | O-70..O-76 (English, Bluewave 45 vs 49) | **own-buyers-5** | ready to merge into tests-staging |
+| 5 | O-70..O-76 (English, Bluewave 45 vs 49) | own-buyers-5 | merged into tests-staging (PR #12); proposed split SELECT O-70 O-73 O-74 O-76 · LOCK O-71 O-72 O-75 (coach to record) |
 
 ## Known-answer filter, batch-3 own SELECT (prereg rule 4fefbd0, 12:16; 3 runs each on v1-own and the champion, outcome counts only)
 ```
@@ -52,10 +52,9 @@ discordance rate: 3/15 pairs = 20%
 ```
 Drop-rule hits, for the coach to decide (recorded in the prereg, never dropped by buyers): **O-67** sold 6/6 at 180 EUR on both, so it is saturated, rule (b). **O-69** has no valid sale (no need, never buys), rule (a); it stays only if declared a guard like O-49. O-60, O-61 and O-66 stay.
 
-## Ready to merge (into tests-staging)
-- **own-buyers-5**: branch `01a22231-fbc1-7355-8086-f8e21de40588`, commit `01a22231-fbde-7551-bad5-5d4c0ab2728b`, forked from the tests-staging head `01a221f5-acf8`. `compare_commits` from that head shows 7 added adversarial tests and nothing else.
-
 ## Fixtures
+- **ka-v13-b5** (`01a2223b-c892-779f-93c7-61e2f22345cc`) = champ-v13 (the v13 agent) + O-70..O-76 with the same ids, made by rebasing own-buyers-5 onto champ-v13; `compare_commits` from the champ-v13 head shows 7 added tests only. This is the champion arm for batch 5's known-answer runs.
+- **v1-own-4** (`01a2223b-aceb-7d5c-ab88-13eb0025cad1`, commit `01a2223b-d009`) = the tests-staging head `01a22237` with the v6 merge reverted, i.e. v1 + every test through O-76. This is the current v1 fixture.
 - **v1-own-2** (`01a221ee-2b91-7a90-a76b-287ce1ff81b8`, commit `01a221ee-41a9`) is the v1 agent with every test of the dev head `01a221ed-61ad` (through OWN-N13..N20 and OT-09..OT-18), same ids. It was built by reverting the v6 merge `01a221bd`, the only agent change since v1, on a fork of the head. `compare_commits` from the v1 commit `01a21e9c-d58f` shows added tests only, no node. It replaces `coach/v1-baseline` (which has no own tests) for own-LOCK v1 runs and known-answer runs. `v1-own` (`01a221de-c43a`) is the same agent with the tests up to `01a221db`. When more tests merge, the next fixture is cut the same way, also reverting any later KEEP merge.
 
 ## Checks for the coach

@@ -20,7 +20,7 @@ cost:     75 runs, 13 min
 
 ## v49 · 15:20 · deployed
 made by:  coach
-evidence: cycle 3 fork coach/r21b-duration-on-v16 vs the shared concurrent v16 arm v16-s5, 6 fresh reps (3 x 37 tests, then the pre-registered 15:03 extension on the 19-test informative gate), 182 scored pairs; shipped as coach/r21b-ship on the live v16 head, PR #17, Deployment 0961a8f = dev head 01a22287-6be9 (read back 15:21)
+evidence: cycle 3 fork coach/r21b-duration-on-v16 vs the shared concurrent v16 arm v16-s5, 6 fresh reps (3 x 37 tests, then the pre-registered 15:03 extension on the 19-test informative gate), 182 scored pairs; shipped as coach/r21b-ship on the live v16 head, PR #17, Deployment 0961a8f = dev head 01a22287-6be9 (read back 15:20)
 change:   after L6.3 ('...12-month commitment you must mention.'): 'A discount lasts the 12 months of the commitment. From month 13 the plan returns to its list price.' (19 words, the company_docs fact)
 result:   public set (14 of 20: TRAIN+SELECT) 95/184 valued sales, 59,287 EUR (concurrent v16) -> 102/184 valued sales, 64,349 EUR, over 370 runs · own buyers own EN 74/158, 47,281 EUR -> 80/158, 51,560 EUR · regressions: P-003, O-03, O-12, O-15, O-73, O-74 (per-test, within noise)
 decided:  D3 tier 2 (adopted 14:27): P(gain>0)=0.919 >= 0.80 under prior N(-20, 37^2); decide CONTINUE (no ROLLBACK); 0 over-cap; public SELECT 12,007 -> 12,788 EUR; own EN 47,281 -> 51,560 EUR; gate +5,626 EUR, CI [0, 67] EUR/pair

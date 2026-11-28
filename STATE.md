@@ -28,6 +28,6 @@
 - Orders with no `price_quote` score 0, though the Northstar passes · `price_quote` accepts any discount · Setup fee waived without being asked
 
 ## Last commits
+- 7f446c8 12:23 state.py: Public 15 quotes one paired base with its n (Carlos's ask), fix
 - 28e3c38 12:22 state.py: Public 15 quotes one paired base with its n (Carlos)
 - 594afde 12:22 nimbus: race 5 opener2, nodoubt, surplus, phase1 rolled back with evidence
-- 6df534a 12:21 state.py: Public 15 quotes one paired base with its n (Carlos)

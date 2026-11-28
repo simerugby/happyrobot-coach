@@ -297,7 +297,7 @@ def cmd_run(a, adapter, label):
     _say(f"until {a.until}" + (f" ({until:%H:%M})" if a.until.startswith("+") else "") +
          " (hard stop 14:15, STRATEGY §4)")
     env = wiring.build_env(a.world, adapter)
-    _say(f"ports: gate on PlatformSim(adapter, concurrency {wiring.PLATFORM_CONCURRENCY}), on the twin in tier C; "
+    _say(f"ports: gate on PlatformSim(adapter, concurrency {wiring.platform_concurrency()}), on the twin in tier C; "
          f"twin {env['label']}; policy {env['policy_src']}")
     pilot_saved = _read_json(os.path.join(a.state, "pilot.json"))
     saved = _read_json(os.path.join(a.state, "prereg.json"))

@@ -125,6 +125,16 @@ ADVERSARY_MODELS = ["claude-haiku-5-5", "claude-sonnet-5-5"]   # STRATEGY §4: 2
 PLATFORM_CONCURRENCY = 10   # STRATEGY §6 09:20 pilot "3 then 10 concurrent"; B10 placeholder until measured
 
 
+def platform_concurrency():
+    """E2E runs in flight on the platform: COACH_PLATFORM_CONCURRENCY (the pilot's measured allowance), else
+    PLATFORM_CONCURRENCY. PlatformSim's pairs/min is linear in it on the fake (bench/N11-PROFILE.md)."""
+    try:
+        n = int(os.environ.get("COACH_PLATFORM_CONCURRENCY") or PLATFORM_CONCURRENCY)
+    except ValueError:
+        return PLATFORM_CONCURRENCY
+    return n if n >= 1 else PLATFORM_CONCURRENCY
+
+
 def _policy(world):
     if world == "fake":
         from .fakeworld import fake_policy
@@ -158,13 +168,17 @@ def build_env(world, adapter, *, sleep=None):
     sleep = sleep or (time.sleep if world == "live" else (lambda s: None))
     store = transcripts.Store(transcripts_dir())     # every conversation -> runs/transcripts/<req_id>.json
     models = ModelMap(adapter)                       # filled by stages.adversaries before the pilot (#26)
-    platform = transcripts.Recording(PlatformSim(models, concurrency=PLATFORM_CONCURRENCY, sleep=sleep,
+    platform = transcripts.Recording(PlatformSim(models, concurrency=platform_concurrency(), sleep=sleep,
                                                  poll_s=5.0 if world == "live" else 0.0), store)
     if fake_brain:
         from .fakeworld import FakeTwin, brain_llm
         twin, llm_for, label = FakeTwin(), brain_llm, "fakeworld.FakeTwin + fake-brain (no model)"
     else:
         twin, llm_for, label = TwinSim(backend), None, f"TwinSim({backend}) + brain on {backend}"
+        if backend == "cli":   # N11: one host-wide cap on claude processes (coach.loop.width)
+            from . import width
+            cap, src = width.install()
+            label += f" (claude processes <= {cap}, {src})" if cap else f" ({src})"
     twin = transcripts.Recording(twin, store)
     base = adapter.read_agent("main")
     holder = {"prereg": None}

@@ -1,9 +1,16 @@
 {
  "L_keep": 20,
+ "amendments": [
+  {
+   "at": "2026-11-28T11:21",
+   "change": "max_repeats 6 -> 8 (captain's order: 8 repeats inside the CONTINUE band)",
+   "why": "mixture_L is an anytime-valid test martingale, so L >= L_keep stays a valid KEEP at any look; n_max only sets when to give up. Splits, L_keep and the CI rule unchanged."
+  }
+ ],
  "created_at": "2026-11-28T10:43:16",
  "gate": "public SELECT + own SELECT; n_max = max_repeats x gate tests",
  "lock_rule": "LOCK never read; run twice only: ~15:00 champion vs v1, then the final health check",
- "max_repeats": 6,
+ "max_repeats": 8,
  "metric": "per-pair EUR sign (mixture_L) + cluster-bootstrap EUR CI by test",
  "own": {
   "LOCK": [],

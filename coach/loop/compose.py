@@ -9,7 +9,8 @@
 3. Propose up to 8 cards over the modes (Opus, high effort); round 1 before any KEEP may RESTRUCTURE.
 4. Quotes verified verbatim, then L2 lint; a blocking lint item rejects (an `authority` item is PROPOSED_ONLY).
 5. Twin race: Sequential Halving over the top RACE_SIZE lint-clean cards against a placebo (the champion
-   itself) on the lost TRAIN worlds; finalists come back in race order, winner first.
+   itself) on the lost TRAIN worlds, every arm of a stage in one twin batch; finalists come back in race order,
+   winner first.
 6. Platform screen: not run here (no custom-eval panel on the fake); `screen` carries the twin race.
 The proposer's digest also carries, when present: `retry` (the lint messages of the last round without a
 finalist, REVIEW-FINDINGS #37), `double_down` (the last KEEP's lever, AI-ALPHA 2) and `contrast` (per loss
@@ -129,6 +130,19 @@ class Composer:
         sim.run(reqs, lambda rec: got.__setitem__(rec["req_id"], rec))
         return [got[r["req_id"]] for r in reqs if r["req_id"] in got]
 
+    def _run_groups(self, sim, groups):
+        """{gid: reqs} in ONE simulator batch (N11: every race arm and the placebo at the twin's full width, no
+        barrier per arm), interleaved world by world so a halted stage leaves every arm equally far; a req id
+        two groups share (two cards with one prompt) runs once. -> {gid: records in that group's order}."""
+        order, seen = [], set()
+        for i in range(max((len(v) for v in groups.values()), default=0)):
+            for reqs in groups.values():
+                if i < len(reqs) and reqs[i]["req_id"] not in seen:
+                    seen.add(reqs[i]["req_id"])
+                    order.append(reqs[i])
+        got = {r["req_id"]: r for r in self._run(sim, order)}
+        return {g: [got[r["req_id"]] for r in reqs if r["req_id"] in got] for g, reqs in groups.items()}
+
     def _stored(self, reqs):
         """TRAIN records already in the train engine's transcript store (a resumed process): reused, never
         re-run, so a resume starts no duplicate run and the transcripts that cards cite stay as quoted."""
@@ -203,20 +217,22 @@ class Composer:
         return (sum(1 for o in out if o["sold"] == 1) / len(out)) if out else 0.0, len(out)
 
     def race(self, champion, cards, lost_worlds, key):
-        """Sequential Halving on the twin: each stage runs every surviving arm on the lost worlds (one more
-        replicate per stage) and keeps the better half. -> (ordered cards, {card_id: {twin: {repair, placebo, n}}})"""
+        """Sequential Halving on the twin: each stage runs every surviving arm and the placebo on the lost worlds
+        (one more replicate per stage) as one batch, then keeps the better half. -> (ordered cards, {card_id: {twin: {repair, placebo, n}}})"""
         if not cards or not lost_worlds:
             return list(cards), {}
         placebo = self._arm("champion", champion["paragraphs"], "twin")
         arms = {c["card_id"]: self._arm("candidate", self.apply(champion["paragraphs"], c["op"]), "twin")
                 for c in cards}
-        score, n_runs, alive, stage, plac = {c["card_id"]: [] for c in cards}, {}, [c["card_id"] for c in cards], 0, []
+        score, alive, stage, plac = {c["card_id"]: [] for c in cards}, [c["card_id"] for c in cards], 0, []
+        won = lambda recs: [1 if self.score(r)["sold"] == 1 else 0 for r in recs if r["status"] == "ok"]  # noqa: E731
         while True:
+            groups = {cid: self._reqs(f"{key}-race-s{stage}", arms[cid], lost_worlds, "twin", stage) for cid in alive}
+            groups[None] = self._reqs(f"{key}-placebo-s{stage}", placebo, lost_worlds, "twin", stage)
+            got = self._run_groups(self.twin, groups)
             for cid in alive:
-                recs = self._run(self.twin, self._reqs(f"{key}-race-s{stage}", arms[cid], lost_worlds, "twin", stage))
-                score[cid] += [1 if self.score(r)["sold"] == 1 else 0 for r in recs if r["status"] == "ok"]
-            recs = self._run(self.twin, self._reqs(f"{key}-placebo-s{stage}", placebo, lost_worlds, "twin", stage))
-            plac += [1 if self.score(r)["sold"] == 1 else 0 for r in recs if r["status"] == "ok"]
+                score[cid] += won(got[cid])
+            plac += won(got[None])
             if len(alive) <= 1:
                 break
             order = {c["card_id"]: i for i, c in enumerate(cards)}

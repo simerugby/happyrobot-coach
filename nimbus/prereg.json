@@ -1,0 +1,42 @@
+{
+ "L_keep": 20,
+ "created_at": "2026-11-28T10:43:16",
+ "gate": "public SELECT + own SELECT; n_max = max_repeats x gate tests",
+ "lock_rule": "LOCK never read; run twice only: ~15:00 champion vs v1, then the final health check",
+ "max_repeats": 6,
+ "metric": "per-pair EUR sign (mixture_L) + cluster-bootstrap EUR CI by test",
+ "own": {
+  "LOCK": [],
+  "SELECT": []
+ },
+ "seed": 20261128,
+ "splits": {
+  "LOCK": [
+   "01a21e9e-fa6a-7e65-bafc-cb1671f362f0",
+   "01a21e9e-ffa2-71a8-a843-5ab42bded0a8",
+   "01a21e9f-0750-7dda-8231-daa67f586a24",
+   "01a21e9f-08a5-79a2-8025-70aba7f763e5",
+   "01a21e9f-0c7f-75a2-8e07-01061592390c",
+   "01a21e9f-11ac-74c2-a53f-651b80e5339a"
+  ],
+  "SELECT": [
+   "01a21e9e-fbba-7839-8ea9-c749cdbd8c6d",
+   "01a21e9e-fcfe-755b-bf18-6b0a225e0c84",
+   "01a21e9e-fe56-705e-bbd6-fbd2cd89dcad",
+   "01a21e9f-0232-7f0c-bd9c-b28a932561d5",
+   "01a21e9f-105b-78bd-be4a-44d8b8838995",
+   "01a21e9f-12fa-71f1-a9d0-e315fbe874be"
+  ],
+  "TRAIN": [
+   "01a21e9f-00e8-7705-94b5-794cb9cb6338",
+   "01a21e9f-0385-7828-8139-926f6a367337",
+   "01a21e9f-04cf-7d81-818b-4163497bf83d",
+   "01a21e9f-0615-759b-9af4-0e0a4463dd10",
+   "01a21e9f-09e5-75a0-92cb-5eb93d3b016d",
+   "01a21e9f-0b2c-7706-8c44-20a4be9289c7",
+   "01a21e9f-0dc4-76f2-b332-ee77798df353",
+   "01a21e9f-0f0e-7319-8d3c-fce4fac04fc6"
+  ]
+ },
+ "splits_sha256": "57727cc529bac56cebd96b5626f357fb8e23318cd03af93e8b65a2b8efd96d6c"
+}

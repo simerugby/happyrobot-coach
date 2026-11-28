@@ -2,6 +2,48 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v12 · 11:41 · rolled back
+made by:  coach
+evidence: race 3 on top of v6, fork coach/v15-quote-desc, 52 paired runs vs v6: decide.py CONTINUE run_fail (2 of 4 discordant won, L=0.53, CI [-72, +74]); TRAIN+SELECT down, dropped
+change:   price_quote description (v7's text) stacked on v6
+result:   public set (14 of 20: TRAIN+SELECT) 34/52 valued sales, 21,784 EUR -> 28/52 valued sales, 17,049 EUR, over 104 runs · regressions: P-003, P-008, P-010, P-016, P-020
+
+## v11 · 11:41 · rolled back
+made by:  coach
+evidence: race 3 on top of v6, fork coach/v11-order-desc, 54 paired runs vs v6: decide.py CONTINUE (3 of 9 discordant won, L=0.61, CI [-56, +84]); TRAIN+SELECT down, dropped
+change:   create_order description only: exactly once, only after an unconditional yes to 'Shall I place the order for [plan] at [fee] euros a month?', with the last price_quote's exact items, never retried
+result:   public set (14 of 20: TRAIN+SELECT) 36/54 valued sales, 22,144 EUR -> 36/54 valued sales, 21,746 EUR, over 108 runs · regressions: P-004, P-008, P-010, P-016, P-020
+
+## v10 · 11:41 · rolled back
+made by:  coach
+evidence: race 3 on top of v6, fork coach/v10-catalog-desc, 54 paired runs vs v6: decide.py CONTINUE (5 of 11 discordant won, L=0.37, CI [-56, +98]); TRAIN+SELECT down, dropped
+change:   get_catalog description only: field meanings (999 = unlimited), a plan with at least N lines covers N, surplus lines included at no cost, never add a line the plan already has
+result:   public set (14 of 20: TRAIN+SELECT) 36/54 valued sales, 22,144 EUR -> 35/54 valued sales, 21,319 EUR, over 108 runs · regressions: P-004, P-007, P-008, P-010, P-016
+
+## v9 · 11:41 · rolled back
+made by:  coach
+evidence: race 3 on top of v6, fork coach/v9-facts-lite, 54 paired runs vs v6: decide.py CONTINUE (2 of 8 discordant won, L=1.0, CI [-82, +41]); TRAIN+SELECT down, dropped
+change:   added a short facts section (no commitment on base plans, 12 months only with a discount, no other fees, 48 h install, free portability) + on an unconfirmable doubt, remind there is no commitment and ask for the decision
+result:   public set (14 of 20: TRAIN+SELECT) 36/54 valued sales, 22,144 EUR -> 31/54 valued sales, 18,596 EUR, over 108 runs · regressions: P-003, P-008, P-009, P-010, P-016, P-018, P-020
+
+## v8 · 11:40 · rolled back
+made by:  coach
+evidence: race 2, fork coach/v8-opener vs champion v1, 54 paired runs: decide.py CONTINUE (6 of 13 discordant won, L=0.34, CI [-73, +136]) and TRAIN+SELECT down; dropped
+change:   initial message ends with one needs question ('What are you looking for: fiber, mobile lines, or both?')
+result:   public set (14 of 20: TRAIN+SELECT) 25/54 valued sales, 16,161 EUR -> 23/54 valued sales, 13,779 EUR, over 108 runs · regressions: P-003, P-004, P-009, P-017, P-018
+
+## v7 · 11:40 · rolled back
+made by:  coach
+evidence: race 2, fork coach/v7-quote-desc vs champion v1, 60 paired runs: decide.py CONTINUE need_pairs at 36 gate pairs (9 of 18 discordant won, L=0.28, CI [-2, +80]); superseded by the v6 KEEP, its idea re-raced on top of v6 as v15
+change:   price_quote description only: call it before any price, say exactly its final_monthly_fee and setup_fee_due, discount_pct 0/5/10/15 (max 15), setup_waived false unless the customer objected
+result:   public set (14 of 20: TRAIN+SELECT) 28/60 valued sales, 17,734 EUR -> 32/60 valued sales, 19,241 EUR, over 114 runs · regressions: P-003, P-008, P-016
+
+## v6 · 11:40 · deployed
+made by:  coach
+evidence: race 2, fork coach/v6-rules-yes vs champion v1, 72 runs each (SELECT x8 = 48 gate pairs, TRAIN x3): decide.py KEEP, 22 of 26 discordant pairs won, L=166 (needs 20), EUR CI [+34, +204] per pair; invariant flags 7 -> 1 run; PR #1 merged, deployment 36cd0c8 = development-branch head 01a221bd-afe3
+change:   replaced 'If the customer hesitates, do whatever it takes... give them the best possible price' with: prices only from price_quote (before any price, again after any change), keep the setup fee unless the customer objects, discount 5/10/15% max as the last step with its 12-month commitment, answer every question then ask 'Shall I place the order for [plan] at [fee] euros a month?' and call create_order once, only on an unconditional yes, with the last quote's exact items
+result:   public set (14 of 20: TRAIN+SELECT) 32/72 valued sales, 20,381 EUR -> 50/72 valued sales, 29,914 EUR, over 144 runs · regressions: P-008 (TRAIN, redundant extra line: next race)
+
 ## v5 · 11:07 · rolled back
 made by:  coach
 evidence: race 1, fork coach/v2d-short-ask, 42 runs vs 42 champion runs: gate SELECT 6,126 -> 6,069 EUR over scored pairs, 2 of 3 discordant pairs won, CI [-94, +84]; decide.py ROLLBACK invariant:no_explicit_yes on 2 paired runs vs 1 (run 9b070b0f, P-008: order on a conditional 'I'll take it, provided...')

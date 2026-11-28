@@ -62,7 +62,9 @@ def _flag_counts(results, keys):
 def _flags(champ, cand, margin):
     keys = [(t, i) for t in sorted(set(champ) & set(cand)) for i in range(min(len(champ[t]), len(cand[t])))]
     a, b = _flag_counts(champ, keys), _flag_counts(cand, keys)
-    return sorted(f for f, n in b.items() if n and (f in ABSOLUTE or n - a.get(f, 0) >= margin))
+    absolute = {f for runs in cand.values() for r in runs if r["orders"] for f in ABSOLUTE if r["flags"].get(f)}
+    relative = {f for f, n in b.items() if f not in ABSOLUTE and n and n - a.get(f, 0) >= margin}
+    return sorted(absolute | relative)
 
 
 def _eur(rs):

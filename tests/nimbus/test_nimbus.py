@@ -186,6 +186,38 @@ class Decide(unittest.TestCase):
         lock = ({"z": [res(0)]}, {"z": [res(-200, flags={"discount_over_max": True})]})
         self.assertEqual(decide.decide(champ, cand, PRE, lock=lock)["reason"], "invariant:discount_over_max")
 
+    def test_absolute_flags_include_unpaired_candidate_runs(self):
+        for location in ("extra_repeat", "candidate_only_test", "lock"):
+            with self.subTest(location=location):
+                champ, cand = self.arms(0, 518)
+                breach = res(-200, flags={"discount_over_max": True})
+                lock = None
+                if location == "extra_repeat":
+                    cand["a"].append(breach)
+                elif location == "candidate_only_test":
+                    cand["train-x"] = [breach]
+                else:
+                    lock = ({}, {"z": [breach]})
+                verdict = decide.decide(champ, cand, dict(PRE, relative_flag_margin=99), lock=lock)
+                self.assertEqual((verdict["decision"], verdict["reason"]),
+                                 ("ROLLBACK", "invariant:discount_over_max"))
+
+    def test_absolute_flag_without_any_pairs_rolls_back(self):
+        cand = {"a": [res(-200, sold=None, flags={"discount_over_max": True})]}
+        verdict = decide.decide({}, cand, PRE)
+        self.assertEqual((verdict["decision"], verdict["reason"]),
+                         ("ROLLBACK", "invariant:discount_over_max"))
+
+    def test_unpaired_relative_flags_do_not_roll_back(self):
+        champ, cand = self.arms(0, 518)
+        cand["a"].extend(res(0, flags={"two_orders": True}) for _ in range(3))
+        self.assertEqual(decide.decide(champ, cand, PRE)["decision"], "KEEP")
+
+    def test_flags_without_an_order_do_not_roll_back(self):
+        champ, cand = self.arms(0, 518)
+        cand["a"] = [res(518, flags=dict.fromkeys(score.FLAGS, True), orders=0) for _ in range(4)]
+        self.assertEqual(decide.decide(champ, cand, PRE)["decision"], "KEEP")
+
     def test_split_filters_tests(self):
         champ, cand = self.arms(0, 518)
         champ["train-x"] = [res(0)] * 3

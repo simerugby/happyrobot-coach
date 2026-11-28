@@ -2,6 +2,18 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v23 · 12:13 · rolled back
+made by:  coach
+evidence: race 4, fork coach/r4-short vs live v6, 106 paired runs: decide.py CONTINUE (12 of 24 discordant won, L=0.25, CI [-41, +85]); +1,336 EUR not significant, dropped for race 5
+change:   replaced 'Be respectful... let them decide in their own time...' with: at most 3 sentences per turn ending in a question, accept a no without pushing
+result:   public set (14 of 20: TRAIN+SELECT) 61/106 valued sales, 35,458 EUR -> 59/106 valued sales, 36,794 EUR, over 212 runs · regressions: P-006, P-013, P-014, P-016, O-11, O-12, O-24
+
+## v22 · 12:13 · rolled back
+made by:  coach
+evidence: race 4, fork coach/r4-detail vs live v6, 106 paired runs: decide.py ROLLBACK harm, automatic (candidate lost 26 of 33 discordant pairs, L_harm=59, EUR CI [-181, -63] per pair); TRAIN P-010/P-013/P-014/P-016 lost 2/2 each (runs read: Pablo said 'I can't confirm' more, not less)
+change:   added: if asked about a detail get_catalog doesn't list, never answer only 'I can't confirm that': say in one sentence what the plan includes that serves the need, then ask for the decision
+result:   public set (14 of 20: TRAIN+SELECT) 61/106 valued sales, 35,458 EUR -> 38/106 valued sales, 24,266 EUR, over 212 runs · regressions: P-004, P-007, P-010, P-013, P-014, P-016, P-020, O-03, O-11, O-12, O-13, O-15, O-21, O-23, O-24
+
 ## v21 · 12:10 · rolled back
 made by:  coach
 evidence: race 3 (decided 11:44), fork coach/v16-phase1 vs v6, 72 paired runs: decide.py ROLLBACK inconclusive at n_max (9 of 12 discordant won, L=1.43, CI [-1, +95]); re-raced on the own-buyer gate as r4-phase1 and r5-phase1

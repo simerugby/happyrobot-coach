@@ -7,6 +7,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def main(argv):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     d = argv[0]
     names = {x["name"]: x["id"] for x in json.load(open(os.path.join(ROOT, "runs", "nimbus", "tests.json")))}
     pre = json.load(open(os.path.join(ROOT, "nimbus", "prereg.json")))

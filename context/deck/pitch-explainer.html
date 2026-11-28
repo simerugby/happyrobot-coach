@@ -45,6 +45,7 @@ h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut)
 .anchor{font-size:20px;font-style:italic;border-left:4px solid var(--acc);padding-left:12px;margin:2px 0}
 .anchor span{display:block;font:600 11px var(--mono);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:var(--mut)}
 .q{font-size:15px;color:var(--mut);margin:0}
+.gist{font-weight:700;font-size:17px;margin:2px 0 6px}
 .next{font:600 13px var(--mono);color:var(--mut)}
 .next b{color:var(--fg)}
 [data-mode="points"] .scr,[data-mode="script"] .pts{display:none}
@@ -99,8 +100,9 @@ li{margin:6px 0}
 <p class="r r-c"><span class="who">Carlos</span>Deck slide 1 (+49%) is up before Simeón speaks.</p>
 <div class="r r-s"><span class="who">Simeón</span>
  <div class="pts"><span class="scr-on">on screen: slide 1 · +49%</span>
+  <p class="gist">What this part says: we did not hand-write Pablo; Claude improved him, and it worked.</p>
   <p class="anchor"><span>anchor line</span>"Pablo sells fiber and mobile for Nimbus. We did not write his prompt."</p>
-  <ul><li>Claude coached him, one edit at a time</li><li>code decided what went live</li><li>tests nobody ever read</li></ul>
+  <ul><li>Claude acted as Pablo's coach: it changed his prompt one small edit at a time.</li><li>We did not decide which edits went live: code compared old vs new on test calls and decided.</li><li>+49% means: on test buyers no one on the team ever read, the starting Pablo made 21,932 EUR and ours made 32,616 EUR.</li></ul>
   <div class="big">+49%<small>21,932 → 32,616 EUR</small></div>
   <span class="next">→ next: <b>the loop</b></span></div>
  <p class="scr"><span class="cue">look: sales leader</span><span class="cue">warm</span><br>Pablo sells fiber and mobile for Nimbus. <span class="p">/</span> We did not write his prompt. <span class="p">/</span> Claude <b>coached</b> him. <span class="p">/</span> One edit at a time. <span class="p">/</span> <b>Code</b> decided what went live. <span class="p">//</span> On blind tests we never saw: <span class="p">/</span> the starting agent made <b>21,932</b> euros. <span class="p">/</span> The coached one made <b>32,616</b>. <span class="p">//</span> Plus <b>49</b> percent.</p>
@@ -112,7 +114,8 @@ li{margin:6px 0}
 <p class="r r-c"><span class="who">Carlos</span>Play the 20 s loop clip (timestamp visible). If it fails: slide 2 (the loop orbit).</p>
 <div class="r r-s"><span class="who">Simeón</span>
  <div class="pts"><span class="scr-on">on screen: the 20 s loop clip</span>
-  <ul><li>recorded this afternoon, no human touching it</li><li>one edit, on its own branch</li><li>same buyers: old agent vs new</li><li>the gate decides: keep or roll back</li></ul>
+  <p class="gist">What this part says: this is how the coach works, and it runs on its own.</p>
+  <ul><li>The clip is one real cycle, recorded this afternoon, with no human touching it.</li><li>The coach makes one edit and puts it on its own copy of Pablo, so the live Pablo is untouched.</li><li>The same test buyers call the old Pablo and the new one at the same time, so the comparison is fair.</li><li>The gate (our code) keeps the edit only if the new Pablo sells more; otherwise it rolls it back.</li></ul>
   <div class="big">1 edit<small>per branch, per race</small></div>
   <span class="next">→ next: <b>what it found</b></span></div>
  <p class="scr"><span class="cue">look: engineer</span><br>One loop. <span class="p">/</span> Recorded this afternoon. <span class="p">/</span> <b>No human</b> touching it. <span class="p">//</span> Same buyers. <span class="p">/</span> Old agent against new. <span class="p">/</span> One edit, on its own branch. <span class="p">//</span> Then the <b>gate</b> decides. <span class="p">/</span> Keep. <span class="p">/</span> Or roll back.</p>
@@ -123,8 +126,9 @@ li{margin:6px 0}
 <p class="r r-c"><span class="who">Carlos</span>Slide 3: the dots (0 of 45 vs 48 of 57).</p>
 <div class="r r-s"><span class="who">Simeón</span>
  <div class="pts"><span class="scr-on">on screen: slide 3 · the dots</span>
+  <p class="gist">What this part says: the coach found two problems by itself that nobody told it about.</p>
   <p class="q">Judges' question 1: what did the coach find that we never told it?</p>
-  <ul><li>judge approved 3 orders → revenue zero</li><li>Pablo never called the price tool</li><li>sales die on a doubt</li><li>same customer, two answers</li></ul>
+  <ul><li>Finding 1: the judge approved 3 orders, but they earned 0 EUR: Pablo never called the price tool, so the orders had no real price.</li><li>Finding 2: sales die when Pablo sounds unsure about a fact.</li><li>Same customer, two answers: when Pablo said "I can't confirm that", the customer bought 0 of 45 times; when he stated the fact, 48 of 57.</li></ul>
   <div class="big">0/45 vs 48/57<small>"I can't confirm that" vs stating the fact</small></div>
   <span class="next">→ next: <b>one change</b></span></div>
  <p class="scr"><span class="cue">look: AI judge</span><span class="cue">serious</span><br>What did the coach find <span class="p">/</span> that we <b>never</b> told it? <span class="p">/</span> Two things. <span class="p">//</span> One. <span class="p">/</span> The judge approved <b>three</b> orders. <span class="p">/</span> Revenue: <b>zero</b>. <span class="p">/</span> Pablo never called the price tool. <span class="p">//</span> Two. <span class="p">/</span> Sales die on a <b>doubt</b>. <span class="p">/</span> Same customer. <span class="p">/</span> When Pablo said <i>"I can't confirm that"</i>: <span class="p">/</span> <b>zero</b> sales out of 45. <span class="p">//</span> When he stated the fact: <span class="p">/</span> <b>48</b> out of 57.</p>
@@ -135,8 +139,9 @@ li{margin:6px 0}
 <p class="r r-c"><span class="who">Carlos</span>Slide 4: the sentence, then point at the trail line (PR #15, deployment read back).</p>
 <div class="r r-s"><span class="who">Simeón</span>
  <div class="pts"><span class="scr-on">on screen: slide 4 · the sentence + its trail</span>
+  <p class="gist">What this part says: one real change from today, and the proof that it helped.</p>
   <p class="q">Judges' question 2: one change from this afternoon, with its evidence.</p>
-  <ul><li>one sentence from the company docs: "price is final, no other fees"</li><li>gate said no → rolled back</li><li>coach fixed what broke → fresh runs</li><li>gate said yes</li></ul>
+  <ul><li>The coach's best edit was one sentence taken from the company documents: "That monthly price is final. Nimbus has no other fees."</li><li>The first time, the gate said no and rolled it back: the edit had broken something.</li><li>The coach fixed what broke, and on fresh calls the gate said yes: +12,558 EUR over 197 pairs of calls.</li><li>p = 0.0072 means it is very unlikely to be luck.</li></ul>
   <div class="big">+12,558 EUR<small>197 fresh pairs · p = 0.0072</small></div>
   <span class="next">→ next: <b>live</b></span></div>
  <p class="scr"><span class="cue">look: engineer → AI judge on numbers</span><br>One change from this afternoon, <span class="p">/</span> with its evidence. <span class="p">/</span> One sentence, from the company documents: <span class="p">/</span> <i>"That monthly price is <b>final</b>. Nimbus has <b>no other fees</b>."</i> <span class="p">//</span> The gate said <b>no</b>. <span class="p">/</span> Rolled back. <span class="p">/</span> The coach fixed what broke. <span class="p">/</span> Fresh runs. <span class="p">/</span> The gate said <b>yes</b>. <span class="p">//</span> Plus <b>12,558</b> euros, <span class="p">/</span> over 197 pairs. <span class="p">/</span> p equals <b>0.0072</b>.</p>
@@ -146,7 +151,8 @@ li{margin:6px 0}
 <div class="beat"><div class="t"><strong>Into the call</strong>1:50–2:05</div><div class="rows">
 <div class="r r-s"><span class="who">Simeón</span>
  <div class="pts"><span class="scr-on">on screen: switching to the call</span>
-  <ul><li>now, live</li><li>the buyer has a cheaper offer</li><li>watch what Pablo does</li></ul>
+  <p class="gist">What this part says: set up the live call so the judges know what to listen for.</p>
+  <ul><li>Now a live call with Pablo; Nacho plays a real Nimbus customer.</li><li>The customer has a cheaper offer: the rival BlueWave charges 45 EUR a month, Nimbus charges 49.</li><li>Ask the judges to watch how Pablo handles it, then hand over to the call.</li></ul>
   <div class="big">Bluewave 45 vs Nimbus 49<small>EUR a month</small></div>
   <span class="next">→ next: <b>silence</b></span></div>
  <p class="scr"><span class="cue">look: sales leader</span><br>Now, live. <span class="p">/</span> The buyer has a cheaper offer. <span class="p">/</span> Bluewave: <b>45</b> euros. <span class="p">/</span> Nimbus: <b>49</b>. <span class="p">//</span> Watch what Pablo does.</p>
@@ -158,7 +164,7 @@ li{margin:6px 0}
 <div class="beat"><div class="t"><strong>Live call</strong>2:05–3:25</div><div class="rows">
 <p class="r r-n"><span class="who">Nacho</span>Speak like a real Nimbus customer. Short sentences; wait for Pablo to finish each time.<br>1 "Hi. I need fiber at home and two mobile lines. BlueWave offers me 45 euros a month."<br>2 "600 megabits and two lines is enough."<br>3 After the first quote: "BlueWave is still cheaper."<br>4 "Is there a commitment, and any other fees?"<br>5 Only after "Shall I place the order …?": "Yes, place the order." Nothing after it.<br>Show the time card at 3:20.</p>
 <div class="r r-s"><span class="who">Simeón</span>
- <div class="pts"><ul><li>silent</li><li>hands still, eyes on the judges</li><li>count 2 seconds after it ends</li></ul>
+ <div class="pts"><p class="gist">What this part says: nothing. Let Pablo do the selling.</p><ul><li>Stay silent the whole call; the call is the proof.</li><li>Hands still, eyes on the judges, not on the screen.</li><li>When it ends, count 2 seconds before you speak.</li></ul>
   <span class="next">→ next: <b>after the call</b></span></div>
  <p class="scr">Silent. Hands still, eyes on the judges. Count 2 seconds after the call ends.</p>
 </div>
@@ -169,7 +175,8 @@ li{margin:6px 0}
 <p class="r r-c"><span class="who">Carlos</span>Stay on the call screen: the quoted fee = the ordered fee, one order.</p>
 <div class="r r-s"><span class="who">Simeón</span>
  <div class="pts"><span class="scr-on">on screen: the call, still up</span>
-  <ul><li>one quote, one closing question, one order</li><li>at the quoted price</li><li>every rule you heard: the coach wrote it, the gate kept it</li></ul>
+  <p class="gist">What this part says: name what they just heard, and who made it.</p>
+  <ul><li>Pablo gave one price, asked one closing question, and placed one order.</li><li>The order was at exactly the price he quoted: no surprise charge for the customer.</li><li>Every rule the judges just heard was written by the coach and kept by the gate, not by us.</li></ul>
   <div class="big">quoted = ordered<small>one order</small></div>
   <span class="next">→ next: <b>close</b></span></div>
  <p class="scr"><span class="cue">look: sales leader</span><span class="cue">warm</span><br>One quote. <span class="p">/</span> One closing question. <span class="p">/</span> One order. <span class="p">/</span> At the quoted price. <span class="p">//</span> Every rule you just heard? <span class="p">/</span> The <b>coach</b> wrote it. <span class="p">/</span> The <b>gate</b> kept it.</p>
@@ -180,7 +187,8 @@ li{margin:6px 0}
 <p class="r r-c"><span class="who">Carlos</span>Slide 7 (the close).</p>
 <div class="r r-s"><span class="who">Simeón</span>
  <div class="pts"><span class="scr-on">on screen: slide 7</span>
-  <ul><li>50 changes today, 45 rolled back, 5 live</li><li>our sentence lost first, then won</li></ul>
+  <p class="gist">What this part says: the coach is safe because bad changes never reach a customer.</p>
+  <ul><li>The coach tried 50 changes today: 45 lost their race and were rolled back, so no customer ever heard a bad change; 5 went live.</li><li>Even our best sentence ("no other fees") lost the first time and only won after the fix.</li></ul>
   <div class="big">50 · 45 · 5<small>changes · rolled back · live</small></div>
   <p class="anchor"><span>anchor line</span>"The coach isn't clever because it wins. It's safe because it loses in private."</p>
   <span class="next">→ hold 2 s, then quietly: <b>"Thank you."</b></span></div>
@@ -190,15 +198,15 @@ li{margin:6px 0}
 </div></div>
 
 <h2>If something goes wrong</h2>
-<details open><summary>The live call doesn't close by 3:20</summary><ul><li>"Live calls vary."</li><li>on the tests: public sales 23 → 31 of 36</li><li>Carlos plays the rehearsal recording, named as a recording → close</li></ul></details>
+<details open><summary>The live call doesn't close by 3:20</summary><ul><li>Say: "Live calls vary. On the tests, public sales went from 23 to 31, out of 36."</li><li>Carlos plays the rehearsal recording, and you say it is a recording. Then go to the close.</li></ul></details>
 <details><summary>Running long: cut in this order</summary><ol><li>The loop: "same buyers, old vs new" (the clip shows it)</li><li>Opening: "one edit at a time"</li><li>Close: "our sentence lost first, then won"</li><li>Call past 3:25: skip After the call, go straight to the close</li></ol><p class="note">Never cut: +49%, both judges' questions, Bluewave 45 vs Nimbus 49, the last line.</p></details>
 
 <h2>Q&amp;A, keywords</h2>
-<details><summary>"Is the hidden set the same as your test set?"</summary><ul><li>no claim on the hidden set</li><li>our holdout: never-read split, 6 public + 26 own, ×3 · board #1 at 15:32 = public preview only</li></ul></details>
-<details><summary>"Why were most changes rolled back?"</summary><ul><li>gate keeps only paired-run wins · 45 of 50 lost → no customer heard them</li><li>even our best sentence lost the first time</li></ul></details>
-<details><summary>"How do you know it isn't overfitting?"</summary><ul><li>+49% on tests no session read</li><li>"no other fees" confirmed on fresh runs: 197 pairs, p 0.0072</li></ul></details>
-<details><summary>"What did humans do, and what did the coach make?"</summary><ul><li>we built the loop, the gate, the tests</li><li>the coach wrote Pablo's rules · code decided what went live</li></ul></details>
-<details><summary>"What would you do next?"</summary><ul><li>keep the loop running on the newest rule</li><li>same gate on real calls (a plan, not a result)</li></ul></details>
+<details><summary>"Is the hidden set the same as your test set?"</summary><ul><li>On the final board, with buyers no team had seen, we finished 5th of 11 (7,099 EUR, 45 orders).</li><li>Our own proof is the holdout: tests no session ever read, +49%.</li></ul></details>
+<details><summary>"Why were most changes rolled back?"</summary><ul><li>The gate keeps a change only if it wins against the live Pablo on the same calls; 45 of 50 did not, so no customer ever heard them.</li><li>Even our best sentence lost the first time.</li></ul></details>
+<details><summary>"How do you know it isn't overfitting?"</summary><ul><li>The +49% is measured on tests no one on the team ever read, so we could not tune Pablo to them.</li><li>The "no other fees" change was confirmed on fresh calls: 197 pairs, p = 0.0072.</li></ul></details>
+<details><summary>"What did humans do, and what did the coach make?"</summary><ul><li>We built the loop, the gate and the tests.</li><li>The coach wrote the rules in Pablo's prompt, and code decided which ones went live.</li></ul></details>
+<details><summary>"What would you do next?"</summary><ul><li>Keep the loop running on the newest rule, and point the same gate at real customer calls.</li><li>Say it is a plan, not a result.</li></ul></details>
 
 <p class="note" style="margin-top:28px">Sources for every number: context/CLAIMS.md · full package: context/PITCH-FINAL.md · delivery notes: context/PITCH-DELIVERY.md</p>
 </div>

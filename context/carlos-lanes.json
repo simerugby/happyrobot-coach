@@ -1,5 +1,5 @@
 {
- "updated": "15:07",
+ "updated": "15:31",
  "cockpit": "https://claude.ai/artifact/YaJF1g8LJhXGhRnT6ErGeP",
  "alerts": [
   {
@@ -9,8 +9,8 @@
   },
   {
    "level": "ready",
-   "tag": "v43 en vivo",
-   "text": "Desde las 14:42: respuesta a BlueWave (pregunta qué paga y qué necesita, cotiza el plan que cubre, solo entonces 10%). KEEP D2: +2.964 € en pares BlueWave, +3.301 € en el gate. LOCK superado 14:33."
+   "tag": "v49 en vivo",
+   "text": "Desde las 15:20: dato 'el descuento dura 12 meses, desde el mes 13 vuelve a precio de lista' (company_docs). KEEP tier 2: P(ganancia)=0,92, gate +5.626 €. Antes: v43 BlueWave, v42 sin más comisiones, v41 10%, v6."
   },
   {
    "level": "info",
@@ -28,9 +28,9 @@
    "text": "14:29 en el bus (IDEAS.md): carlos-terms-tool y carlos-fit-tool rebasadas sobre ka-v15, diff limpio (solo la tool y su nodo). carlos-bluewave: 10 compradores BlueWave."
   },
   {
-   "level": "urgent",
+   "level": "ready",
    "tag": "Tú",
-   "text": "Grabar el ciclo del coach (decisión → PR → merge → deploy → read-back → CHANGELOG), archivo antes de las 15:55. Ensayar la llamada web con Nacho, 2 veces limpias antes de las 16:25. Guion de 4 min llegando en context/DEMO-SCRIPT.md."
+   "text": "Ensayo de llamada OK (15:27, v49, 2:15): BlueWave → 44,10 € con 12 meses, mes 13 a 49 €, una sola orden. Guardado como respaldo en context/DEMO.md (run 8a5bf562). En escena: necesidades + BlueWave en la primera frase para quedarse en ~90 s."
   }
  ],
  "lanes": [
@@ -52,7 +52,7 @@
   },
   {
    "name": "15 grabación del loop (plataforma) · Fable",
-   "state": "working"
+   "state": "done"
   },
   {
    "name": "6 film demo · Fable · iterando hasta 15:30",
@@ -64,10 +64,14 @@
   },
   {
    "name": "8 demo (DEMO.md) · Fable · hasta 15:30",
-   "state": "working"
+   "state": "done"
   }
  ],
  "demos": [
+  {
+   "file": "loop-recording-45s-16x9.mp4",
+   "title": "Grabación real del loop (45 s): carrera r21b → PR #17 → merge → deploy 15:20 → CHANGELOG v49"
+  },
   {
    "file": "loop-16x9.mp4",
    "title": "C · El loop en 75 s (pitch)"
@@ -83,7 +87,7 @@
    "done": true
   },
   {
-   "item": "Film renderizado (15:05)",
+   "item": "Film renderizado (15:30)",
    "done": true
   },
   {

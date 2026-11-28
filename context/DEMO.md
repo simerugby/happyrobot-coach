@@ -10,13 +10,14 @@ Owner: demo owner. Every number carries its source. Leaderboard numbers are said
 - One line to say: "The judge said sold, the money said zero. The coach read the runs and found the gap itself."
 
 ## A2 · One change the coach made this afternoon, with its evidence
-v41, deployed 13:56 (CHANGELOG v41). It is a compliance fast-track, not a statistical KEEP: say so. Swap in a later gate KEEP if one lands.
-- Trigger: at 13:36 the organizers changed the discount policy to max 10%, steps 5 and 10; the live prompt still said "5, 10 or 15%", so every 15% discount would now cost -200 (CHANGELOG v41 evidence; v39 and v40 were rolled back on discount_over_max for that line).
-- One edit, by the coach: '5, 10 or 15%, never more' -> '5 or 10%, never more'; nothing else; PR #13 change list: Prompt node only (CHANGELOG v41 change, evidence).
-- Evidence: pre-registered smoke against a concurrent v6 arm, 40 runs per arm, 9 min: 0 discount_over_max on the fork vs 1 on v6 (OT-12, -200); gate 6 of 7 discordant pairs won, CI [+43, +345] EUR per pair; decide.py CONTINUE need_pairs, no ROLLBACK (CHANGELOG v41 decided, cost).
-- Result: public set (14 of 20) smoke 13,905 -> 16,854 EUR over 40 runs each; regressions P-006, P-010, P-017, O-40 on smoke pairs; deployment cb3f36d read back = development-branch head (CHANGELOG v41 result, evidence).
-- Backup, the morning KEEP: v3 won 5 of 5 pairs but was rolled back for an order on "That sounds suitable" + a question (CHANGELOG v3, run 06afab51); v6 added the closing question: KEEP, 22 of 26 discordant pairs, 20,381 -> 29,914 EUR over 72 runs each (CHANGELOG v6).
-- One line to say: "The rules changed at 13:36; twenty minutes later the coach had found the one line that broke them, tested it and shipped it."
+v42, deployed 14:15, a gate KEEP (CHANGELOG v42). Replace only if a later KEEP tells a clearer story.
+- One edit, by the coach: one sentence added to the prompt, 'That monthly price is final: Nimbus has no other fees.', a fact from company_docs; PR #15 change list: Prompt node only (CHANGELOG v42 change, evidence).
+- It was rolled back first: the same line as v40 (13:50) got NO_KEEP, permutation p=0.27, plus ROLLBACK discount_over_max, because that fork still carried the old '5, 10 or 15%' line over the new 10% maximum (CHANGELOG v40 decided).
+- The coach fixed the policy line alone (v41, 13:56: 0 over-max discounts vs 1 on v6, CHANGELOG v41), re-forked the fees line on top of it and ran one pre-registered test: 6 fresh repeats on 33 gate tests, 197 pairs against a concurrent v41 arm (CHANGELOG v42 evidence).
+- Gate: KEEP, permutation p=0.0072 (needs < 0.025), 34 of 49 discordant pairs won, gate 51,906 -> 64,464 EUR (+12,558), CI [+22, +129] EUR per pair (CHANGELOG v42 decided).
+- Result: 90/197 -> 113/197 valued sales, 55,888 -> 71,726 EUR over 197 runs each; public TRAIN+SELECT 12,547 -> 17,381 EUR, 23 -> 31 of 36 sales; regressions P-003, O-06, O-15, O-23, O-30, O-56, O-59; 396 runs, 17 min; deployment 724f22a read back = development-branch head (CHANGELOG v42 result, decided, cost, evidence).
+- Backup, the morning KEEP: v3 won 5 of 5 pairs, rolled back for an order on "That sounds suitable" + a question (CHANGELOG v3, run 06afab51); v6 added the closing question: KEEP, 22 of 26 discordant pairs, 20,381 -> 29,914 EUR over 72 runs each (CHANGELOG v6).
+- One line to say: "One true sentence, 'no other fees'. The coach rolled it back at 13:50, fixed what broke it, and kept it at 14:15 with p under 0.01."
 
 ## A3 (optional, if asked "how do you trust the gate?") · The team audited its own referee
 - The old gate rolled a candidate back on ONE extra relative invariant flag. An A/A check (champion against itself, `nimbus/aa.py` on champ-v6-r5) showed a false ROLLBACK 38% of the time at margin 1, 0% at margin 3, false KEEP 0% (commit 6ab6814). Fix merged 12:59 by the captain (GitHub PR #1, merge 0b8ab79). One line: "Our referee was throwing away good changes 38% of the time, so we measured it and fixed it."

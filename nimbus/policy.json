@@ -1,0 +1,22 @@
+{
+ "max_discount_pct": 15,
+ "source": "Twin production, read 2026-11-28 10:50 via query_twin (discount_policy id 1, catalog, extras)",
+ "discount_steps_pct": [5, 10, 15],
+ "discount_requires_reason": true,
+ "discount_requires_12_month_commitment": true,
+ "setup_fee_can_be_waived": true,
+ "catalog": {
+  "MOB_1":     {"name": "Mobile Only",            "fiber_mb": 0,    "lines": 1, "gb_per_line": 50,  "monthly": 15, "setup": 0},
+  "FIB_300":   {"name": "Fiber 300",              "fiber_mb": 300,  "lines": 0, "gb_per_line": 0,   "monthly": 29, "setup": 0},
+  "FIB_600_1": {"name": "Fiber 600 + 1 Line",     "fiber_mb": 600,  "lines": 1, "gb_per_line": 30,  "monthly": 42, "setup": 0},
+  "FIB_600_2": {"name": "Fiber 600 + 2 Lines",    "fiber_mb": 600,  "lines": 2, "gb_per_line": 50,  "monthly": 55, "setup": 0},
+  "FIB_1G_2":  {"name": "Fiber 1G + 2 Unlimited", "fiber_mb": 1000, "lines": 2, "gb_per_line": 999, "monthly": 69, "setup": 49},
+  "FIB_1G_4":  {"name": "Fiber 1G + 4 Unlimited", "fiber_mb": 1000, "lines": 4, "gb_per_line": 999, "monthly": 89, "setup": 49}
+ },
+ "extras": {
+  "TV_PACK":  {"name": "TV pack (sports and movies)", "monthly": 10},
+  "LINE_30":  {"name": "Extra mobile line 30GB",      "monthly": 8},
+  "LINE_UNL": {"name": "Extra unlimited line",        "monthly": 12},
+  "MESH":     {"name": "WiFi mesh (2 extra points)",  "monthly": 5}
+ }
+}

@@ -1,7 +1,9 @@
 """N11 iteration speed: the twin race runs every arm of a stage in one batch (candidates raced in parallel), with
 the same Sequential Halving result as the arm-by-arm race it replaces."""
 import copy
+import os
 import unittest
+from unittest import mock
 
 from coach.stubs import StubSimulator
 from tests.loop import helpers as H
@@ -103,3 +105,31 @@ class ParallelRace(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CoverageBatch(unittest.TestCase):
+    """Opt-in: no KEEP lands before every panel scenario ran once, so the gate's first batch runs the whole panel as one
+    simulator batch (no barrier every concurrency/2 pairs); after coverage the batches are concurrency/2 again.
+    bench/n11.py gate: at 10 concurrent, 60-120 s runs, 54 pairs, 5-pair batches reach 78% of the barrier-free rate."""
+
+    def gate_batches(self, **kw):
+        sim = CountingSim(None, seed=7, rho=0.5, base=0.4, name="platform", concurrency=8)
+        coach, _brain, ports = H.make(None, {1: [W.GOOD]}, sim=sim, n_max=40, **kw)
+        coach.run(max_rounds=1)
+        n_sc = len(ports.worlds["SELECT"])                                    # 1 cap x 1 adversary model
+        return [len(c) // 2 for c in sim.calls if c[0].startswith("r1-")], n_sc, coach
+
+    def test_first_gate_batch_is_the_panel(self):
+        sizes, n_sc, coach = self.gate_batches(coverage_batch=True)
+        self.assertGreater(n_sc, 4)
+        self.assertEqual(sizes[0], n_sc)
+        self.assertTrue(all(s <= 4 for s in sizes[1:]), sizes)                   # concurrency 8 -> 4 pairs
+        self.assertEqual(sum(sizes), coach.verdicts[-1]["pairs"])
+
+    def test_off_by_default_keeps_the_old_batches(self):
+        with mock.patch.dict(os.environ, {"COACH_COVERAGE_BATCH": ""}):
+            sizes, _n_sc, _coach = self.gate_batches()
+        self.assertTrue(all(s <= 4 for s in sizes), sizes)
+        with mock.patch.dict(os.environ, {"COACH_COVERAGE_BATCH": "1"}):
+            sizes, n_sc, _coach = self.gate_batches()
+        self.assertEqual(sizes[0], n_sc)

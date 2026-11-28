@@ -5,7 +5,7 @@
                                                                 one race stage on the real twin (COACH_LLM=cli)
     python -I bench/n11.py platform [--concurrency 4 10 20] [--pairs 40] [--polls 18] [--poll-s 5]
                                                                 PlatformSim over the fake HappyRobot, virtual clock
-    python -I bench/n11.py gate [--concurrency 10] [--batch 5 10 27] [--pairs 54]
+    python -I bench/n11.py gate [--concurrency 10] [--batch 5] [--first 27] [--pairs 54]
                                                                 a gate's pairs in loop batches, 60-120 s runs, virtual clock
     python -I bench/n11.py row --json A.json [B.json ...]       append the N11 row to bench/results.tsv
 
@@ -268,21 +268,22 @@ def platform_e2e(concurrency, *, pairs, polls, poll_s):
             "coach_cpu_ms_per_run": round(1000 * cpu / max(1, len(got)), 1), "run_s": polls * poll_s}
 
 
-def gate_batches(concurrency, *, batch_pairs, n_pairs=54, lat_s=(60, 120), poll_s=5.0, seed=0):
+def gate_batches(concurrency, *, batch_pairs, n_pairs=54, lat_s=(60, 120), poll_s=5.0, seed=0, first=None):
     """A gate's n_pairs on the fake platform in batches of batch_pairs, each batch one PlatformSim.run (the loop's
     barrier: Coach._sequential decides after each batch), run latency uniform in lat_s (BENCHMARK-SPEC B10).
-    -> minutes per decision at n_pairs and the share of the barrier-free rate it reaches."""
+    `first`: the first batch's size (Coach.coverage_batch: the panel's scenarios). -> minutes per decision at
+    n_pairs and the share of the barrier-free rate it reaches."""
     import random
     rng = random.Random(seed)
     sim, slot, clock = _fake_platform(concurrency, poll_s, lambda: rng.uniform(*lat_s))
     done, got = 0, []
     while done < n_pairs:
-        b = min(batch_pairs, n_pairs - done)
+        b = min(first if (first and not done) else batch_pairs, n_pairs - done)
         sim.run(_pair_reqs(slot, b, start=done), got.append)
         done += b
     vmin = clock["t"] / 60
     ideal = 2 * n_pairs * (sum(lat_s) / 2 + poll_s / 2) / concurrency / 60   # streaming, mean poll lag poll_s/2
-    return {"concurrency": concurrency, "batch_pairs": batch_pairs, "pairs": n_pairs, "lat_s": list(lat_s),
+    return {"concurrency": concurrency, "batch_pairs": batch_pairs, "first": first, "pairs": n_pairs, "lat_s": list(lat_s),
             "min_per_decision": round(vmin, 2), "decisions_per_h": round(60 / vmin, 2) if vmin else None,
             "barrier_free_min": round(ideal, 2), "efficiency": round(ideal / vmin, 3) if vmin else None,
             "ok": sum(1 for r in got if r["status"] == "ok")}
@@ -309,6 +310,7 @@ def main(argv=None):
     g.add_argument("--batch", type=int, nargs="+", default=[5])
     g.add_argument("--pairs", type=int, default=54)
     g.add_argument("--seeds", type=int, default=5)
+    g.add_argument("--first", type=int, help="first batch size (the panel's scenarios, Coach.coverage_batch)")
     w = sub.add_parser("row")
     w.add_argument("--json", nargs="+", required=True)
     w.add_argument("--out", default=os.path.join(ROOT, "bench", "results.tsv"))
@@ -330,7 +332,7 @@ def main(argv=None):
             print(json.dumps(platform_e2e(c, pairs=a.pairs, polls=a.polls, poll_s=a.poll_s), sort_keys=True))
     elif a.cmd == "gate":
         for b in a.batch:
-            rows = [gate_batches(a.concurrency, batch_pairs=b, n_pairs=a.pairs, seed=sd) for sd in range(a.seeds)]
+            rows = [gate_batches(a.concurrency, batch_pairs=b, n_pairs=a.pairs, seed=sd, first=a.first) for sd in range(a.seeds)]
             m = rows[0]
             for k in ("min_per_decision", "decisions_per_h", "efficiency"):
                 m[k] = round(sum(r[k] for r in rows) / len(rows), 3)

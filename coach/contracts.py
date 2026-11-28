@@ -279,7 +279,8 @@ SHAPES = {
     "Card": ("obj", {
         "card_id": ID, "mode": "str", "share": "num", "cause": "str", "op": ("ref", "EditOp"),
         "cited": ("list", ("obj", {"req_id": ID, "i": "int", "quote": "str", "archetype": "str"})),
-        "predict": ("obj", {"repair": "num", "lift_pp": "num"}), "bundle_of?": ("list", ID)}),
+        "predict": ("obj", {"repair": "num", "lift_pp": "num"}), "bundle_of?": ("list", ID),
+        "losses?": ("obj", {"k": "int", "n": "int"})}),
     "Prereg": ("obj", {
         "metric": ("enum", METRICS), "guard": ("or", "str", "dict", "list"), "L_keep": "num", "n_max": "int",
         "K": "int", "caps": ("list", "int"), "adversary_models": ("list", "str"), "splits_hash": "str",
@@ -393,6 +394,9 @@ def _x_runrecord(v, path, errs):
 def _x_card(v, path, errs):
     if _is_num(v.get("share")) and not 0 <= v["share"] <= 1:
         errs.append(f"{path}.share: must be in [0, 1]")
+    lo = v.get("losses")
+    if isinstance(lo, dict) and _is_int(lo.get("k")) and _is_int(lo.get("n")) and not 0 <= lo["k"] <= lo["n"]:
+        errs.append(f"{path}.losses: need 0 <= k <= n")
 
 
 CROSS = {"EditOp": _x_editop, "Verdict": _x_verdict, "Prereg": _x_prereg, "LedgerRecord": _x_ledger,

@@ -207,6 +207,22 @@ def _pct(x):
     return f"{100 * x:.1f}%"
 
 
+def _share_text(card):
+    """A loss share always carries its n: "<k> of <n> tagged losses", or the share flagged n-less.
+    The card's predicted repair and lift are the proposer's guesses and are never rendered as claims."""
+    lo = card.get("losses")
+    if isinstance(lo, dict) and "k" in lo and "n" in lo:
+        return f"{lo['k']} of {lo['n']} tagged losses"
+    return f"share {_pct(card['share'])}, n not recorded"
+
+
+def _twin_text(tw):
+    """A twin screen as counts of the n tagged losses it replayed; it measures repair, never lift."""
+    n = tw["n"]
+    return (f"twin {round(tw['repair'] * n)} of {n} tagged losses repaired vs placebo "
+            f"{round(tw['placebo'] * n)} of {n}; twin screen only, no lift claimed")
+
+
 def _verdict_line(v, rec):
     bits = [f"k={v['k']} of m={v['m']} discordant pairs", f"L={_g(v['L'])} (keep at {C.L_KEEP})",
             f"{v['pairs']} pairs"]
@@ -258,8 +274,11 @@ def changelog(path=None):
                 f"adversaries {', '.join(pr['adversary_models'])}.", ""]
     if s["aa"]:
         aa = s["aa"]
-        out += [f"A/A noise band: {_g(aa['band']['lo'])} to {_g(aa['band']['hi'])} pp over {aa['aa']['pairs']} pairs "
-                f"(rho {_g(aa['aa']['rho'])}); `{aa['candidate_id']}` sells {_pct(aa['rates']['select'])} on SELECT.", ""]
+        q = aa["aa"].get("q95_net") or {}
+        out += [f"A/A noise band in net pairs (q95 per archetype): "
+                + (", ".join(f"{a} ±{_g(x)}" for a, x in sorted(q.items())) or "not recorded")
+                + f"; over {aa['aa']['pairs']} pairs (rho {_g(aa['aa']['rho'])}); `{aa['candidate_id']}` sells "
+                f"{_pct(aa['rates']['select'])} on SELECT.", ""]
     for n, c in enumerate(s["cands"].values(), 1):
         card = c["card"] or {}
         op = card.get("op") or {}
@@ -277,8 +296,7 @@ def changelog(path=None):
         out += ["*" + " · ".join(meta) + "*", ""]
         if card:
             out += [f"**What the lost calls showed** (cause `{_inline(card['cause'])}`, "
-                    f"{_pct(card['share'])} of agent-fault losses; predicted repair {_g(card['predict']['repair'])}, "
-                    f"lift {_g(card['predict']['lift_pp'])} pp):", ""]
+                    f"{_share_text(card)}):", ""]
             for q in card["cited"]:
                 lines = str(q["quote"]).split("\n")
                 out.append(f"> “{lines[0]}")
@@ -304,8 +322,7 @@ def changelog(path=None):
         if c.get("screen"):
             sc, parts = c["screen"], []
             if "twin" in sc:
-                parts.append(f"twin repair {_g(sc['twin']['repair'])} vs placebo {_g(sc['twin']['placebo'])} "
-                             f"(n {sc['twin']['n']})")
+                parts.append(_twin_text(sc["twin"]))
             if "platform" in sc:
                 parts.append(f"platform passed {_g(sc['platform']['passed'])} vs placebo "
                              f"{_g(sc['platform']['placebo_passed'])} ({sc['platform']['reps']} reps)")

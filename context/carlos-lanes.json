@@ -1,5 +1,5 @@
 {
- "updated": "14:09",
+ "updated": "14:14",
  "cockpit": "https://claude.ai/artifact/YaJF1g8LJhXGhRnT6ErGeP",
  "alerts": [
   {
@@ -14,8 +14,8 @@
   },
   {
    "level": "urgent",
-   "tag": "Leaderboard 14:05",
-   "text": "#8 con 4.813 € tras la primera ronda con compradores BlueWave (13:45-13:51, aún con la v6 y el 15%). La próxima ronda ya es con v41."
+   "tag": "Leaderboard 14:10",
+   "text": "Último (#11) con 3.696 €, 7 órdenes, 35% de conversión y 528 € de media, tras v41 (13:56) y los compradores BlueWave. Antes: #3, 7.588 €, 55%. Investigando: scout + 6 auditorías."
   },
   {
    "level": "info",
@@ -64,18 +64,22 @@
   },
   {
    "name": "13c auditoría profunda · Fable",
-   "state": "working"
+   "state": "done"
   },
   {
    "name": "13d auditoría profunda · Neon xhigh",
    "state": "working"
   },
   {
-   "name": "13e auditoría profunda · DeepSeek pro",
+   "name": "13e auditoría profunda · DeepSeek v4.1 flash",
    "state": "working"
   },
   {
    "name": "13f palancas de plataforma (docs) · Fable",
+   "state": "done"
+  },
+  {
+   "name": "14 arreglo de price_quote · Fable",
    "state": "working"
   },
   {
@@ -144,7 +148,7 @@
   },
   {
    "item": "Film con el último deploy",
-   "done": true
+   "done": false
   },
   {
    "item": "Llamada web ensayada",

@@ -45,6 +45,12 @@ def main(argv=None):
     tj = os.path.join(ROOT, "runs", "nimbus", "tests.json")
     if os.path.exists(tj):
         names = {x["id"]: x["name"] for x in json.load(open(tj, encoding="utf-8"))}
+    ob = os.path.join(ROOT, "nimbus", "own_buyers.json")
+    if os.path.exists(ob):
+        names.update({x["id"]: x["key"] for x in json.load(open(ob, encoding="utf-8")) if x.get("id")})
+    tt = os.path.join(ROOT, "runs", "nimbus", "tests-team.json")
+    if os.path.exists(tt):
+        names.update({x["id"]: x["name"] for x in json.load(open(tt, encoding="utf-8"))})
     F, P = score.load_fields(a.fields), score.load_policy(a.policy)
     champ = score.score_dir(a.champion_dir, F, P)
     public = set(pre["splits"]["TRAIN"]) | set(pre["splits"]["SELECT"]) | set(pre.get("own", {}).get("SELECT", []))

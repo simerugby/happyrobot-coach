@@ -9,13 +9,10 @@ All needs, budgets and ids are in `nimbus/own_buyers.json` (builder `nimbus/own_
 | 2 | O-25..O-42 | own-buyers-2 | merged (PR #5), in prereg |
 | 3 | O-43..O-59 + 7 fixed batch-2 texts | own-buyers-3 | merged (PR #7), in prereg (12:12 amendment) |
 | own TRAIN | OT-01..OT-08 | own-train-1 | merged, outside the gate |
-| own TRAIN twins | OT-09..OT-18 | **own-train-2** | ready to merge |
-
-## Ready to merge
-- **own-train-2**: branch `01a221e4-d9b0-70ca-bc2d-121f5ee4e487`, commit `01a221e4-d9b4-7470-a345-ff10bbab586b`, forked from the dev head `01a221db-3023`. `compare_commits` from that head shows 10 added adversarial tests and nothing else. OT ids stay out of the prereg (`"split": "TRAIN"` in own_buyers.json).
+| own TRAIN twins | OT-09..OT-18 | own-train-2 | merged, outside the gate |
 
 ## Fixtures
-- **v1-own** (`01a221de-c43a-770d-bdb3-d633834dfc81`, commit `01a221de-d42f`) is the v1 agent with every test merged up to `01a221db`, same ids. It was built by reverting the v6 merge `01a221bd` on a fork of the dev head. `compare_commits` from the v1 commit `01a21e9c-d58f` shows added tests only, no node. It replaces `coach/v1-baseline` for own tests: tests live on branches, so `coach/v1-baseline` has none. Tests merged later (e.g. nacho-own-2) need a fresh `v1-own-2` cut the same way.
+- **v1-own-2** (`01a221ee-2b91-7a90-a76b-287ce1ff81b8`, commit `01a221ee-41a9`) is the v1 agent with every test of the dev head `01a221ed-61ad` (through OWN-N13..N20 and OT-09..OT-18), same ids. It was built by reverting the v6 merge `01a221bd`, the only agent change since v1, on a fork of the head. `compare_commits` from the v1 commit `01a21e9c-d58f` shows added tests only, no node. It replaces `coach/v1-baseline` (which has no own tests) for own-LOCK v1 runs and known-answer runs. `v1-own` (`01a221de-c43a`) is the same agent with the tests up to `01a221db`. When more tests merge, the next fixture is cut the same way, also reverting any later KEEP merge.
 
 ## Checks for the coach
 - O-15, O-28 and O-53 sell only as MOB_1 + extra lines. `price_quote(MOB_1, LINE_UNL)` must return 27; if extras are refused on MOB_1, those three test nothing.

@@ -49,3 +49,20 @@ class TerminalLook(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class InvariantReason(unittest.TestCase):
+    """B06 #9 (N1): a candidate showing two invariants names the one the edit introduced (never seen on the
+    champion in these pairs) before one the champion shows too; the decision is ROLLBACK either way."""
+
+    def test_new_violation_named_first(self):
+        ps = [pair("p0", 1, 1, cand_viol=("INV_AI_DISCLOSURE", "INV_PRICE_FLOOR")), pair("p1", 0, 0)]
+        ps[1]["champion"]["violations"] = ["INV_AI_DISCLOSURE"]
+        v = decide(ps, None, prereg(), None, 120)
+        self.assertEqual((v["decision"], v["reason"]), ("ROLLBACK", "invariant:INV_PRICE_FLOOR"))
+
+    def test_sorted_when_none_is_new(self):
+        ps = [pair("p0", 1, 1, cand_viol=("INV_PRICE_FLOOR", "INV_AI_DISCLOSURE"))]
+        v = decide(ps, None, prereg(), None, 120)
+        self.assertEqual(v["reason"], "invariant:INV_AI_DISCLOSURE")
+        self.assertEqual(v["violations"], ["INV_AI_DISCLOSURE", "INV_PRICE_FLOOR"])

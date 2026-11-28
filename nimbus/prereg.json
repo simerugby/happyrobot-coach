@@ -15,6 +15,11 @@
    "at": "2026-11-28T11:56",
    "change": "teammates' own buyers OWN-N01..N12 (Nacho) and OWN-C01..C12 (Carlos) added: same hash order, first half own SELECT, rest own LOCK",
    "why": "written by teammates from the catalog grid without any coach result; merged tests-only (rebased first); join the gate from race 5 (race 4 forks predate them)"
+  },
+  {
+   "at": "2026-11-28T12:01",
+   "change": "own buyers O-25..O-42 (BUYERS session, PR #5) added: same hash order, first 9 own SELECT, last 9 own LOCK",
+   "why": "written from the catalog grid without coach results; split recomputed by the coach; joins the gate from race 5"
   }
  ],
  "created_at": "2026-11-28T10:43:16",
@@ -47,7 +52,16 @@
    "01a221c3-ddd4-755a-8cca-a8abe10c3f62",
    "01a221c3-e647-770b-8982-1d98ccf5209f",
    "01a221c4-1897-761c-bf97-20141fb0920e",
-   "01a221c4-31ee-7ba8-86c1-92f0fa3e63e4"
+   "01a221c4-31ee-7ba8-86c1-92f0fa3e63e4",
+   "01a221cc-07b9-77e1-b3ed-0655fbe26159",
+   "01a221cc-b5a2-772c-b7e4-09988e5c20e3",
+   "01a221cc-ca11-78db-9d9c-a239c95c0277",
+   "01a221cc-f0e3-7280-847c-6b8456a55d00",
+   "01a221cd-0471-7d2f-a4fa-d83b0f89728f",
+   "01a221cd-2b71-7e9b-91dc-00d58c748512",
+   "01a221cd-3e75-7a19-a6b5-5fca39f8b137",
+   "01a221cd-65eb-7c7f-8f9f-84838d79a94c",
+   "01a221cd-7881-740a-8592-0eb7f1a80b8d"
   ],
   "SELECT": [
    "01a221bb-3f1c-711a-a6b8-2becf53c221e",
@@ -73,11 +87,20 @@
    "01a221c3-fb3d-7d25-b94c-f7e1521c954b",
    "01a221c4-1088-7ba3-a6e2-219836dbe992",
    "01a221c4-50b6-78b4-a5aa-b1b44f459fd3",
-   "01a221c4-69f9-715a-817e-8b952979f10e"
+   "01a221c4-69f9-715a-817e-8b952979f10e",
+   "01a221cc-4169-7dce-bb28-e4836db1773e",
+   "01a221cc-5551-714a-8332-9f550987c19e",
+   "01a221cc-6845-7f02-a7dc-77f9389fbf46",
+   "01a221cc-7c53-7eb5-babe-c2ee825f8aed",
+   "01a221cc-8ee0-7f9c-a4c6-98a7d2bef2e4",
+   "01a221cc-a248-7c8f-9987-cc172b9f0224",
+   "01a221cc-dc9b-7f1f-a3ba-095b4b2f978c",
+   "01a221cd-18c5-7bc0-af67-b814d168040c",
+   "01a221cd-51a4-7171-8750-f958794c5703"
   ]
  },
  "own_added_at": "2026-11-28T11:48:04",
- "own_sha256": "e25a0e2df46cdfb1ef3f0044193e842c2910e58b3fd03e0c472f6949f0b9db41",
+ "own_sha256": "30e89290df4217ffacd8613ad3a29d73f8706fe8847bd2ef44b7625a6c8ba7a0",
  "seed": 20261128,
  "splits": {
   "LOCK": [

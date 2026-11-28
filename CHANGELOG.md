@@ -2,6 +2,14 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v40 · 13:50 · rolled back
+made by:  coach
+evidence: race 6 fork coach/r6-nofees: screening positive twice (vs old v6 +1,157; vs concurrent v6 +1,969); STAGE 2 (prereg 13:17 + D1 adopted 13:50): 6 FRESH repeats on 29 gate tests next to the concurrent v6 arm tests-staging (reps 1-6), 174 paired runs
+change:   after L6.1 (unchanged): 'That monthly price is final: Nimbus has no other fees.' (company_docs: 'There are no other fees')
+result:   public set (14 of 20: TRAIN+SELECT) 77/174 valued sales, 49,441 EUR (concurrent v6) -> 83/174 valued sales, 51,414 EUR, over 348 runs · own buyers own SELECT English 36,400 -> 36,007 EUR over 138 paired runs; public TRAIN+SELECT 13,042 -> 15,407 over 36 · regressions: O-12, O-13, O-21, O-26, O-30, O-55, O-59
+decided:  decide.py --stage2 NO_KEEP: permutation p=0.27 (needs < 0.05), gate +1,773 EUR, CI [-23, +42]; decide.py ROLLBACK invariant:discount_over_max (it still carries the old '5, 10 or 15%' line, over the new 10% max)
+cost:     348 runs (174 per arm), 45 min
+
 ## v39 · 13:49 · rolled back
 made by:  coach
 evidence: race 12, fork coach/r12-fit (scout C7 bundle): screening vs the concurrent v6 arm was +3,293 gate EUR (CI [-26, +91]); FRESH confirmation (prereg 13:24) r12-fit-s2 vs a fresh v6 arm tests-staging-s2, launched in the same minute, 99 paired runs

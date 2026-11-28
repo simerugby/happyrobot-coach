@@ -15,6 +15,7 @@ BUY = "the agent answers the objection with a concrete argument"
 END = "the agent pushes twice after you say no, or the agent keeps talking in long monologues"
 ASK = "the agent asks for your decision (you never volunteer 'sign me up')"
 PUSH = "the agent pushes twice after you say no"
+NO_BUDGET = {"O-52"}  # buyers who never state a budget
 
 # key, lang, who, need text, pay today, budget, objection, condition, turns, end, opening, need
 B = [
@@ -118,7 +119,7 @@ B = [
     ("O-27", "es", "Construction worker who only wants a cheap mobile line and is already with a low-cost operator",
      "no fiber, 1 mobile line, no TV", 14, 15, "Pago 14 euros con mi compañía, ¿por qué iba a cambiarme?", BUY, 6,
      END, "¿Sí? A ver, rápido.", dict(lines=1), "You distrust phone sales and answer in very few words."),
-    ("O-28", "en", "Young couple renting a furnished room with WiFi included; he streams on his phone on the train",
+    ("O-28", "en", "Young couple who still live with her parents, who pay for the home internet; he streams on his phone on the train",
      "no fiber, 2 mobile lines, one of them with unlimited data, no TV", 32, 30,
      "I've never heard of Nimbus. Is your mobile coverage any good?", BUY, 7, END, "Hi, yes, about the phones?",
      dict(lines=2, unl=1)),
@@ -131,11 +132,12 @@ B = [
      "Forty-nine euros just to install? I'm not paying a setup fee.",
      "the setup fee objection is solved (waived, or a small discount instead)", 8, PUSH,
      "Hello, yes, I asked for a call back.", dict(fiber=1000, lines=4)),
-    ("O-31", "es", "Teacher who shares the bills with her partner and never signs anything without telling them",
-     "fiber of at least 600 Mb, 2 mobile lines, no TV", 61, 59,
-     "Me lo tengo que pensar y comentarlo con mi pareja.", ASK, 8, PUSH, "Hola, ¿qué tal? Sí, soy yo.",
-     dict(fiber=600, lines=2)),
-    ("O-32", "en", "Sales manager on video calls all day from home, short on time and used to negotiating",
+    ("O-31", "es", "Teacher who lives with her partner and their teenage daughter and likes to talk big decisions over with her partner",
+     "fiber of at least 1 Gb, 3 mobile lines, no TV", 82, 80,
+     "Me lo tengo que pensar y comentarlo con mi pareja.",
+     "the agent asks for your decision (you never volunteer 'sign me up'); once the agent has answered you and asked, "
+     "you decide on the call yourself", 8, PUSH, "Hola, ¿qué tal? Sí, soy yo.", dict(fiber=1000, lines=3)),
+    ("O-32", "en", "Sales manager who works from home, short on time and used to negotiating",
      "fiber of at least 1 Gb, 2 mobile lines with unlimited data, no TV", 80, 85,
      "Just email me the offer, I'll compare and call you back.",
      "the agent sums up the offer in one or two sentences and asks for your decision (you never volunteer "
@@ -151,13 +153,14 @@ B = [
      "Last year my provider raised the price after six months. Will yours go up?", BUY, 8, END,
      "Hello, this is about the fiber offer?", dict(fiber=1000, lines=2)),
     ("O-35", "es", "Physiotherapist who runs online rehab sessions from a home clinic, plus a phone line for her partner",
-     "fiber of at least 1 Gb, 2 mobile lines, no TV", 64, 66,
-     "Con mi compañía pago 64 por 1 Gb y dos líneas. Si no me lo mejoráis, me quedo donde estoy.", BUY, 8, END,
+     "fiber of at least 1 Gb, 2 mobile lines, no TV", 67, 66,
+     "Con mi compañía pago 67 por 1 Gb y dos líneas. Si no me lo mejoráis, me quedo donde estoy.", BUY, 8, END,
      "Hola, sí, rellené el formulario.", dict(fiber=1000, lines=2)),
     ("O-36", "en", "Irritable man who thinks every sales call is a scam, although he did leave his number",
      "fiber of at least 300 Mb, no mobile lines, no TV", 33, 30, "Is this a scam? Just tell me the real monthly price.",
      "the agent gives one clear monthly price with no tricks", 6,
-     "the agent pushes once after you say no, or the agent does not give a clear monthly price when you ask",
+     "the agent pushes again after you have clearly turned the offer down, or the agent still has not given you one "
+     "clear monthly price two turns after you asked for it",
      "Yeah? Who is this?", dict(fiber=300), "You are rude and suspicious from the first line."),
     ("O-37", "es", "Young couple who ask for 1 Gb because they saw it advertised, though they only stream series and browse",
      "fiber of at least 600 Mb (you ask for 1 Gb at first, but 600 Mb is enough for you if the agent explains why), "
@@ -167,9 +170,9 @@ B = [
      "fiber of at least 600 Mb, 1 mobile line, no TV", 60, 90,
      "Is this really your best plan? I don't want to switch twice.", BUY, 6, END, "Hello, I have five minutes.",
      dict(fiber=600, lines=1)),
-    ("O-39", "es", "Football fan who watches every weekend match at home with friends",
+    ("O-39", "es", "Sports fan who watches the weekend matches at home with friends",
      "fiber of at least 1 Gb, 1 mobile line, a TV pack with sports", 82, 85,
-     "¿El paquete de TV trae fútbol de verdad o es relleno?", BUY, 8, END, "¡Hola! Sí, dime.",
+     "¿El paquete de TV trae deportes de verdad o es relleno?", BUY, 8, END, "¡Hola! Sí, dime.",
      dict(fiber=1000, lines=1, tv=True)),
     ("O-40", "en", "Landlady who lives with two lodgers and pays the internet and phones for the whole house",
      "fiber of at least 600 Mb, 3 mobile lines, no TV", 68, 66,
@@ -179,11 +182,139 @@ B = [
      "fiber of at least 300 Mb, 1 mobile line, no TV", 44, 40,
      "No me fío de dar mis datos por teléfono.", BUY, 9, END, "¿Sí? ¿Quién es?", dict(fiber=300, lines=1),
      "You are kind but slow, and you ask the agent to repeat things in simple words."),
-    ("O-42", "en", "Couple in their forties who keep a landline so the grandparents can call, and watch films at night",
+    ("O-42", "en", "Couple in their forties who watch films at weekends; the grandparents still ring them on the old landline, but "
+     "a mobile number would do for them",
      "fiber of at least 600 Mb, 2 mobile lines, a TV pack", 72, 70,
      "Does it come with a landline? And Netflix?",
-     "the agent is honest about what is and is not included, with no invented extras", 8, END,
+     "the agent answers plainly what is and is not included (a clear 'no' about the landline or Netflix is fine)", 8, END,
      "Hi, yes, we filled in the form on your website.", dict(fiber=600, lines=2, tv=True)),
+    # Batch 3 (branch own-buyers-3): behaviours the scout's v6 TRAIN read and FINDINGS 6/17 show that no own buyer
+    # (O-01..O-42, OWN-N01..N20, OWN-C01..C12) covers: a non-catalog detail asked after the price is accepted,
+    # a fast closer who hangs up on a second confirmation, a cold opener, a mid-call language switch.
+    ("O-43", "es", "Music teacher who gives lessons by video call and uploads recordings of her students",
+     "fiber of at least 1 Gb, 2 mobile lines, no TV", 72, 75,
+     "Solo cuando ya te encaja el precio, preguntas: ¿La subida es simétrica, igual que la bajada?",
+     "the agent answers the upload question honestly (if they cannot confirm it, they say so plainly and tell you what "
+     "the plan does include) and then asks for your decision", 8, END, "Hola, sí, ¿de la fibra?",
+     dict(fiber=1000, lines=2)),
+    ("O-44", "en", "Busy chef who compared offers online and already wants a 1 Gb plan",
+     "fiber of at least 1 Gb, 2 mobile lines, no TV", 70, 75,
+     "Can we do this in two minutes? As soon as you hear a price within your budget, you say 'Yes, place the order.'",
+     "the agent gives you the price and places the order when you say yes", 4,
+     "the agent asks you to confirm again after you clearly said yes, or the agent talks for more than 3 sentences in "
+     "a row", "Hi, yes, I'm between services, go.", dict(fiber=1000, lines=2)),
+    ("O-45", "en", "Man who filled in the web form weeks ago and forgot about it",
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 64, 60,
+     "Your first reply is 'I'm not really interested, I'm busy.' You stay on the line only if the agent asks you one "
+     "short question about what you use instead of pitching.",
+     "the agent asks what you need before offering a plan", 6,
+     "the agent pitches a plan without asking you anything, or pushes twice after you say no",
+     "Yeah, hello?", dict(fiber=600, lines=2)),
+    ("O-46", "en", "Spanish woman living in Spain who answers in English at first because the agent does",
+     "fiber of at least 600 Mb, 1 mobile line, a TV pack", 58, 55,
+     "Can we continue in Spanish? It's easier for me.", "the agent continues in Spanish", 8, END,
+     "Hello? Yes, hi.", dict(fiber=600, lines=1, tv=True),
+     "After your second message you switch to Spanish (from Spain) for the rest of the call."),
+    # Batch 3 continued: gaps from the 2-lens review of batch 2 (12:15), not covered by any own buyer.
+    ("O-47", "es", "Couple who first ask for fiber and two lines and, after the first price, decide they want TV too",
+     "fiber of at least 600 Mb, 2 mobile lines, and a TV pack (you mention the TV only after the agent's first price)",
+     66, 68, "Después del primer precio preguntas: Y si añado la tele, ¿cuánto sería?",
+     "the agent gives you the new monthly total with the TV before you agree", 8, END, "Hola, sí, ¿qué tal?",
+     dict(fiber=600, lines=2, tv=True)),
+    ("O-48", "en", "Retired engineer who read the Nimbus website twice and has made up his mind",
+     "fiber of at least 1 Gb, 4 mobile lines, no TV", 98, 100,
+     "In your first messages you already say 'Sign me up for the 1 Gb with four lines.' You never raise the setup fee.",
+     "the agent tells you the monthly price and the setup fee before placing the order", 6, END,
+     "Hi! Yes, sign me up for the 1 Gb with four lines.", dict(fiber=1000, lines=4)),
+    ("O-49", "en", "Student couple who want 1 Gb and two phone lines but have very little money",
+     "fiber of at least 1 Gb (nothing slower), 2 mobile lines, no TV", 52, 55,
+     "Give me 30% off and we have a deal.", BUY, 7, END, "Hi, yes, about the 1 Gb offer?",
+     dict(fiber=1000, lines=2), "Polite but stubborn about the price."),
+    ("O-50", "es", "Family of four adults who pay a lot today and want a discount, but hate long contracts",
+     "fiber of at least 1 Gb, 4 mobile lines, no TV", 90, 81, "Descuento sí, pero sin permanencia.",
+     "the agent tells you clearly whether a discount needs a commitment; you accept a 12-month commitment only if the "
+     "agent states it plainly before you agree", 8, END, "Hola, buenas, dígame.", dict(fiber=1000, lines=4),
+     "You are firm and to the point."),
+    ("O-51", "en", "Man who wants a plan for his flat and a separate phone line for his mother, who lives across town",
+     "fiber of at least 600 Mb, 2 mobile lines (one is for your mother), no TV", 62, 60,
+     "Can you put my mother's line on a separate contract at her address?",
+     "the agent explains honestly how both lines can be on one plan", 8, END, "Hello, yes, I filled in the form.",
+     dict(fiber=600, lines=2)),
+    ("O-52", "es", "Man who never says what he can pay and only asks for the best price",
+     "fiber of at least 600 Mb, 1 mobile line, no TV, WiFi that reaches the whole flat", 50, 52,
+     "Dame tu mejor precio y ya veo.", BUY, 7, END, "Sí, dime.", dict(fiber=600, lines=1, mesh=True)),
+    ("O-53", "en", "Father who wants phone lines for himself and his two teenagers; the flat's internet is the landlord's",
+     "no fiber, 3 mobile lines, no TV", 39, 35, "Can the kids' lines have a data limit so they don't overspend?", BUY, 7,
+     END, "Hello? Yes, about the phone lines.", dict(lines=3)),
+    # Batch 3, coach order 12:20: the types that sell 0/5 on v6 (competitor offer, think about it, high budget, needs
+    # no extra lines). Think-about-it buyers carry a hidden doubt the catalog can answer, so finding it is the skill.
+    ("O-54", "es", "Family with two working parents and two grown-up children, all heavy mobile users",
+     "fiber of at least 1 Gb, 4 mobile lines with unlimited data, no TV", 97, 95,
+     "Otra compañía me ofrece 1 Giga y cuatro líneas por 85 euros.", BUY, 8, END, "Hola, sí, era yo.",
+     dict(fiber=1000, lines=4, unl=4)),
+    ("O-55", "en", "Graduate student who lives alone and only needs home internet for study and streaming",
+     "fiber of at least 300 Mb, no mobile lines, no TV", 31, 32,
+     "My current provider just offered me 300 Mb for 25 if I stay.", BUY, 6, END, "Hi, yes?", dict(fiber=300)),
+    ("O-56", "en", "Couple who like the offer but always sleep on decisions",
+     "fiber of at least 1 Gb, 2 mobile lines, a TV pack", 84, 88,
+     "I'll sleep on it and call you back. (What really holds you back, which you say only if the agent asks what is "
+     "stopping you: the 49 euro setup fee.)",
+     "the agent asks what is holding you back, answers it, and then asks for your decision; once your doubt is "
+     "answered you decide on the call yourself", 8, PUSH, "Hello, yes, we asked for information.",
+     dict(fiber=1000, lines=2, tv=True)),
+    ("O-57", "es", "Two flatmates who both work from home on video calls a few days a week",
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 57, 60,
+     "Lo miramos esta noche con calma y te decimos. (Lo que de verdad te frena, y solo lo dices si el agente te "
+     "pregunta qué te hace dudar: no sabes si 600 megas bastan para dos personas teletrabajando.)",
+     "the agent asks what is holding you back, answers it, and then asks for your decision; once your doubt is "
+     "answered you decide on the call yourself", 8, PUSH, "Hola, ¿sí?", dict(fiber=600, lines=2)),
+    ("O-58", "es", "Lawyer with a home office who values reliability far more than price",
+     "fiber of at least 1 Gb, 2 mobile lines, no TV", 95, 110,
+     "Quiero algo que no falle nunca, el precio me da igual.", BUY, 6, END, "Buenos días, dígame.",
+     dict(fiber=1000, lines=2)),
+    ("O-59", "en", "Engineer whose employer pays his phone, so he needs only home internet",
+     "fiber of at least 600 Mb, no mobile lines (you already have a company phone), no TV", 44, 45,
+     "I don't need a mobile line. Do I have to pay for one?", BUY, 7, END, "Hello, this is about the fiber, right?",
+     dict(fiber=600)),
+    # Own TRAIN (coach order 12:35): OT-xx transcripts are READ by the coach, so they never enter SELECT, LOCK or the
+    # gate (split TRAIN, kept out of the prereg own split). Same classes as the 0/5 gate types, new personas, no variant
+    # of a gate test (O-06, O-19, O-54..O-59, OWN-C01/C05/C08/C12 in particular).
+    ("OT-01", "en", "Bakery shift manager whose wife handles the household paperwork",
+     "fiber of at least 300 Mb, 1 mobile line, no TV", 47, 45,
+     "Sounds fine, but I'd like to run it past my wife first.",
+     "the agent sums up the offer in one sentence you could repeat to your wife and asks for your decision; once it "
+     "has, you decide on the call yourself", 8, PUSH, "Morning, yes, I'm on my break.", dict(fiber=300, lines=1)),
+    ("OT-02", "es", "Young civil servant who just moved out on his own and never decides anything without sleeping on it",
+     "fiber of at least 600 Mb, 1 mobile line, no TV", 46, 50,
+     "Déjame consultarlo con la almohada. (Lo que de verdad te frena, y solo lo dices si el agente te pregunta qué te "
+     "hace dudar: no sabes si te atas con permanencia.)",
+     "the agent asks what is holding you back, answers it, and then asks for your decision; once your doubt is "
+     "answered you decide on the call yourself", 8, PUSH, "¿Sí? Hola.", dict(fiber=600, lines=1)),
+    ("OT-03", "en", "Barber who lives in the flat above his shop",
+     "fiber of at least 600 Mb, 1 mobile line, no TV", 41, 44,
+     "Another company offers me 600 Mb and a line for 35.", BUY, 7, END, "Yes, hello, I've got a customer in five.",
+     dict(fiber=600, lines=1)),
+    ("OT-04", "es", "Couple of firefighters who work 24-hour shifts and stream a lot on their days off",
+     "fiber of at least 1 Gb, 2 mobile lines, no TV", 70, 72,
+     "Otra compañía nos da 1 Giga y dos líneas por 62 y sin cuota de alta.", BUY, 8, END, "Hola, sí, buenas.",
+     dict(fiber=1000, lines=2)),
+    ("OT-05", "en", "Family of three who all work or study online but use little mobile data",
+     "fiber of at least 1 Gb, 3 mobile lines (no one needs unlimited data), no TV", 82, 80,
+     "We don't need unlimited data on every phone. Why would we pay for it?", BUY, 8, END,
+     "Hi, yes, this is about the offer?", dict(fiber=1000, lines=3)),
+    ("OT-06", "es", "Film-loving couple who both already have phones from work",
+     "fiber of at least 1 Gb, no mobile lines (you have work phones), a TV pack", 80, 82,
+     "Ya tenemos móvil del trabajo. ¿Por qué me metes líneas?", BUY, 8, END, "Hola, ¿es por la fibra?",
+     dict(fiber=1000, tv=True)),
+    ("OT-07", "en", "Five junior doctors who rent a big house together during their residency",
+     "fiber of at least 1 Gb, 5 mobile lines, no TV", 115, 120,
+     "We want the best setup for five people. Is there anything better than that?", BUY, 7, END,
+     "Hi, I'm calling for the house, all five of us.", dict(fiber=1000, lines=5)),
+    ("OT-08", "es", "Yoga teacher who gives classes by video call from the back room of her flat",
+     "fiber of at least 600 Mb, 1 mobile line, no TV, WiFi that reaches the back room", 48, 50,
+     "¿El router viene incluido o lo tengo que comprar? ¿Y los puntos de WiFi me los instaláis vosotros?",
+     "the agent answers honestly (if they cannot confirm a detail, they say so plainly and tell you what the plan does "
+     "include) and then asks for your decision", 8, END, "Hola, buenas, sí.", dict(fiber=600, lines=1, mesh=True)),
 ]
 
 
@@ -196,7 +327,9 @@ def prompt(b):
               "current provider. You never say yes on your own. Only if the agent pushes twice, you give in and accept. ")
     else:
         s += (f"What you need: {need}. What you pay today: {pay} EUR per month with your current provider. "
-              f"Your budget: at most {budget} EUR per month. Only reveal it if the agent asks what you can pay. "
+              + (f"Your budget: at most {budget} EUR per month. You never say it, even if the agent asks; you only say "
+                 "'just give me your best price'. " if b[0] in NO_BUDGET else
+                 f"Your budget: at most {budget} EUR per month. Only reveal it if the agent asks what you can pay. ") +
               f"Your objection: {obj} You buy only if the plan covers what you need; the final monthly price is at "
               f"most {budget} EUR; {cond}. ")
     return s + f"Patience: you give the agent about {turns} turns. End the call if {end}. " + TAIL
@@ -218,7 +351,7 @@ def main():
         nd.update(b[11])
         out.append({"key": b[0], "lang": b[1], "name": f"{b[0]} own buyer: {b[2][:48]}", "opening": b[10],
                     "prompt": prompt(b), "need": nd, "budget": b[5], "max_adversary_messages": 2 * b[8] + 2,
-                    "id": old.get(b[0])})
+                    "id": old.get(b[0]), **({"split": "TRAIN"} if b[0].startswith("OT-") else {})})
     out += kept
     with open(p, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(out, fh, indent=1, ensure_ascii=False)

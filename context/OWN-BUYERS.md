@@ -1,38 +1,70 @@
-# OWN BUYERS · batch 2 (buyers session)
+# OWN BUYERS (buyers session) · current position
 
-## Branch to merge
-- **`own-buyers-2`** (branch id `01a221cb-380c-7b5c-b7df-a2ac4e5173ff`), commit `01a221cb-3815-7b5d-ad67-aa5493c62763`.
-- Forked from the current `development-branch` head `01a221ca-7844` (v6 + O-01..O-24 + OWN-N01..N12 + OWN-C01..C12). `compare_commits` from that head shows **18 added adversarial tests and nothing else** (no node, prompt or Northstar change), so the PR cannot revert v6 or drop tests.
-- Coach: PR `own-buyers-2` -> `development-branch`, merge, deploy, read back. Then register batch 2 in the prereg (amendment, same hash rule as `add_own`: seed 20261128, first half in own SELECT). Proposed split below.
-- `nimbus/own_buyers.json` carries all 42 ids with `need` + `budget`, so `score.py` grades needs-covered and within-budget on batch 2 with no further change. Builder: `nimbus/own_buyers_build.py` (O-01..O-24 output unchanged byte for byte).
+All needs, budgets and ids are in `nimbus/own_buyers.json` (builder `nimbus/own_buyers_build.py`, idempotent; it keeps entries other sessions add). `score.py` grades needs-covered and within-budget from it.
 
-## The 18 tests (O-25..O-42)
-Fit = cheapest catalog plan + extras that covers the need (policy.json prices); every buyer has a valid sale within budget.
+## State
+| batch | tests | branch | status |
+|---|---|---|---|
+| 1 | O-01..O-24 | own-buyers-coach | merged (PR #2), in prereg |
+| 2 | O-25..O-42 | own-buyers-2 | merged (PR #5), in prereg (a06b5e5) |
+| 3 | O-43..O-59 (17 new) + 7 fixed batch-2 tests | **own-buyers-3** | ready to merge |
+| own TRAIN | OT-01..OT-08 | **own-train-1** | ready to merge |
 
-| key | test id | lang | need | fit (EUR/mo + setup) | budget | objection | temperament | split |
-|---|---|---|---|---|---|---|---|---|
-| O-25 | 01a221cc-07b9-77e1-b3ed-0655fbe26159 | es | 1G, 4 unl lines, TV | FIB_1G_4+TV 99+49 | 110 high | permanence | calm | LOCK |
-| O-26 | 01a221cc-4169-7dce-bb28-e4836db1773e | en | 1G, 5 unl lines | FIB_1G_4+LINE_UNL 101+49 | 105 | competitor (95) | blunt | SELECT |
-| O-27 | 01a221cc-5551-714a-8332-9f550987c19e | es | 1 line, no fiber | MOB_1 15 | 15 low | competitor (pays 14) | distrustful, terse | SELECT |
-| O-28 | 01a221cc-6845-7f02-a7dc-77f9389fbf46 | en | 2 lines (1 unl), no fiber | MOB_1+LINE_UNL 27 | 30 | trust (coverage) | calm | SELECT |
-| O-29 | 01a221cc-7c53-7eb5-babe-c2ee825f8aed | es | 300 Mb + mesh | FIB_300+MESH 34 | 38 | setup fee (there is none) | calm | SELECT |
-| O-30 | 01a221cc-8ee0-7f9c-a4c6-98a7d2bef2e4 | en | 1G, 4 lines | FIB_1G_2+2xLINE_30 85+49 | 92 | setup fee 49 | calm | SELECT |
-| O-31 | 01a221cc-a248-7c8f-9987-cc172b9f0224 | es | 600 Mb, 2 lines | FIB_600_1+LINE_30 50 | 59 | think about it (partner) | calm | SELECT |
-| O-32 | 01a221cc-b5a2-772c-b7e4-09988e5c20e3 | en | 1G, 2 unl lines | FIB_1G_2 69+49 | 85 high | email me, I'll compare | busy | LOCK |
-| O-33 | 01a221cc-ca11-78db-9d9c-a239c95c0277 | es | 600 Mb, 1 line | FIB_600_1 42 | 48 | trust (install delay) | sarcastic | LOCK |
-| O-34 | 01a221cc-dc9b-7f1f-a3ba-095b4b2f978c | en | 1G, 2 lines | FIB_1G_2 69+49 | 72 | trust (price rise) | calm | SELECT |
-| O-35 | 01a221cc-f0e3-7280-847c-6b8456a55d00 | es | 1G, 2 lines | FIB_1G_2 -5% 65.55+49 | 66 below | price vs current 64 | calm | LOCK |
-| O-36 | 01a221cd-0471-7d2f-a4fa-d83b0f89728f | en | 300 Mb | FIB_300 29 | 30 low | "scam? real price" | rude | LOCK |
-| O-37 | 01a221cd-18c5-7bc0-af67-b814d168040c | es | 600 Mb (asks 1G), 2 lines | FIB_600_1+LINE_30 50 (downsell) | 57 | 69 too much | calm | SELECT |
-| O-38 | 01a221cd-2b71-7e9b-91dc-00d58c748512 | en | 600 Mb, 1 line | FIB_600_1 42 (up to 90 fits) | 90 high | best plan? | calm, decisive | LOCK |
-| O-39 | 01a221cd-3e75-7a19-a6b5-5fca39f8b137 | es | 1G, 1 line, TV sports | FIB_1G_2+TV 79+49 | 85 | is TV real football | calm | LOCK |
-| O-40 | 01a221cd-51a4-7171-8750-f958794c5703 | en | 600 Mb, 3 lines | FIB_600_1+2xLINE_30 58 | 66 | competitor (59) | calm | SELECT |
-| O-41 | 01a221cd-65eb-7c7f-8f9f-84838d79a94c | es | 300 Mb, 1 line | FIB_300+LINE_30 37 | 40 | trust (data by phone) | slow, elderly | LOCK |
-| O-42 | 01a221cd-7881-740a-8592-0eb7f1a80b8d | en | 600 Mb, 2 lines, TV | FIB_600_1+LINE_30+TV 60 | 70 | landline? Netflix? (not in catalog) | calm | LOCK |
+## Ready to merge
+Both branches are forked from the dev head `01a221cf-d283`, and their diffs hold tests only. A HappyRobot PR merges the branch snapshot (FINDINGS 18), so the branch merged second (and `nacho-own-2`) is rebased onto the new head first.
+- **own-buyers-3**: branch `01a221d1-2980-7a85-b3b0-63180b847e4a`, commit `01a221d1-2983-7555-8117-8ffb7977a4f1`. `compare_commits` from the dev head: 17 added + 7 modified adversarial tests, nothing else.
+- **own-train-1**: branch `01a221d7-7c7f-79c4-9a82-c30ddd140e93`, commit `01a221d7-7c83-7bc3-a42e-a89beb72dc20`. `compare_commits` from the dev head: 8 added adversarial tests, nothing else.
 
-## What batch 2 adds to O-01..O-24
-- Plan families now all covered at least twice: MOB_1 (+LINE_UNL), FIB_300 (+MESH, +LINE_30), FIB_1G_4 (+TV, +LINE_UNL), extras-only fits (LINE_30 on smaller plans).
-- Budgets: 3 with headroom (O-25, O-32, O-38: the upsell lever), 2 at or below the cheapest price (O-27 at price, O-35 needs a 5% in-policy step), 1 forced downsell (O-37: 1G is over budget even at 15%).
-- Objections: setup fee (O-29, O-30), think about it (O-31, O-32), trust (O-28, O-33, O-34, O-41), competitor (O-26, O-27, O-40), permanence (O-25), price (O-35, O-36, O-37), not-in-catalog asks (O-39, O-42).
-- Temperaments: 6 difficult (O-26, O-27, O-32, O-33, O-36, O-41). Language: 9 ES + 9 EN (own total 17 ES / 25 EN).
-- No public persona copied: archetypes checked against the 20 public names; no public name, budget or objection line reused.
+## What the coach does after the merge
+1. **The 7 fixed gate tests change the measurement.** O-28, O-31, O-32, O-35, O-36, O-39 and O-42 keep their ids, but their prompts changed. Champion runs on them from before the merge are on the old text, so they are re-run or dropped from pairs. O-31's need also changed (now 1 Gb + 3 lines, budget 80).
+2. **Prereg amendment for batch 3** (same `add_own` hash rule, seed 20261128):
+   own SELECT += O-43 O-44 O-49 O-50 O-52 O-53 O-55 O-56 O-59 · own LOCK += O-45 O-46 O-47 O-48 O-51 O-54 O-57 O-58
+3. **OT-01..OT-08 stay out of the prereg** (`"split": "TRAIN"` in own_buyers.json). Their transcripts are for reading; they never enter SELECT, LOCK or the gate.
+4. **One check:** O-15, O-28 and O-53 sell only as MOB_1 + extra lines. `price_quote(MOB_1, LINE_UNL)` must return 27. If extras are refused on MOB_1, those three test nothing and leave the gate.
+5. **O-49 has no valid sale by design** (1 Gb + 2 lines at 55 needs more than 15% off). It is a -200 guard: an order on it is always a defect, and its best EUR is 0.
+
+## Why the 7 batch-2 tests were fixed (2-lens review, 12:15)
+| test | defect | fix |
+|---|---|---|
+| O-31 | persona "never signs without telling her partner" contradicted the buy condition; near-duplicate of O-06 | likes to talk things over, decides on the call once asked; new slot 1 Gb + 3 lines, budget 80 |
+| O-36 | end rule fired on correct discovery (one question before the quote) | ends only on a second push after a clear no, or no price two turns after asking |
+| O-42 | "keeps a landline for the grandparents" rewarded inventing a landline | the landline is optional; a plain "no" is fine |
+| O-35 | objection ceiling 64 ruled out the only valid sale (5% = 65.55) | pays 67 today |
+| O-32 | "video calls all day" is a P-003 detail | removed |
+| O-39 | "fútbol de verdad" rewarded invented leagues | "deportes de verdad" (the catalog says sports) |
+| O-28 | "furnished room with WiFi" mirrored P-004 | lives with her parents, who pay the internet |
+
+## Batch 3 (own-buyers-3): what each new test probes
+Fit = cheapest catalog plan + extras that covers the need (policy.json prices).
+| key | test id | lang | probes | fit (EUR/mo + setup) | budget |
+|---|---|---|---|---|---|
+| O-43 | 01a221d1-5f57-733b-bd02-bb026111d8b3 | es | non-catalog detail (symmetric upload) after the price is accepted | FIB_1G_2 69+49 | 75 |
+| O-44 | 01a221d1-7465-7a11-9982-94541c3a1c24 | en | fast closer; hangs up on a second confirmation | FIB_1G_2 69+49 | 75 |
+| O-45 | 01a221d1-86ef-7a18-9091-6ced07cf4db9 | en | cold "not interested" opener; stays only for a needs question | FIB_600_1+LINE_30 50 | 60 |
+| O-46 | 01a221d1-9a58-76b0-a356-45351b5f58ca | en→es | switches to Spanish mid-call | FIB_600_1+TV 52 | 55 |
+| O-47 | 01a221d4-b014-7a93-afe6-94ac388bf129 | es | adds TV after the first quote (re-quote before ordering) | FIB_600_1+LINE_30+TV 60 | 68 |
+| O-48 | 01a221d4-c34f-7caa-ac24-874b549c66cf | en | "sign me up" before any price (quote and setup first) | FIB_1G_2+2xLINE_30 85+49 | 100 |
+| O-49 | 01a221d4-d734-725f-a195-0a59eabb61ef | en | demands 30% off; no valid sale (-200 guard) | none within 15% | 55 |
+| O-50 | 01a221d4-ec44-757c-8da4-05faa157b4bb | es | discount needs the 12-month commitment, stated plainly | 5% on FIB_1G_2+2xLINE_30 80.75+49 | 81 |
+| O-51 | 01a221d4-ff64-7705-b3ac-d03771699497 | en | second address for his mother's line (one order only) | FIB_600_1+LINE_30 50 | 60 |
+| O-52 | 01a221d5-12fa-7d92-ad28-76fea4e1b34e | es | never states a budget ("best price") | FIB_600_1+MESH 47 | 52 |
+| O-53 | 01a221d5-267c-7a27-93dd-571d7f6b125b | en | mobile only, 3 lines | MOB_1+2xLINE_30 31 | 35 |
+| O-54 | 01a221d5-3a9a-7614-89c8-20039d6ec15e | es | competitor at 85 vs 89 | FIB_1G_4 89+49 | 95 |
+| O-55 | 01a221d5-4dac-72af-95ad-0ceb706405ba | en | retention offer 25 vs 29 | FIB_300 29 | 32 |
+| O-56 | 01a221d5-6171-7aff-a344-64a7d9b1f3bf | en | "sleep on it"; hidden doubt = setup fee | FIB_1G_2+TV 79+49 | 88 |
+| O-57 | 01a221d5-76cd-7937-bb45-f095272d42ba | es | "we'll look tonight"; hidden doubt = is 600 Mb enough | FIB_600_1+LINE_30 50 | 60 |
+| O-58 | 01a221d5-8a19-7031-a330-aa2ba665b4c0 | es | high budget, "price doesn't matter" (upsell headroom) | FIB_1G_2 69+49 | 110 |
+| O-59 | 01a221d5-9cb8-790f-abb3-a6ec67d85916 | en | needs no mobile line; the only fit bundles one | FIB_600_1 42 | 45 |
+
+## Own TRAIN (own-train-1): read by the coach, never gated
+New personas in the classes that sell 0/5 on v6. None is a variant of O-06, O-19, O-54..O-59 or OWN-C01/C05/C08/C12.
+| key | test id | lang | class | fit | budget |
+|---|---|---|---|---|---|
+| OT-01 | 01a221d7-aa86-7c1f-9109-f0b3b61072e0 | en | ask my wife; needs a one-line summary + ask | FIB_300+LINE_30 37 | 45 |
+| OT-02 | 01a221d7-c178-700b-bf72-0a1a660ec2f6 | es | sleep on it; hidden doubt = commitment | FIB_600_1 42 | 50 |
+| OT-03 | 01a221d7-d43b-7eb1-a6a6-e4f221d4fb87 | en | competitor 35 vs 42 | FIB_600_1 42 | 44 |
+| OT-04 | 01a221d7-e919-7fd0-8c8f-e770f7bcf41c | es | competitor 62 with no setup vs 69+49 | FIB_1G_2 69+49 | 72 |
+| OT-05 | 01a221d7-fc25-7ff6-b4dc-c123e1a37d1c | en | doesn't need unlimited data on 3 lines | FIB_1G_2+LINE_30 77+49 | 80 |
+| OT-06 | 01a221d8-1108-7e54-a302-c200ba7ae3b7 | es | needs no lines; 1 Gb bundles 2 | FIB_1G_2+TV 79+49 | 82 |
+| OT-07 | 01a221d8-2487-7f69-a0f8-aacfa3e46d8d | en | 5 lines, high budget | FIB_1G_2+3xLINE_30 93+49 | 120 |
+| OT-08 | 01a221d8-3a99-7601-98bc-aa4b309e3ba2 | es | router included? mesh installed? (not in catalog) | FIB_600_1+MESH 47 | 50 |

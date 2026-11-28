@@ -36,7 +36,8 @@ def baseline_entry(hhmm, baseline, runs, scope=SCOPE, own=None):
             f"result:   public set ({scope}) baseline {baseline}, over {runs} runs{_own(own)}\n")
 
 
-def entry(v, hhmm, status, made_by, evidence, change, before, after, runs, regressions, scope=SCOPE, own=None):
+def entry(v, hhmm, status, made_by, evidence, change, before, after, runs, regressions, scope=SCOPE, own=None,
+          decided=None, cost=None):
     if status not in STATUSES:
         raise ValueError(f"status must be one of {STATUSES}, got {status!r}")
     if made_by not in ("coach", "hand"):
@@ -51,7 +52,9 @@ def entry(v, hhmm, status, made_by, evidence, change, before, after, runs, regre
             f"evidence: {evidence}\n"
             f"change:   {change}\n"
             f"result:   public set ({scope}) {before} -> {after}, over {runs} runs{_own(own)}"
-            f" · regressions: {regressions or 'none'}\n")
+            f" · regressions: {regressions or 'none'}\n"
+            + (f"decided:  {decided}\n" if decided else "")
+            + (f"cost:     {cost}\n" if cost else ""))
 
 
 def next_version(text):
@@ -59,7 +62,8 @@ def next_version(text):
     return max(vs) + 1 if vs else 2
 
 
-def add(path, team, hhmm, status, made_by, evidence, change, before, after, runs, regressions, scope=SCOPE, own=None):
+def add(path, team, hhmm, status, made_by, evidence, change, before, after, runs, regressions, scope=SCOPE, own=None,
+        decided=None, cost=None):
     """Insert the next vN entry above the newest one; create the file with header + v1 if missing. Returns N."""
     if os.path.exists(path):
         with open(path, encoding="utf-8") as fh:
@@ -67,7 +71,7 @@ def add(path, team, hhmm, status, made_by, evidence, change, before, after, runs
     else:
         raise FileNotFoundError(f"{path}: write v1 first with `init`")
     v = next_version(text)
-    e = entry(v, hhmm, status, made_by, evidence, change, before, after, runs, regressions, scope, own)
+    e = entry(v, hhmm, status, made_by, evidence, change, before, after, runs, regressions, scope, own, decided, cost)
     m = _HEAD.search(text)
     text = text[:m.start()] + e + "\n" + text[m.start():] if m else text.rstrip("\n") + "\n\n" + e
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
@@ -104,6 +108,8 @@ def main(argv=None):
     a_.add_argument("--after", required=True)
     a_.add_argument("--runs", type=int, required=True)
     a_.add_argument("--regressions", default="none")
+    a_.add_argument("--decided", help='the rule that decided it, e.g. "decide.py ROLLBACK harm, L=59"')
+    a_.add_argument("--cost", help='what the decision used, e.g. "266 runs, 24 min"')
     for p_ in (i, a_):
         p_.add_argument("--scope", default=SCOPE, help="which public tests the figures cover")
         p_.add_argument("--own", help='own buyers figure, e.g. "2/30 -> 6/30" (once own buyers are in the gate)')
@@ -113,7 +119,7 @@ def main(argv=None):
         print(f"changelog: v1 written to {a.file}")
     else:
         v = add(a.file, a.team, a.time, a.status, a.made_by, a.evidence, a.change, a.before, a.after, a.runs,
-                a.regressions, a.scope, a.own)
+                a.regressions, a.scope, a.own, a.decided, a.cost)
         print(f"changelog: v{v} {a.status} written to {a.file}")
     return 0
 

@@ -155,6 +155,11 @@
    "at": "2026-11-28T15:05",
    "change": "LAST-CYCLE FAMILY (persuasion sprint, Sime\u00f3n): r23-one-question-on-v16 and r24-holding-back-on-v16, each REPLACES the v1 sentence 'Don't pressure them for a yes: let them decide in their own time.' (forks of the v16 fixture 01a2224b-7e6e); fresh repeats n=4..6 on the cycle-4 informative gate (19 tests x3) + saturated tests x1 (n=4), paired against the v16 arm v16-s5 repeats 4..6 launched 2 minutes earlier; Holm across r23/r24 at family alpha 0.05, then D3 tier 2 at ~15:20 (same checks; price_mismatch watched first: decide.py's scaled invariant margin applies); a fork with summed EUR difference <= 0 is not shipped; at most one KEEP ships by 15:40 (the larger gate gain vs r21b's extension), no stack",
    "why": "5 of 19 lost real-board calls ended on an accepted 'I'll think about it'"
+  },
+  {
+   "at": "2026-11-28T15:21",
+   "change": "POST-DEPLOY RE-CHECK of v49 (loop step 7): fresh development-branch (dir runs/nimbus/dev-v17) and a concurrent v16 arm on the r14b fixture (dir runs/nimbus/v16-s6), launched the same minute, n=1 on the 20 gate tests present on development-branch (public SELECT P-002 P-004 P-007 P-018 P-020 + the 15 informative own tests that are not O-70..O-76); decide.py v16-s6 vs dev-v17: ROLLBACK (invariant or harm) -> restore v16 by PR + read-back by 15:45; anything else keeps v49",
+   "why": "the shipped edit was measured on the fixture fork; this checks the merged snapshot on the live branch"
   }
  ],
  "created_at": "2026-11-28T10:43:16",

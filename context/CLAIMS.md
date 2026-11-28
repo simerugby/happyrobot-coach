@@ -37,3 +37,4 @@ Kinds: MEASURED (our runs, a scorer output) · SIMULATED (a model run on our rea
 | LOCK: 32 of 47 discordant pairs won, CI [+13, +228] EUR per pair | nimbus/FINDINGS.md 29 | MEASURED | |
 | Splits: public 20 = TRAIN 8 / SELECT 6 / LOCK 6 by sha256 of seed 20261128 + test id; own buyers by the same hash rule | nimbus/prereg.json | OFFICIAL (our prereg) | own counts change as buyers were added; quote them from prereg.json at 15:55 |
 | Scored board runs on v41 (14:05 round): 0 errors, 0 invalid orders, 0 discounts above 10%; v16 practice runs: 0 invalid orders | carlos-scout bus 14:18 and 15:06 (aggregates of scorer runs tagged by commit) | MEASURED | |
+| v49 step-7 re-check PASSED 15:26: live dev vs a concurrent v16, 20 fresh pairs, 7,057 -> 8,127 EUR, public 4 -> 5 of 6, 0 flags, no rollback; v49 is the final agent | coach bus 15:26 | MEASURED | small n |

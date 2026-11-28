@@ -70,9 +70,23 @@ def _eur(rs):
     return sum(r["value_eur"] for r in rs)
 
 
+def own_langs(path=None):
+    """{test_id: 'en' | 'es'} for own buyers (nimbus/own_buyers.json)."""
+    path = path or os.path.join(ROOT, "nimbus", "own_buyers.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as fh:
+        return {x["id"]: x.get("lang") for x in json.load(fh) if x.get("id")}
+
+
 def decide(champ, cand, prereg, split="SELECT", lock=None):
     """champ/cand: {test: [score_run result, ...]}; lock: optional (champ_lock, cand_lock) in the same shape."""
-    tests = set(prereg["splits"][split]) | set(prereg.get("own", {}).get(split, [])) if split else None
+    own = set(prereg.get("own", {}).get(split, [])) if split else set()
+    gl = prereg.get("gate_own_lang")  # prereg amendment 12:33: own gate tests restricted to one language
+    if gl and own:
+        lang = own_langs()
+        own = {t for t in own if lang.get(t) == gl}
+    tests = set(prereg["splits"][split]) | own if split else None
     L_keep = prereg.get("L_keep", contracts.L_KEEP)
     ps = pairs(champ, cand, tests)
     n_max = prereg.get("n_max") or prereg.get("max_repeats", 6) * max(1, len({p[0] for p in ps}))

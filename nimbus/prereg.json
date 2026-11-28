@@ -35,10 +35,16 @@
    "at": "2026-11-28T12:30",
    "change": "race.py also prints, report-only, public TRAIN+SELECT, own SELECT English and own SELECT Spanish EUR next to the gate line",
    "why": "BUYERS class count: public 20/20 English, own gate 46 en / 36 es and objection mix unlike the public 20; the hidden 30 are likely built like the public 20. Decision rule unchanged (pre-registered); the split lines inform which candidates to race and are a tie-break the coach states before a race, never a reason to KEEP."
+  },
+  {
+   "at": "2026-11-28T12:33",
+   "change": "gate = public SELECT + own SELECT English only (gate_own_lang=en); Spanish own SELECT is report-only",
+   "why": "structural, decided before looking at any undecided candidate (r5-noexit, r5-yes-now, r5-stack, race 6): the public 20 are 20/20 English and the hidden 30 are built like the public 20 (organizers); BUYERS' class counts (own gate 46 en / 36 es) came before any candidate split. Applies to every decision from 12:33 on; no earlier decision is reopened."
   }
  ],
  "created_at": "2026-11-28T10:43:16",
  "gate": "public SELECT + own SELECT; n_max = max_repeats x gate tests",
+ "gate_own_lang": "en",
  "known_answer_filter": {
   "at": "2026-11-28T12:20",
   "rule": "each own-SELECT-bound test runs 3x on v1-own and 3x on the champion before its first race, blind to every candidate, outcome counts only; it is dropped if and only if (a) no catalog plan+extras covers its need within budget at <=15% discount (declared invariant guards exempt: O-49), or (b) it sold 6/6 with identical EUR on both branches. 0/6 tests stay. Own-LOCK-bound tests are never run before LOCK.",

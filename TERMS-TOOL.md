@@ -1,7 +1,7 @@
 # get_company_terms · HappyRobot branch `carlos-terms-tool`
 
-Branch `carlos-terms-tool` (id 01a2222f-4118-7f94-9c7a-4d8707603102), forked from development-branch head 01a221f5 at 13:44, commit 01a2222f-411a-7196-bcf6-8131cebbebf1. Not merged, not deployed, no test run.
-`compare_commits` 01a221f5 -> 01a2222f: tool `get_company_terms` added, node `Read company terms` (Query Twin with SQL) added, `Prompt` modified. The Prompt entry is the new child tool only: prompt text and model (gpt-5.6-luna) read back identical on both branches.
+Branch `carlos-terms-tool` (id 01a2222f-4118-7f94-9c7a-4d8707603102), rebased 14:29 onto ka-v15 head 01a2224a-3497-7e48-8bce-1e26ec310f02 (branch id 01a2224a-3489), no conflicts; commit 01a22258-a1f6-7283-a0a0-cc97115ac6b7 (replaces 01a2222f-411a, which sat on 01a221f5). Not merged, not deployed, no test run.
+`compare_commits` 01a2224a-3497 -> 01a22258-a1f6: tool `get_company_terms` added, node `Read company terms` (Query Twin with SQL) added, `Prompt` modified. The Prompt entry is the new child tool link (no update_prompt call; same entry appeared on the first fork, where prompt text and model read back identical); the text was not re-read after the rebase.
 
 Tool: `get_company_terms(topic)`, silent, sync. It splits `company_docs` section `facts` into sentences and returns the matching ones word for word in `rows[0].terms` (read 13:43, checked with the same SQL in query_twin):
 - commitment: "No commitment on base plans; a 12-month commitment applies only when a discount is given. A discount lasts the 12 months of the commitment."

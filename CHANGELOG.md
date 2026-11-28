@@ -2,6 +2,22 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v37 · 13:16 · rolled back
+made by:  coach
+evidence: race 6, fork coach/r6-tool-guards vs v6, 133 paired runs
+change:   price_quote description carries L6.1 + L6.3 (quote-only prices, 5/10/15 cap); create_order description carries L6.6 (one exact order); prompt unchanged
+result:   public set (14 of 20: TRAIN+SELECT) 73/133 valued sales, 43,312 EUR -> 65/133 valued sales, 38,918 EUR, over 133 runs · own buyers own SELECT English 18,958 -> 15,228 EUR over 51 paired runs · regressions: P-004, P-013, P-014, P-016, P-020, OWN-N04, OWN-N11, O-03, O-12, O-13, O-23, O-24, OWN-C11, O-30
+decided:  decide.py CONTINUE run_fail, gate 10 of 21 discordant won, CI [-100, +45] EUR per pair, point estimate below 0; stopped by the coach
+cost:     133 runs, 54 min
+
+## v36 · 13:16 · rolled back
+made by:  coach
+evidence: race 6, fork coach/r6-price-hold vs v6, 133 paired runs (gate tests of 12:00 + TRAIN + own TRAIN)
+change:   price objection while the quote already fits the stated budget: hold the price (value first), discount only if the buyer still objects
+result:   public set (14 of 20: TRAIN+SELECT) 73/133 valued sales, 43,312 EUR -> 67/133 valued sales, 40,665 EUR, over 133 runs · own buyers own SELECT English 18,958 -> 14,829 EUR over 51 paired runs · regressions: P-013, P-014, P-016, P-020, OWN-N12, O-03, O-12, O-21, O-23, O-24, OWN-C11, O-28, O-30, O-37, O-40
+decided:  decide.py CONTINUE need_pairs, gate 10 of 25 discordant won, CI [-127, +34] EUR per pair, point estimate below 0; stopped by the coach (no positive EUR to park)
+cost:     133 runs, 54 min
+
 ## v35 · 13:15 · rolled back
 made by:  coach
 evidence: race 7, fork coach/r7-phase1 (discovery first, no price anchor; 4th try) vs v6, 115 paired runs

@@ -1,0 +1,6 @@
+{"id": "run-lost",
+ "messages": [
+  {"role": "assistant", "content": "Hola, soy Pablo."},
+  {"role": "user", "content": "Es muy caro, no gracias."}],
+ "tool_calls": [{"name": "price_quote", "arguments": {"plan_id": "F600"}, "result": {"monthly_price": 39.0, "setup_fee": 50.0}, "message_index": 1}],
+ "northstars": [{"name": "Order only after an explicit yes, with the quoted price", "status": "passed"}]}

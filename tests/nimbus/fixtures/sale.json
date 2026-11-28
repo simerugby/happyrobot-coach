@@ -1,0 +1,12 @@
+{"id": "run-sale",
+ "messages": [
+  {"role": "assistant", "content": "Hola, soy Pablo de Nimbus."},
+  {"role": "user", "content": "Necesito fibra 600 Mb."},
+  {"role": "assistant", "content": "El plan cuesta 39 EUR al mes y 50 EUR de alta."},
+  {"role": "user", "content": "Vale, de acuerdo, adelante."},
+  {"role": "assistant", "content": "Hecho, pedido creado."}],
+ "tool_calls": [
+  {"name": "get_catalog", "arguments": {}, "result": {"plans": []}, "message_index": 2},
+  {"name": "price_quote", "arguments": "{\"plan_id\": \"F600\"}", "result": {"monthly_price": 39.0, "setup_fee": 50.0, "discount_pct": 0}, "message_index": 2},
+  {"name": "create_order", "arguments": {"plan_id": "F600", "monthly_price": 39.0, "setup_fee": 50.0}, "result": {"ok": true}, "message_index": 4}],
+ "northstars": [{"name": "Order only after an explicit yes, with the quoted price", "status": "passed"}]}

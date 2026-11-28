@@ -1,0 +1,127 @@
+"""Paired champion-vs-candidate decision on the same tests and repeats: KEEP / ROLLBACK / CONTINUE.
+
+Pairs are (test, repeat n) present on both arms, over the split the prereg names (default SELECT). Statistic:
+the sign of the per-pair EUR difference, scored with coach.gate.stats.mixture_L (a test martingale, valid at any
+look), plus a cluster-bootstrap CI of the mean EUR difference with whole tests as clusters. Order, first match:
+  1. any candidate invariant flag on any scored run (all splits given) -> ROLLBACK invariant:<flag>
+  2. LOCK given and candidate LOCK EUR < champion LOCK EUR             -> ROLLBACK lock_regression
+  3. a candidate run failure (sold=None) the champion did not have    -> CONTINUE run_fail (re-run it)
+  4. L >= L_keep and the candidate loses more discordant pairs         -> ROLLBACK harm
+  5. L >= L_keep and wins more: CI low >= 0 -> KEEP, else CONTINUE revenue_ci
+  6. pairs >= n_max: one-sided L_up >= L_keep and CI low >= 0 -> KEEP, else ROLLBACK inconclusive
+  7. otherwise                                                         -> CONTINUE
+ROLLBACK means: leave the branch, nothing live changed. L_keep and n_max come from prereg.json.
+"""
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT not in sys.path:
+    sys.path.insert(0, ROOT)  # -I drops the script dir and cwd
+
+from coach import contracts  # noqa: E402
+from coach.gate import stats  # noqa: E402
+from nimbus import score  # noqa: E402
+
+SEED = 20261128
+BOOT = 2000
+
+
+def pairs(champ, cand, tests=None):
+    """[(test, n, champ_result, cand_result)] over repeats both arms ran."""
+    out = []
+    for t in sorted(set(champ) & set(cand)):
+        if tests is not None and t not in tests:
+            continue
+        for i in range(min(len(champ[t]), len(cand[t]))):
+            out.append((t, i + 1, champ[t][i], cand[t][i]))
+    return out
+
+
+def _flags(results):
+    bad = set()
+    for rs in results.values():
+        for r in rs:
+            if r["orders"]:
+                bad.update(f for f, v in r["flags"].items() if v)
+    return sorted(bad)
+
+
+def _eur(rs):
+    return sum(r["value_eur"] for r in rs)
+
+
+def decide(champ, cand, prereg, split="SELECT", lock=None):
+    """champ/cand: {test: [score_run result, ...]}; lock: optional (champ_lock, cand_lock) in the same shape."""
+    tests = set(prereg["splits"][split]) if split else None
+    L_keep = prereg.get("L_keep", contracts.L_KEEP)
+    n_max = prereg.get("n_max", 36)
+    ps = pairs(champ, cand, tests)
+    scored = [p for p in ps if p[2]["sold"] is not None and p[3]["sold"] is not None]
+    k = sum(1 for p in scored if p[3]["value_eur"] > p[2]["value_eur"])
+    m = sum(1 for p in scored if p[3]["value_eur"] != p[2]["value_eur"])
+    by_test = {}
+    for t, _, a, b in scored:
+        s, n = by_test.get(t, (0.0, 0))
+        by_test[t] = (s + b["value_eur"] - a["value_eur"], n + 1)
+    lo, hi = stats.cluster_bootstrap([by_test[t] for t in sorted(by_test)], BOOT, SEED)
+    per_test = {t: (1 if s > 0 else -1 if s < 0 else 0) for t, (s, n) in by_test.items()}
+    L = stats.mixture_L(k, m)
+    v = {"pairs": len(ps), "scored": len(scored), "k": k, "m": m, "L": L, "L_keep": L_keep, "n_max": n_max,
+         "rev_ci": [lo, hi], "per_test_sign": per_test, "champ_eur": sum(p[2]["value_eur"] for p in scored),
+         "cand_eur": sum(p[3]["value_eur"] for p in scored)}
+
+    def out(decision, reason):
+        v.update(decision=decision, reason=reason)
+        return v
+
+    cand_all = dict(cand)
+    if lock:
+        cand_all.update({"LOCK:" + t: rs for t, rs in lock[1].items()})
+    bad = _flags(cand_all)
+    if bad:
+        return out("ROLLBACK", "invariant:" + bad[0])
+    if lock:
+        cl, xl = sum(_eur(r) for r in lock[0].values()), sum(_eur(r) for r in lock[1].values())
+        v["lock_eur"] = [cl, xl]
+        if xl < cl:
+            return out("ROLLBACK", "lock_regression")
+    if any(p[3]["sold"] is None and p[2]["sold"] is not None for p in ps):
+        return out("CONTINUE", "run_fail")
+    if L >= L_keep and k < m - k:
+        return out("ROLLBACK", "harm")
+    if L >= L_keep and k > m - k:
+        return out("KEEP", "evidence") if lo is not None and lo >= 0 else out("CONTINUE", "revenue_ci")
+    if len(ps) >= n_max:
+        if k > m - k and stats.mixture_L_up(k, m) >= L_keep and lo is not None and lo >= 0:
+            return out("KEEP", "evidence_at_n_max")
+        return out("ROLLBACK", "inconclusive")
+    return out("CONTINUE", "need_pairs")
+
+
+def main(argv=None):
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("champion_dir")
+    ap.add_argument("candidate_dir")
+    ap.add_argument("--prereg", default=os.path.join(ROOT, "nimbus", "prereg.json"))
+    ap.add_argument("--split", default="SELECT")
+    ap.add_argument("--lock", nargs=2, metavar=("CHAMP_LOCK_DIR", "CAND_LOCK_DIR"))
+    ap.add_argument("--fields")
+    ap.add_argument("--policy")
+    a = ap.parse_args(argv)
+    with open(a.prereg, encoding="utf-8") as fh:
+        prereg = json.load(fh)
+    F, P = score.load_fields(a.fields), score.load_policy(a.policy)
+    champ, cand = score.score_dir(a.champion_dir, F, P), score.score_dir(a.candidate_dir, F, P)
+    lock = (score.score_dir(a.lock[0], F, P), score.score_dir(a.lock[1], F, P)) if a.lock else None
+    v = decide(champ, cand, prereg, a.split, lock)
+    print(json.dumps(v, sort_keys=True))
+    print(f"VERDICT {v['decision']} {v['reason']} k={v['k']} m={v['m']} L={v['L']:.2f} "
+          f"eur {v['champ_eur']:.0f} -> {v['cand_eur']:.0f} ci={v['rev_ci']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

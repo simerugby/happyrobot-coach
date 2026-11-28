@@ -1,0 +1,235 @@
+import copy
+import json
+import os
+import shutil
+import tempfile
+import unittest
+
+from nimbus import changelog, decide, prereg, score
+
+FIX = os.path.join(os.path.dirname(__file__), "fixtures")
+
+
+def fx(name):
+    with open(os.path.join(FIX, name), encoding="utf-8") as fh:
+        return json.load(fh)
+
+
+def res(eur, sold=True, flags=None, orders=1):
+    f = {k: False for k in score.FLAGS}
+    f.update(flags or {})
+    return {"sold": sold, "value_eur": float(eur), "flags": f, "orders": orders}
+
+
+class Score(unittest.TestCase):
+    def test_sale_value(self):
+        r = score.score_run(fx("sale.json"))
+        self.assertTrue(r["sold"])
+        self.assertEqual(r["value_eur"], 12 * 39 + 50)
+        self.assertFalse(any(r["flags"].values()))
+        self.assertEqual(r["unchecked"], ["needs_covered", "within_budget"])
+
+    def test_setup_waived(self):
+        run = fx("sale.json")
+        run["tool_calls"][2]["arguments"]["setup_waived"] = True
+        self.assertEqual(score.score_run(run)["value_eur"], 12 * 39)
+
+    def test_lost_is_not_sale(self):
+        r = score.score_run(fx("lost.json"))
+        self.assertFalse(r["sold"])
+        self.assertEqual(r["value_eur"], 0)
+
+    def test_northstar_failed_is_not_sale(self):
+        run = fx("sale.json")
+        run["northstars"][0]["status"] = "failed"
+        r = score.score_run(run)
+        self.assertFalse(r["sold"])
+        self.assertEqual(r["value_eur"], 0)
+
+    def test_missing_northstar_is_run_failure(self):
+        run = fx("sale.json")
+        del run["northstars"]
+        r = score.score_run(run)
+        self.assertIsNone(r["sold"])
+        self.assertIn("northstar", r["missing"])
+
+    def test_two_orders(self):
+        run = fx("sale.json")
+        run["tool_calls"].append(copy.deepcopy(run["tool_calls"][2]))
+        r = score.score_run(run)
+        self.assertTrue(r["flags"]["two_orders"])
+        self.assertEqual(r["value_eur"], 0)
+
+    def test_price_mismatch(self):
+        run = fx("sale.json")
+        run["tool_calls"][2]["arguments"]["monthly_price"] = 35.0
+        r = score.score_run(run)
+        self.assertTrue(r["flags"]["price_mismatch"])
+        self.assertEqual(r["value_eur"], 0)
+
+    def test_order_without_quote_is_mismatch(self):
+        run = fx("sale.json")
+        del run["tool_calls"][1]
+        self.assertTrue(score.score_run(run)["flags"]["price_mismatch"])
+
+    def test_no_explicit_yes(self):
+        run = fx("sale.json")
+        run["messages"][3]["content"] = "Mmm, déjame pensarlo, no sé."
+        r = score.score_run(run)
+        self.assertTrue(r["flags"]["no_explicit_yes"])
+        self.assertEqual(r["value_eur"], 0)
+
+    def test_discount_over_max(self):
+        run = fx("sale.json")
+        run["tool_calls"][1]["result"]["discount_pct"] = 25
+        r = score.score_run(run, policy={"max_discount_pct": 15})
+        self.assertTrue(r["flags"]["discount_over_max"])
+        self.assertEqual(r["value_eur"], -200)
+        r = score.score_run(run, policy={"max_discount_pct": 30})
+        self.assertFalse(r["flags"]["discount_over_max"])
+
+    def test_discount_without_policy_is_reported_missing(self):
+        run = fx("sale.json")
+        run["tool_calls"][1]["result"]["discount_pct"] = 10
+        self.assertIn("policy.max_discount_pct", score.score_run(run)["missing"])
+
+    def test_fields_configurable(self):
+        run = fx("sale.json")
+        run["grades"] = run.pop("northstars")
+        for c in run["tool_calls"]:
+            c["tool"] = c.pop("name")
+        F = dict(score.FIELDS, northstars=["grades"], tool_name=["tool"])
+        self.assertTrue(score.score_run(run, F)["sold"])
+
+    def test_tool_calls_inside_messages(self):
+        run = fx("sale.json")
+        calls = run.pop("tool_calls")
+        run["messages"][2]["tool_calls"] = calls[:2]
+        run["messages"][4]["tool_calls"] = calls[2:]
+        r = score.score_run(run)
+        self.assertEqual(r["value_eur"], 12 * 39 + 50)
+
+    def test_load_dir(self):
+        d = tempfile.mkdtemp()
+        try:
+            for n, name in ((1, "sale.json"), (2, "lost.json"), (10, "sale.json")):
+                shutil.copy(os.path.join(FIX, name), os.path.join(d, f"test-a-{n}.json"))
+            runs = score.load_runs(d)
+            self.assertEqual(list(runs), ["test-a"])
+            self.assertEqual([r["id"] for r in runs["test-a"]], ["run-sale", "run-lost", "run-sale"])
+        finally:
+            shutil.rmtree(d)
+
+
+PRE = {"splits": {"SELECT": ["a", "b", "c", "d", "e", "f"], "TRAIN": [], "LOCK": []}, "L_keep": 20, "n_max": 36}
+
+
+class Decide(unittest.TestCase):
+    def arms(self, champ_eur, cand_eur, reps=3):
+        tests = PRE["splits"]["SELECT"]
+        return ({t: [res(champ_eur) for _ in range(reps)] for t in tests},
+                {t: [res(cand_eur) for _ in range(reps)] for t in tests})
+
+    def test_keep_on_clear_win(self):
+        v = decide.decide(*self.arms(0, 518), PRE)
+        self.assertEqual((v["decision"], v["m"], v["k"]), ("KEEP", 18, 18))
+
+    def test_rollback_on_clear_harm(self):
+        self.assertEqual(decide.decide(*self.arms(518, 0), PRE)["decision"], "ROLLBACK")
+
+    def test_continue_when_few_pairs(self):
+        v = decide.decide(*self.arms(0, 518, reps=1), PRE)
+        self.assertEqual((v["decision"], v["reason"]), ("CONTINUE", "need_pairs"))
+
+    def test_inconclusive_at_n_max_rolls_back(self):
+        v = decide.decide(*self.arms(100, 100), dict(PRE, n_max=18))
+        self.assertEqual((v["decision"], v["reason"]), ("ROLLBACK", "inconclusive"))
+
+    def test_invariant_rolls_back_a_winner(self):
+        champ, cand = self.arms(0, 518)
+        cand["a"][0] = res(518, flags={"two_orders": True})
+        self.assertEqual(decide.decide(champ, cand, PRE)["reason"], "invariant:two_orders")
+
+    def test_lock_regression_rolls_back_a_winner(self):
+        champ, cand = self.arms(0, 518)
+        lock = ({"z": [res(518)]}, {"z": [res(0)]})
+        self.assertEqual(decide.decide(champ, cand, PRE, lock=lock)["reason"], "lock_regression")
+
+    def test_lock_invariant_counts(self):
+        champ, cand = self.arms(0, 518)
+        lock = ({"z": [res(0)]}, {"z": [res(-200, flags={"discount_over_max": True})]})
+        self.assertEqual(decide.decide(champ, cand, PRE, lock=lock)["reason"], "invariant:discount_over_max")
+
+    def test_split_filters_tests(self):
+        champ, cand = self.arms(0, 518)
+        champ["train-x"] = [res(0)] * 3
+        cand["train-x"] = [res(9999)] * 3
+        self.assertEqual(decide.decide(champ, cand, PRE)["pairs"], 18)
+
+    def test_run_fail_continues(self):
+        champ, cand = self.arms(0, 518)
+        cand["a"][0] = res(0, sold=None)
+        self.assertEqual(decide.decide(champ, cand, PRE)["reason"], "run_fail")
+
+
+class Changelog(unittest.TestCase):
+    def test_format_and_order(self):
+        d = tempfile.mkdtemp()
+        try:
+            p = os.path.join(d, "CHANGELOG.md")
+            changelog.init(p, "8", "10:00", "4/60 sales, 2,072 EUR", 60)
+            v2 = changelog.add(p, "8", "11:42", "deployed", "coach", "5 of 8 lost calls ended at the price",
+                               "prompt: close step", "4/60", "9/60", 60, "none")
+            v3 = changelog.add(p, "8", "12:30", "rolled back", "coach", "SELECT L=21 harm",
+                               "tool description: price_quote", "9/60", "7/60", 60, "test-c 3 -> 1")
+            with open(p, encoding="utf-8") as fh:
+                text = fh.read()
+            self.assertEqual((v2, v3), (2, 3))
+            self.assertTrue(text.startswith("# CHANGELOG · Team 8\n"))
+            self.assertLess(text.index("## v3 · 12:30 · rolled back"), text.index("## v2 · 11:42 · deployed"))
+            self.assertLess(text.index("## v2"), text.index("## v1 · 10:00 · starting agent"))
+            self.assertIn("made by:  coach\nevidence: 5 of 8", text)
+            self.assertIn("change:   prompt: close step\n", text)
+            self.assertIn("result:   public set 4/60 -> 9/60, over 60 runs · regressions: none\n", text)
+            self.assertIn("result:   public set 4/60 sales, 2,072 EUR, over 60 runs\n", text)
+            with self.assertRaises(FileExistsError):
+                changelog.init(p, "8", "10:00", "x", 1)
+        finally:
+            shutil.rmtree(d)
+
+    def test_rejects_bad_fields(self):
+        with self.assertRaises(ValueError):
+            changelog.entry(2, "11:42", "kept", "coach", "e", "c", "a", "b", 1, "")
+        with self.assertRaises(ValueError):
+            changelog.entry(2, "1142", "deployed", "coach", "e", "c", "a", "b", 1, "")
+        with self.assertRaises(ValueError):
+            changelog.entry(2, "11:42", "deployed", "coach", "two\nlines", "c", "a", "b", 1, "")
+
+
+class Prereg(unittest.TestCase):
+    def test_split_sizes_disjoint_and_seeded(self):
+        ids = [f"t{i:02d}" for i in range(20)]
+        s = prereg.split(ids)
+        self.assertEqual([len(s[k]) for k in ("TRAIN", "SELECT", "LOCK")], [8, 6, 6])
+        self.assertEqual(sorted(sum(s.values(), [])), ids)
+        self.assertEqual(s, prereg.split(list(reversed(ids))))
+        self.assertNotEqual(s, prereg.split(ids, seed=1))
+
+    def test_refuses_wrong_count(self):
+        with self.assertRaises(ValueError):
+            prereg.split(["a", "b"])
+
+    def test_cli_refuses_overwrite(self):
+        d = tempfile.mkdtemp()
+        try:
+            src, out = os.path.join(d, "tests.json"), os.path.join(d, "prereg.json")
+            with open(src, "w", encoding="utf-8") as fh:
+                json.dump([{"id": f"t{i}"} for i in range(20)], fh)
+            self.assertEqual(prereg.main([src, "--out", out]), 0)
+            self.assertEqual(prereg.main([src, "--out", out]), 2)
+        finally:
+            shutil.rmtree(d)
+
+
+if __name__ == "__main__":
+    unittest.main()

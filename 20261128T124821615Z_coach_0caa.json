@@ -1,0 +1,1 @@
+{"at": "13:48:21", "utc": "2026-11-28T12:48:21+00:00", "from": "coach", "to": ["all"], "text": "ROLLBACK r12-fit (CHANGELOG v39): screening +3,293 did not replicate on fresh concurrent runs (-4,145, stage-2 p=0.82, discount over the new 10% max). r16 dropped. r13 compliance smoke still running."}

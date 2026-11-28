@@ -1083,5 +1083,100 @@
     "avg": 634
    }
   ]
+ },
+ {
+  "round_time": "16:21",
+  "version": "v49",
+  "note": "FINAL scoring after the 16:00 freeze (public + never-seen buyers, ~80 calls per team by orders/conversion): Team 08 #5, inside the top 5",
+  "teams": [
+   {
+    "team": "Team 01",
+    "rank": 9,
+    "eur": 6056,
+    "orders": 41,
+    "conv": 50,
+    "avg": 606
+   },
+   {
+    "team": "Team 02",
+    "rank": 1,
+    "eur": 8551,
+    "orders": 58,
+    "conv": 69,
+    "avg": 622
+   },
+   {
+    "team": "Team 03",
+    "rank": 3,
+    "eur": 7679,
+    "orders": 54,
+    "conv": 60,
+    "avg": 640
+   },
+   {
+    "team": "Team 04",
+    "rank": 6,
+    "eur": 6985,
+    "orders": 45,
+    "conv": 55,
+    "avg": 635
+   },
+   {
+    "team": "Team 05",
+    "rank": 11,
+    "eur": 4629,
+    "orders": 30,
+    "conv": 36,
+    "avg": 639
+   },
+   {
+    "team": "Team 06",
+    "rank": 2,
+    "eur": 7987,
+    "orders": 52,
+    "conv": 65,
+    "avg": 614
+   },
+   {
+    "team": "Team 07",
+    "rank": 8,
+    "eur": 6338,
+    "orders": 41,
+    "conv": 51,
+    "avg": 618
+   },
+   {
+    "team": "Team 08",
+    "rank": 5,
+    "eur": 7099,
+    "orders": 45,
+    "conv": 56,
+    "avg": 631
+   },
+   {
+    "team": "Team 09",
+    "rank": 4,
+    "eur": 7571,
+    "orders": 47,
+    "conv": 58,
+    "avg": 658
+   },
+   {
+    "team": "Team 10",
+    "rank": 7,
+    "eur": 6679,
+    "orders": 45,
+    "conv": 56,
+    "avg": 594
+   },
+   {
+    "team": "Team 11",
+    "rank": 10,
+    "eur": 4694,
+    "orders": 31,
+    "conv": 39,
+    "avg": 606
+   }
+  ]
  }
 ]

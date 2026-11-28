@@ -257,7 +257,7 @@ def load_runs(branch_dir):
             continue
         with open(os.path.join(branch_dir, name), encoding="utf-8") as fh:
             out.setdefault(test, []).append((int(n), json.load(fh)))
-    return {t: [r for _, r in sorted(v, key=lambda x: x[0])] for t, v in sorted(out.items())}
+    return {t: [dict(r, repeat=n) for n, r in sorted(v, key=lambda x: x[0])] for t, v in sorted(out.items())}
 
 
 def load_policy(path=None):
@@ -270,7 +270,8 @@ def load_policy(path=None):
 
 def score_dir(branch_dir, F=None, policy=None, own=None):
     own = load_own() if own is None else own
-    return {t: [score_run(r, F, policy, own.get(t)) for r in runs] for t, runs in load_runs(branch_dir).items()}
+    return {t: [dict(score_run(r, F, policy, own.get(t)), repeat=r["repeat"]) for r in runs]
+            for t, runs in load_runs(branch_dir).items()}
 
 
 def main(argv=None):
@@ -283,12 +284,12 @@ def main(argv=None):
     scored = score_dir(a.branch_dir, load_fields(a.fields), load_policy(a.policy))
     tot_sales = tot_eur = n = 0
     for t, rs in scored.items():
-        for i, r in enumerate(rs, 1):
+        for r in rs:
             n += 1
             tot_sales += bool(r["sold"])
             tot_eur += r["value_eur"]
             bad = [f for f, v in r["flags"].items() if v and r["orders"]]
-            print(f"{t}-{i}\tsold={r['sold']}\teur={r['value_eur']:.0f}\torders={r['orders']}"
+            print(f"{t}-{r['repeat']}\tsold={r['sold']}\teur={r['value_eur']:.0f}\torders={r['orders']}"
                   f"\tflags={','.join(bad) or '-'}\tmissing={','.join(r['missing']) or '-'}")
     print(f"total: runs={n} sales={tot_sales} eur={tot_eur:.0f}")
     return 0

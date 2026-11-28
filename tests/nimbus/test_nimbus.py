@@ -1,4 +1,6 @@
+import contextlib
 import copy
+import io
 import json
 import os
 import shutil
@@ -15,10 +17,10 @@ def fx(name):
         return json.load(fh)
 
 
-def res(eur, sold=True, flags=None, orders=1):
+def res(eur, sold=True, flags=None, orders=1, repeat=1):
     f = {k: False for k in score.FLAGS}
     f.update(flags or {})
-    return {"sold": sold, "value_eur": float(eur), "flags": f, "orders": orders}
+    return {"sold": sold, "value_eur": float(eur), "flags": f, "orders": orders, "repeat": repeat}
 
 
 class Score(unittest.TestCase):
@@ -119,6 +121,7 @@ class Score(unittest.TestCase):
             runs = score.load_runs(d)
             self.assertEqual(list(runs), ["test-a"])
             self.assertEqual([r["id"] for r in runs["test-a"]], ["run-sale", "run-lost", "run-sale"])
+            self.assertEqual([r["repeat"] for r in runs["test-a"]], [1, 2, 10])
         finally:
             shutil.rmtree(d)
 
@@ -129,8 +132,8 @@ PRE = {"splits": {"SELECT": ["a", "b", "c", "d", "e", "f"], "TRAIN": [], "LOCK":
 class Decide(unittest.TestCase):
     def arms(self, champ_eur, cand_eur, reps=3):
         tests = PRE["splits"]["SELECT"]
-        return ({t: [res(champ_eur) for _ in range(reps)] for t in tests},
-                {t: [res(cand_eur) for _ in range(reps)] for t in tests})
+        return ({t: [res(champ_eur, repeat=n) for n in range(1, reps + 1)] for t in tests},
+                {t: [res(cand_eur, repeat=n) for n in range(1, reps + 1)] for t in tests})
 
     def test_keep_on_clear_win(self):
         v = decide.decide(*self.arms(0, 518), PRE)
@@ -149,8 +152,32 @@ class Decide(unittest.TestCase):
 
     def test_invariant_rolls_back_a_winner(self):
         champ, cand = self.arms(0, 518)
-        cand["a"][0] = res(518, flags={"two_orders": True})
+        cand["a"] = [res(518, flags={"two_orders": True}, repeat=n) for n in range(1, 4)]
         self.assertEqual(decide.decide(champ, cand, PRE)["reason"], "invariant:two_orders")
+
+    def test_relative_flags_require_default_excess_of_three(self):
+        for flag in ("two_orders", "price_mismatch", "no_explicit_yes"):
+            for excess in (0, 1, 2, 3):
+                with self.subTest(flag=flag, excess=excess):
+                    champ, cand = self.arms(0, 518, reps=6)
+                    champ["a"][0]["flags"][flag] = True
+                    for run in cand["a"][:1 + excess]:
+                        run["flags"][flag] = True
+                    verdict = decide.decide(champ, cand, PRE)
+                    expected = ("ROLLBACK", "invariant:" + flag) if excess == 3 else ("KEEP", "evidence")
+                    self.assertEqual((verdict["decision"], verdict["reason"]), expected)
+
+    def test_relative_flag_margin_comes_from_prereg(self):
+        for margin in (1, 2, 4):
+            for excess in (margin - 1, margin):
+                with self.subTest(margin=margin, excess=excess):
+                    champ, cand = self.arms(0, 518, reps=6)
+                    champ["a"][0]["flags"]["two_orders"] = True
+                    for run in cand["a"][:1 + excess]:
+                        run["flags"]["two_orders"] = True
+                    verdict = decide.decide(champ, cand, dict(PRE, relative_flag_margin=margin))
+                    expected = "invariant:two_orders" if excess == margin else "evidence"
+                    self.assertEqual(verdict["reason"], expected)
 
     def test_lock_regression_rolls_back_a_winner(self):
         champ, cand = self.arms(0, 518)
@@ -162,10 +189,43 @@ class Decide(unittest.TestCase):
         lock = ({"z": [res(0)]}, {"z": [res(-200, flags={"discount_over_max": True})]})
         self.assertEqual(decide.decide(champ, cand, PRE, lock=lock)["reason"], "invariant:discount_over_max")
 
+    def test_absolute_flags_include_unpaired_candidate_runs(self):
+        for location in ("extra_repeat", "candidate_only_test", "lock"):
+            with self.subTest(location=location):
+                champ, cand = self.arms(0, 518)
+                breach = res(-200, flags={"discount_over_max": True})
+                lock = None
+                if location == "extra_repeat":
+                    breach["repeat"] = 4
+                    cand["a"].append(breach)
+                elif location == "candidate_only_test":
+                    cand["train-x"] = [breach]
+                else:
+                    lock = ({}, {"z": [breach]})
+                verdict = decide.decide(champ, cand, dict(PRE, relative_flag_margin=99), lock=lock)
+                self.assertEqual((verdict["decision"], verdict["reason"]),
+                                 ("ROLLBACK", "invariant:discount_over_max"))
+
+    def test_absolute_flag_without_any_pairs_rolls_back(self):
+        cand = {"a": [res(-200, sold=None, flags={"discount_over_max": True})]}
+        verdict = decide.decide({}, cand, PRE)
+        self.assertEqual((verdict["decision"], verdict["reason"]),
+                         ("ROLLBACK", "invariant:discount_over_max"))
+
+    def test_unpaired_relative_flags_do_not_roll_back(self):
+        champ, cand = self.arms(0, 518)
+        cand["a"].extend(res(0, flags={"two_orders": True}, repeat=n) for n in range(4, 7))
+        self.assertEqual(decide.decide(champ, cand, PRE)["decision"], "KEEP")
+
+    def test_flags_without_an_order_do_not_roll_back(self):
+        champ, cand = self.arms(0, 518)
+        cand["a"] = [res(518, flags=dict.fromkeys(score.FLAGS, True), orders=0, repeat=n) for n in range(1, 5)]
+        self.assertEqual(decide.decide(champ, cand, PRE)["decision"], "KEEP")
+
     def test_split_filters_tests(self):
         champ, cand = self.arms(0, 518)
-        champ["train-x"] = [res(0)] * 3
-        cand["train-x"] = [res(9999)] * 3
+        champ["train-x"] = [res(0, repeat=n) for n in range(1, 4)]
+        cand["train-x"] = [res(9999, repeat=n) for n in range(1, 4)]
         self.assertEqual(decide.decide(champ, cand, PRE)["pairs"], 18)
 
     def test_gate_includes_own_select_and_derives_n_max(self):
@@ -184,6 +244,50 @@ class Decide(unittest.TestCase):
         champ, cand = self.arms(0, 518)
         cand["a"][0] = res(0, sold=None)
         self.assertEqual(decide.decide(champ, cand, PRE)["reason"], "run_fail")
+
+
+class RepeatPairing(unittest.TestCase):
+    def test_pairs_match_repeat_numbers_in_any_order(self):
+        champ = {"a": [res(30, repeat=3), res(10, repeat=1)]}
+        cand = {"a": [res(20, repeat=2), res(10, repeat=1), res(30, repeat=3)]}
+        paired = decide.pairs(champ, cand)
+        self.assertEqual([(t, n, a["value_eur"], b["value_eur"]) for t, n, a, b in paired],
+                         [("a", 1, 10, 10), ("a", 3, 30, 30)])
+
+    def test_disjoint_repeats_do_not_pair(self):
+        verdict = decide.decide({"a": [res(0, repeat=1)]}, {"a": [res(518, repeat=2)]}, PRE)
+        self.assertEqual((verdict["pairs"], verdict["reason"]), (0, "need_pairs"))
+
+    def test_relative_flags_match_repeat_numbers_across_all_splits(self):
+        for split in ("SELECT", "TRAIN", "LOCK"):
+            for flagged_repeat, expected in ((2, "need_pairs"), (3, "invariant:two_orders")):
+                with self.subTest(split=split, flagged_repeat=flagged_repeat):
+                    champ = {"a": [res(0, repeat=1), res(0, repeat=3)]}
+                    cand = {"a": [res(0, repeat=n, flags={"two_orders": n == flagged_repeat}) for n in (1, 2, 3)]}
+                    pre = dict(PRE, relative_flag_margin=1)
+                    if split == "TRAIN":
+                        pre["splits"] = {"SELECT": [], "TRAIN": ["a"], "LOCK": []}
+                    verdict = (decide.decide({}, {}, pre, lock=(champ, cand)) if split == "LOCK"
+                               else decide.decide(champ, cand, pre))
+                    self.assertEqual(verdict["reason"], expected)
+
+    def test_cli_pairs_file_repeats_despite_gaps(self):
+        with tempfile.TemporaryDirectory() as root:
+            champion, candidate = os.path.join(root, "champion"), os.path.join(root, "candidate")
+            for directory, runs in ((champion, {1: "sale.json", 3: "lost.json"}),
+                                    (candidate, {1: "sale.json", 2: "sale.json", 3: "lost.json"})):
+                os.makedirs(directory)
+                for repeat, name in runs.items():
+                    shutil.copy(os.path.join(FIX, name), os.path.join(directory, f"a-{repeat}.json"))
+            pre = os.path.join(root, "prereg.json")
+            with open(pre, "w", encoding="utf-8") as fh:
+                json.dump(PRE, fh)
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(decide.main([champion, candidate, "--prereg", pre]), 0)
+            verdict = json.loads(output.getvalue().splitlines()[0])
+            self.assertEqual((verdict["pairs"], verdict["m"], verdict["champ_eur"], verdict["cand_eur"]),
+                             (2, 0, 518, 518))
 
 
 class Changelog(unittest.TestCase):

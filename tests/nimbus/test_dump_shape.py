@@ -44,22 +44,22 @@ class DumpShape(unittest.TestCase):
 
 
 class RelativeInvariant(unittest.TestCase):
-    """decide rule 1: a flag the champion shows as often does not roll back; more often, or any discount over max, does."""
-    def _r(self, eur, **flags):
+    def _r(self, eur, repeat=1, **flags):
         f = {k: False for k in score.FLAGS}
         f.update(flags)
-        return {"orders": 1, "flags": f, "sold": True, "value_eur": eur}
+        return {"orders": 1, "flags": f, "sold": True, "value_eur": eur, "repeat": repeat}
 
     def test_rule1(self):
         from nimbus import decide
         pre = {"splits": {"SELECT": ["a"]}, "L_keep": 20, "max_repeats": 6}
-        ch = {"a": [self._r(0, price_mismatch=True), self._r(500)]}
-        same = {"a": [self._r(500), self._r(0, price_mismatch=True)]}
+        ch = {"a": [self._r(0, price_mismatch=True), self._r(500, repeat=2)]}
+        same = {"a": [self._r(500), self._r(0, repeat=2, price_mismatch=True)]}
         self.assertNotEqual(decide.decide(ch, same, pre)["reason"], "invariant:price_mismatch")
-        more = {"a": [self._r(0, price_mismatch=True), self._r(0, price_mismatch=True)]}
-        self.assertEqual(decide.decide(ch, more, pre)["reason"], "invariant:price_mismatch")
-        ch2 = {"a": [self._r(-200, discount_over_max=True), self._r(500)]}
-        disc = {"a": [self._r(-200, discount_over_max=True), self._r(500)]}
+        more = {"a": [self._r(0, price_mismatch=True), self._r(0, repeat=2, price_mismatch=True)]}
+        self.assertNotEqual(decide.decide(ch, more, pre)["reason"], "invariant:price_mismatch")
+        self.assertEqual(decide.decide(ch, more, dict(pre, relative_flag_margin=1))["reason"], "invariant:price_mismatch")
+        ch2 = {"a": [self._r(-200, discount_over_max=True), self._r(500, repeat=2)]}
+        disc = {"a": [self._r(-200, discount_over_max=True), self._r(500, repeat=2)]}
         self.assertEqual(decide.decide(ch2, disc, pre)["reason"], "invariant:discount_over_max")
 
 

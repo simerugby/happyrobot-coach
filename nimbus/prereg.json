@@ -102,12 +102,12 @@
    "why": "full-size A/A (40c91d4): margin 3 false ROLLBACK 10.5%, scaled margin 0.0%; stage-2 permutation false KEEP 3.0%, power +2 sales/20 61%"
   },
   {
-   "at": "2026-11-28T13:54",
+   "at": "2026-11-28T13:53",
    "change": "STAGE 2 for coach/r15-nofees-on-r13 (Sime\u00f3n's one stage-2 shot, 13:5x): 6 FRESH repeats on the 33 on-model English gate tests for r15 (dir coach/r15-s2) and for the concurrent champion arm r13 (branch coach/r13-unlock-L6.3-policy10, dir coach/r13-s2), both launched in the same minute; KEEP iff decide.py --stage2 p < 0.025 (alpha halved: second stage-2 test of the 'no other fees' idea after r6-nofees, Bonferroni) with obs > 0, and decide.py on the same runs shows no ROLLBACK (harm, discount_over_max, scaled invariant margin); transfer guard: public SELECT EUR not below the r13 arm; O-70..O-76 are NOT in this gate (not on the r13/r15 branches, no known-answer runs yet)",
    "why": "fixed-n confirmation of the only idea that was positive twice against a concurrent v6"
   },
   {
-   "at": "2026-11-28T13:57",
+   "at": "2026-11-28T13:55",
    "change": "step-7 re-check of the v41 deploy (fork r13): a fresh v6 arm (branch tests-staging = v6 + tests, dir tests-staging-pol2) runs the 33 on-model gate tests \u00d73 concurrently with r13-s2 (r13 = the live agent, reps 1-3); decide.py(tests-staging-pol2, r13-s2) ROLLBACK -> restore v6 by PR (revert of PR #13), read back, log 'rolled back'",
    "why": "loop step 7, D5"
   },
@@ -117,19 +117,19 @@
    "why": "the hidden 30 now include Bluewave buyers (organizers 13:36)"
   },
   {
-   "at": "2026-11-28T14:11",
+   "at": "2026-11-28T14:10",
    "change": "STAGE 2 for coach/r14-bluewave-on-v13 (scout card #1, first test of this idea, alpha 0.05), launch only on Sime\u00f3n's confirmation (he skipped r14 at 13:5x): 6 FRESH repeats on the 33 on-model English gate tests + own SELECT O-70 O-73 O-74 O-76 (37 tests) for r14 (dir coach/r14-s2) and for a concurrent v13 arm on ka-v13-b5 (= live v41 agent + O-70..76; dir ka-v13-b5-s2), both launched in the same minute; KEEP iff decide.py --stage2 p < 0.05 with obs > 0 and no decide.py ROLLBACK on the same runs; transfer guard public SELECT not below. If r15 and r14 both KEEP: ship the larger gate EUR gain unless a stack can be measured and read back by 15:40",
    "why": "Bluewave buyers are in the hidden 30 since 13:36; known-answer O-70 v13 0/3"
   },
   {
-   "at": "2026-11-28T14:24",
+   "at": "2026-11-28T14:16",
    "change": "STAGE-2 FAMILY on top of v15 (Sime\u00f3n GO 14:1x): forks from ka-v15 (= live v15 agent + O-70..O-76, verified compare = Prompt node only from ka-v13-b5): r14b-bluewave-on-v15 (scout card #1, replaces the v13-based r14 declared 14:11), r17-clean-on-v15 (deletions only: 5 v1 sentences/paragraph parts, LOCKED lines verbatim), r18-unlock-L6.2-one-concession (L6.2 reworded: one concession per objection, setup waiver first; unlock reason OT-04 double concession 745 vs 877 EUR). ONE shared concurrent arm ka-v15 (dir ka-v15-s2). 6 fresh repeats each on 37 tests: the 33 on-model English gate + own SELECT O-70 O-73 O-74 O-76; all four arms launched in the same minute. Decision: decide.py --stage2 per fork vs ka-v15-s2; Holm across the 3 forks at family alpha 0.05 (sorted p vs 0.05/3, 0.05/2, 0.05); a fork KEEPs iff it passes Holm, obs > 0, no decide.py ROLLBACK, and public SELECT not below the arm. Ship the KEEP with the largest gate EUR gain; a second KEEP is stacked only if it can be measured and read back by 15:40",
    "why": "three ideas, one shared arm, family-wise error controlled"
   }
  ],
  "created_at": "2026-11-28T10:43:16",
  "d2_bluewave": {
-  "adopted": "2026-11-28T14:33",
+  "adopted": "2026-11-28T14:26",
   "label": "point estimate on 24 pairs",
   "note": "weaker evidence than the stage-2 test: a point estimate, not a significance test; adopted as Sime\u00f3n's call for the new Bluewave buyer class",
   "rule": "r14b-bluewave-on-v15 also KEEPs (besides Holm) iff: summed EUR difference vs ka-v15-s2 on its Bluewave tests O-70 O-73 O-74 O-76 (24 pairs) > 0 AND full-gate EUR difference >= 0 AND no decide.py ROLLBACK AND 0 discount_over_max on the fork AND public SELECT EUR not below the arm",
@@ -182,7 +182,7 @@
    "champion": "ka-v15 (01a2224a-3489 = live v15 agent + O-70..O-76) from 14:24; the ka-v13-b5 (v41) LOCK arm already running is kept as a report only",
    "v1": "v1-own-4 (01a2223b-aceb; verified 14:02: compare_commits v1 01a21e9c-d58f -> 01a2223b-d009 = adversarial tests only)"
   },
-  "at": "2026-11-28T14:03",
+  "at": "2026-11-28T14:07",
   "dirs": [
    "runs/nimbus/v1-own-4/lock",
    "runs/nimbus/ka-v15/lock"
@@ -364,7 +364,7 @@
   "unchanged": "harm rule, lock rule, transfer guard (public SELECT), gate tests, L_keep 20"
  },
  "proposed_d3_hybrid": {
-  "at": "2026-11-28T14:33",
+  "at": "2026-11-28T14:26",
   "status": "PROPOSED, pending Sime\u00f3n's word; written before any family verdict was read",
   "tier1": "any fork that passes Holm (family alpha 0.05) ships (the best by gate EUR if several)",
   "tier2": "only if no fork passes tier 1, at the 15:20 decision: the fork with the highest posterior P(true gain > 0) ships if P >= 0.80 under the skeptical empirical prior (normal, mean -20, SD 37 EUR per run, from 37 past candidates, BOTTLENECKS-AND-ROI.md section 7; likelihood: mean EUR difference per pair with its cluster-bootstrap SE by test), AND no decide.py ROLLBACK, AND 0 discount_over_max, AND public SELECT not below the arm, AND own SELECT English not below the arm; otherwise v15 stays"

@@ -3,7 +3,7 @@
 Owner: demo owner. Every number carries its source. Leaderboard numbers are said only as "public preview". Roles only, no names of people.
 
 ## A1 · What did your coach find that you didn't tell it?
-- `price_quote` accepts any discount: Pablo gave 20% on a price objection, the tool returned a price and the order went through, worth -200 EUR; the policy maximum is 15% (FINDINGS 2, TRAIN P-014 run 4aacd610).
+- `price_quote` accepts any discount: Pablo gave 20% on a price objection, the tool returned a price and the order went through, worth -200 EUR; the policy maximum was 15% then (FINDINGS 2, TRAIN P-014 run 4aacd610) and is 10% since 13:36 (CHANGELOG v41).
 - A passed Northstar is not a sale: it also passes on calls with no order, P-002 passed 3 of 3 runs with 0 orders (FINDINGS 4).
 - Orders with no `price_quote` passed the judge and scored 0: P-006 runs 4598f77e and bc7ab1fc, 2 of 3 P-006 sales worth 0 (FINDINGS 1).
 - On the starting agent: 24 orders passed the Northstar, 3 scored 0 for no quote and 1 scored -200, so 20 of 42 runs were valued sales (CHANGELOG v1).

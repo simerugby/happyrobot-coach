@@ -194,7 +194,8 @@ def score_run(run, F=None, policy=None):
     fl["two_orders"] = len(orders) >= 2
     qm = _price(last_quote, F, "monthly") if last_quote else None
     fl["price_mismatch"] = last_quote is None or qm is None or monthly is None or abs(qm - monthly) > P["price_tol"]
-    fl["no_explicit_yes"] = not explicit_yes(run, F, order[0])
+    # The Northstar auditor is the organizers' explicit-yes test (README §4); the word check only speaks when it did not pass
+    fl["no_explicit_yes"] = ns is not True and not explicit_yes(run, F, order[0])
     mx = P["max_discount_pct"]
     if disc and mx is None:
         r["missing"].append("policy.max_discount_pct")

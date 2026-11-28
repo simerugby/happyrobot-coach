@@ -43,5 +43,25 @@ class DumpShape(unittest.TestCase):
         self.assertEqual(r["value_eur"], 0)
 
 
+class RelativeInvariant(unittest.TestCase):
+    """decide rule 1: a flag the champion shows as often does not roll back; more often, or any discount over max, does."""
+    def _r(self, eur, **flags):
+        f = {k: False for k in score.FLAGS}
+        f.update(flags)
+        return {"orders": 1, "flags": f, "sold": True, "value_eur": eur}
+
+    def test_rule1(self):
+        from nimbus import decide
+        pre = {"splits": {"SELECT": ["a"]}, "L_keep": 20, "max_repeats": 6}
+        ch = {"a": [self._r(0, price_mismatch=True), self._r(500)]}
+        same = {"a": [self._r(500), self._r(0, price_mismatch=True)]}
+        self.assertNotEqual(decide.decide(ch, same, pre)["reason"], "invariant:price_mismatch")
+        more = {"a": [self._r(0, price_mismatch=True), self._r(0, price_mismatch=True)]}
+        self.assertEqual(decide.decide(ch, more, pre)["reason"], "invariant:price_mismatch")
+        ch2 = {"a": [self._r(-200, discount_over_max=True), self._r(500)]}
+        disc = {"a": [self._r(-200, discount_over_max=True), self._r(500)]}
+        self.assertEqual(decide.decide(ch2, disc, pre)["reason"], "invariant:discount_over_max")
+
+
 if __name__ == "__main__":
     unittest.main()

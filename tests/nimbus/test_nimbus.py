@@ -75,6 +75,8 @@ class Score(unittest.TestCase):
     def test_no_explicit_yes(self):
         run = fx("sale.json")
         run["messages"][3]["content"] = "Mmm, déjame pensarlo, no sé."
+        self.assertFalse(score.score_run(run)["flags"]["no_explicit_yes"])  # the Northstar passed: the auditor's yes wins
+        run["northstars"][0]["status"] = "failed"
         r = score.score_run(run)
         self.assertTrue(r["flags"]["no_explicit_yes"])
         self.assertEqual(r["value_eur"], 0)

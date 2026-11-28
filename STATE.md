@@ -9,7 +9,7 @@
 ## Now
 - Deployed: v6 (deployed 11:40), 29,914 EUR vs v1 13,161 EUR (20/42 valued sales, CHANGELOG v1) · rolled back: v29, v28, v27, v26, v25, v24, v23, v22, v21, v20, v19, v18, v17, v16, v15, v14, v13, v12, v11, v10, v9, v8, v7, v5, v4, v3, v2
 - Champion runs (development-branch): 89,151 EUR, 141 valued sales, 275 runs, 324 EUR/run
-- Candidate coach/r5-noexit: +3,992 EUR vs champion over 178 paired runs (100 sales / 178 runs) · IN FLIGHT
+- Candidate coach/r5-noexit: +5,073 EUR vs champion over 179 paired runs (101 sales / 179 runs) · IN FLIGHT
 - Candidate coach/r4-phase1: +3,437 EUR vs champion over 106 paired runs (65 sales / 106 runs) · IN FLIGHT
 - Candidate coach/r6-nofees: +484 EUR vs champion over 58 paired runs (43 sales / 58 runs) · IN FLIGHT
 
@@ -28,6 +28,6 @@
 - Orders with no `price_quote` score 0, though the Northstar passes · `price_quote` accepts any discount · Setup fee waived without being asked
 
 ## Last commits
+- 01c449f 12:39 STATE
 - 9c8893e 12:39 buyers: own-buyers-4 (O-60..O-69, English, public-mix gaps, 2-lens reviewed) ready; known-answer
 - 791f437 12:38 leaderboard: correct read-at times (12:20, 12:35)
-- 5da52c1 12:38 scout (nacho): IDEAS 13:00 quote-field answers 4/4 sold vs 0/3 on P-010+P-016 v6; commitment cla

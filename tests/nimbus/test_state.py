@@ -13,7 +13,7 @@ CHANGELOG = """# CHANGELOG · Team 8
 
 ## v3 · 12:40 · rolled back
 made by:  coach
-evidence: v3 lost 2 SELECT pairs
+evidence: fork coach/v2x lost 2 SELECT pairs
 change:   shorter close
 result:   public set (14 of 20: TRAIN+SELECT) 25/42, 15,000 EUR -> 24/42, 14,000 EUR, over 42 runs · regressions: none
 
@@ -78,7 +78,7 @@ class State(unittest.TestCase):
         self.assertIn("rolled back: v3", text)
         self.assertIn("Demo 25: 1/2 ready · missing: Live Pablo web call rehearsed", text)
         # paired on (t1, t2) only: +518 from t1; the LOCK test t3 and lock/ are counted, never scored
-        self.assertIn("Candidate coach/v2x: +518 EUR vs champion over 2 paired runs (2 sales / 2 runs)", text)
+        self.assertIn("Candidate coach/v2x: +518 EUR vs champion over 2 paired runs (2 sales / 2 runs) · v3 rolled back", text)
         self.assertIn("LOCK runs saved: 1", text)
         self.assertNotIn("coach/v2x/lock", text)
         self.assertIn("- **Simeón**: push the deploy", text)

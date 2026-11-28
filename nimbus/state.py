@@ -94,6 +94,12 @@ def paired(a, b, only=None):
     return sum(b[k] - a[k] for k in keys), len(keys)
 
 
+def _decided(branch, log):
+    """'v<N> <status>' of the newest CHANGELOG entry whose evidence names the branch, else None (in flight)."""
+    e = next((e for e in log if re.search(r"(^|[\s,(])" + re.escape(branch) + r"([\s,)]|$)", e.get("evidence", ""))), None)
+    return f"v{e['v']} {e['status']}" if e else None
+
+
 def next_md(text):
     """({owner: [action, ...]}, [(done, item)]) from context/NEXT.md: '## <owner>' and '## Demo' sections."""
     acts, demo, cur = {}, [], None
@@ -186,8 +192,10 @@ def build(root, now):
             continue
         d, n = paired(champ, s)
         cands.append((d, name, n, sales, len(s)))
-    for d, name, n, sales, total in sorted(cands, reverse=True)[:3]:
-        L.append(f"- Candidate {name}: {_fmt(d)} EUR vs champion over {n} paired runs ({sales} sales / {total} runs)")
+    for d, name, n, sales, total in sorted(cands, key=lambda c: (_decided(c[1], log) is None, c[0]), reverse=True)[:3]:
+        done = _decided(name, log)
+        L.append(f"- Candidate {name}: {_fmt(d)} EUR vs champion over {n} paired runs ({sales} sales / {total} runs)"
+                 + (f" · {done}" if done else " · IN FLIGHT"))
     if not cands:
         L.append("- No candidate in flight")
     L += ["", "## Next actions (context/NEXT.md)"]

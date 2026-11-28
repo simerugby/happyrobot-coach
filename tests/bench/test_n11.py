@@ -67,7 +67,7 @@ class Model(unittest.TestCase):
         self.assertEqual(n11.makespan([2, 2, 2], 1), 6)
         arms = [[4, 1, 1], [4, 1, 1]]                      # two arm batches of 3 on 3 slots: 4 + 4
         self.assertEqual(sum(n11.makespan(a, 3) for a in arms), 8)
-        self.assertEqual(n11.makespan([4, 4, 1, 1, 1, 1], 3), 5)   # one batch, interleaved: 5
+        self.assertEqual(n11.makespan([4, 4, 1, 1, 1, 1], 3), 4)   # one batch: the short ones fill slot 3
 
 
 class Platform(unittest.TestCase):

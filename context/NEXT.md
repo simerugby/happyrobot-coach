@@ -1,22 +1,5 @@
-# NEXT · edit your own section, newest action first, then run `python -I nimbus/state.py` and push
-
-## Simeón
-- Keep the coach session fed (findings from the chat, engineer answers)
-- Push: merge + deploy only on a coach KEEP, read back deployment = development-branch head
-- 15:30 hand-in prep: repo access for judges, form by 16:15
-
-## Carlos
-- TRAIN-only loss diagnosis, ranked by EUR at stake, posted to the coach
-- 14:30-15:30 screen-record one full loop iteration
-
-## Nacho
-- Own buyers on branch nacho-own by 12:00 (catalog grid, no public persona copied)
-
-## coach
-- Race 3-4 candidates per cycle against the champion (nimbus/race.py), deploy the KEEP, log every decision
-
-## Demo
-- [ ] Loop run recorded (measure, diagnose, edit, gate, log)
-- [ ] Live Pablo web call rehearsed
-- [ ] Answer 1: what the coach found that we did not tell it (nimbus/FINDINGS.md)
-- [ ] Answer 2: one change the coach made this afternoon, with its run evidence
+# NEXT actions (edit this file; STATE.md shows it)
+- **Simeón**: feed the coach (paste teammates' posts), watch STATE.md, merge+deploy only on a coach KEEP · 15:30 hand-in: repo access for judges, BuilderBase submission, form by 16:15
+- **Nacho**: until 12:00, 12 own buyer tests on branch `nacho-own`: fiber-only + fiber+mobile bundles, LOW and MID budgets, price/permanence/setup-fee objections, ES and EN. Plus 4 measurement Northstars (needs covered · within stated budget · every price from the last price_quote · one create_order). Never copy a public persona. Post the branch name when done.
+- **Carlos**: until 12:00, 12 own buyer tests on branch `carlos-own`: mobile-heavy + family multi-line + high-speed/gamer + small business at home, MID and HIGH budgets, competitor/think-about-it/trust objections, ES and EN. Never copy a public persona. 12:00-15:50: DEMO owner: rehearse a live web call with Pablo on the deployed version, draft the 2 fixed answers from nimbus/FINDINGS.md (what the coach found on its own; one change made this afternoon with evidence), screen-record one full loop iteration 14:30-15:30.
+- **coach**: race 3-4 candidates per cycle against the champion (nimbus/race.py), deploy each KEEP, log every decision; merge nacho-own + carlos-own as soon as they are posted and gate on SELECT + own buyers from then on.

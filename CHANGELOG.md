@@ -2,6 +2,14 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v32 · 13:10 · rolled back
+made by:  coach
+evidence: race 9, fork coach/r9-noexit (r5-noexit's edit on the live head) vs v6, 130 paired runs over 38 tests ×3 + TRAIN ×2
+change:   v1 'Be respectful of the customer's decision... plan they chose.' replaced by: never suggest not buying or waiting; on 'think it over' or another offer ask once whether it is the price or a detail, answer that, ask the order question again; on a second no, thank and end politely
+result:   public set (14 of 20: TRAIN+SELECT) 66/130 valued sales, 41,541 EUR -> 65/130 valued sales, 42,104 EUR, over 130 runs · own buyers own SELECT English 27,145 -> 23,199 EUR over 81 paired runs; public TRAIN+SELECT 12,376 -> 14,254 · regressions: P-004, P-013, P-014, O-03, O-12, O-13, O-23, O-24, O-40, O-66
+decided:  decide.py ROLLBACK invariant:price_mismatch (candidate >= champion + 3 flagged paired runs, prereg relative_flag_margin 3; A/A false ROLLBACK 0%); gate flat: 11 of 22 discordant won, CI [-68, +38] EUR per pair
+cost:     130 runs, 24 min
+
 ## v31 · 13:05 · rolled back
 made by:  coach
 evidence: race 8, fork coach/r8-unknown vs v6, 115 paired runs: decide.py CONTINUE run_fail (platform-failed runs), but 8 of 26 discordant gate pairs won and the EUR CI per pair is [-179, -35], entirely below 0; stopped by the coach with no repeats spent (no path to KEEP)

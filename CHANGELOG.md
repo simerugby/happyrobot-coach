@@ -2,6 +2,30 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v27 · 12:22 · rolled back
+made by:  coach
+evidence: race 5, fork coach/r5-phase1 vs v6, 133 paired runs: decide.py CONTINUE run_fail (14 of 32 discordant won, CI [-64, +34]), TRAIN+SELECT -4% (race 4 showed +9.7%: noise); dropped
+change:   Phase 1 rewritten: discovery first + the 'around 50 euros' anchor replaced by a catalog pick (3rd race of this idea)
+result:   public set (14 of 20: TRAIN+SELECT) 74/133 valued sales, 43,636 EUR -> 68/133 valued sales, 41,938 EUR, over 266 runs · regressions: P-013, P-014, P-016, OWN-N04, OWN-N06, O-03, O-12, O-13, O-15, OWN-C11, O-28, O-37
+
+## v26 · 12:22 · rolled back
+made by:  coach
+evidence: race 5, fork coach/r5-surplus vs v6, 133 paired runs: decide.py CONTINUE run_fail (12 of 30 discordant won, CI [-99, +43]), TRAIN+SELECT -7%; dropped
+change:   added after 'Use get_catalog...': check what the plan includes, never add an extra it covers; surplus lines come included at no extra cost, never 'the closest option' (scout IDEAS #3)
+result:   public set (14 of 20: TRAIN+SELECT) 74/133 valued sales, 43,636 EUR -> 68/133 valued sales, 40,586 EUR, over 266 runs · regressions: P-003, P-007, P-013, P-016, P-020, OWN-N04, OWN-N06, OWN-N12, O-03, O-12, O-23, O-24, OWN-C11, O-40
+
+## v25 · 12:22 · rolled back
+made by:  coach
+evidence: race 5, fork coach/r5-nodoubt vs v6, 133 paired runs: decide.py ROLLBACK invariant:price_mismatch (more no-quote orders than v6), 15 of 34 discordant won, CI [-49, +49]; FINDINGS 20 again: naming the doubt phrases did not remove them
+change:   added: never answer with doubt ('I can't confirm', 'I can't guarantee', ...); if asked about something get_catalog doesn't list, say what is true and relevant, then ask for the decision (scout IDEAS #1)
+result:   public set (14 of 20: TRAIN+SELECT) 74/133 valued sales, 43,636 EUR -> 67/133 valued sales, 42,210 EUR, over 266 runs · regressions: P-004, P-013, P-014, P-016, OWN-N06, OWN-N09, O-07, O-11, O-15, OWN-C11, O-28, O-37, O-40
+
+## v24 · 12:22 · rolled back
+made by:  coach
+evidence: race 5 (gate = 6 public + 33 own SELECT x3), fork coach/r5-opener2 vs v6, 133 paired runs: decide.py CONTINUE (12 of 33 discordant won, CI [-93, +16]), TRAIN+SELECT -13%; dropped
+change:   initial message: 2 sentences, who + why + one question ('Hi, I'm Pablo from Nimbus Telecom, calling because you left your number on our website about fiber and mobile. What are you looking for?')
+result:   public set (14 of 20: TRAIN+SELECT) 74/133 valued sales, 43,636 EUR -> 63/133 valued sales, 37,929 EUR, over 266 runs · regressions: P-010, P-013, P-014, P-016, OWN-N04, O-03, O-12, O-21, O-23, O-24, OWN-C11, O-28, O-40
+
 ## v23 · 12:13 · rolled back
 made by:  coach
 evidence: race 4, fork coach/r4-short vs live v6, 106 paired runs: decide.py CONTINUE (12 of 24 discordant won, L=0.25, CI [-41, +85]); +1,336 EUR not significant, dropped for race 5

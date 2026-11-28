@@ -143,8 +143,13 @@ def make_bundle(cards, champion_paragraphs, apply):
 
 class Coach:
     def __init__(self, ports, state_dir, *, auto_promote=False, journal_name="journal.jsonl", budget_usd=None,
-                 iter_usd=0.0, max_decisions=None, label=None):
+                 iter_usd=0.0, max_decisions=None, label=None, coverage_batch=None):
         self.ports = ports
+        # N11, opt-in (COACH_COVERAGE_BATCH=1): a gate's first batch runs every panel scenario once (no KEEP can
+        # land before that) instead of draining at a barrier every concurrency/2 pairs; a ROLLBACK inside the
+        # panel's first pass then lands at its end. Measured +3% decisions/h at 10 concurrent (bench/N11-PROFILE.md)
+        self.coverage_batch = (os.environ.get("COACH_COVERAGE_BATCH") == "1" if coverage_batch is None
+                               else bool(coverage_batch))
         self.journal = Journal(os.path.join(state_dir, journal_name)) if state_dir else Journal(None)
         self.auto_promote = auto_promote   # promotion is an outward act: on only by the operator's choice
         # DECISIONS M1: no round starts once spend + one planned iteration would pass budget_usd, or once the
@@ -274,7 +279,8 @@ class Coach:
             if res is None:
                 if self._stop:
                     raise _Halt()
-                fresh = max(0, min(size - len(pending), n_max - next_idx))
+                want = max(size, n_sc - next_idx) if self.coverage_batch and next_idx < n_sc else size
+                fresh = max(0, min(want - len(pending), n_max - next_idx))
                 specs = pending + scheduler.schedule(worlds, caps, advs, fresh, start=next_idx)
                 if not specs:
                     res = None

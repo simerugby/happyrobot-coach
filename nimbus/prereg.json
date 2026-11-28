@@ -5,6 +5,11 @@
    "at": "2026-11-28T11:21",
    "change": "max_repeats 6 -> 8 (captain's order: 8 repeats inside the CONTINUE band)",
    "why": "mixture_L is an anytime-valid test martingale, so L >= L_keep stays a valid KEEP at any look; n_max only sets when to give up. Splits, L_keep and the CI rule unchanged."
+  },
+  {
+   "at": "2026-11-28T11:49",
+   "change": "own buyers O-01..O-24 added: own SELECT / own LOCK by the pre-registered hash order (first half SELECT)",
+   "why": "prereg.py --own refuses once CHANGELOG has a v2+ entry; the guard keeps own buyers from being picked after a change's result is known. Own buyers here were written by the coach from the catalog grid before any run of them existed, and the split is by blind hash, so no result could steer it. Applied before the first race that uses them (race 4)."
   }
  ],
  "created_at": "2026-11-28T10:43:16",
@@ -13,9 +18,37 @@
  "max_repeats": 8,
  "metric": "per-pair EUR sign (mixture_L) + cluster-bootstrap EUR CI by test",
  "own": {
-  "LOCK": [],
-  "SELECT": []
+  "LOCK": [
+   "01a221c2-0033-70c8-b9b5-31c2281e59be",
+   "01a221c2-2818-7741-8659-4646df28e9f8",
+   "01a221c2-52a9-7565-8e38-5a71f6fefd78",
+   "01a221c2-67f1-7977-9453-0955975a47d6",
+   "01a221c2-a896-73da-ab88-1caa0beeff62",
+   "01a221c2-ca6c-74da-8624-e5a51f2133d8",
+   "01a221c2-df84-7d66-926d-03f1e7f26d72",
+   "01a221c3-354f-7185-8e69-2404a0e95e97",
+   "01a221c3-7b0b-720e-a9d3-6af2d7ae1830",
+   "01a221c3-8ff1-730c-8df1-a7c171d6249e",
+   "01a221c3-bb3a-7e89-94b0-926bac435f5c",
+   "01a221c3-e647-770b-8982-1d98ccf5209f"
+  ],
+  "SELECT": [
+   "01a221c2-3d0a-70b6-ad9d-c766410c1887",
+   "01a221c2-7d6c-70d9-b6d6-709c6bedd876",
+   "01a221c2-9313-7ffa-9502-519c2d81e3e3",
+   "01a221c2-f517-7fc1-9231-b2062754978c",
+   "01a221c3-0a2b-7bda-9cd2-1635be10400d",
+   "01a221c3-1f33-764c-9cf8-7f6e10099c88",
+   "01a221c3-4a32-7792-b51b-56fe93e274fe",
+   "01a221c3-5d21-76b1-af7b-fb4176a27de6",
+   "01a221c3-a4f0-74a1-9b48-0fb39422d0cf",
+   "01a221c3-d055-7298-8d21-e7999fc6ba84",
+   "01a221c3-fb3d-7d25-b94c-f7e1521c954b",
+   "01a221c4-1088-7ba3-a6e2-219836dbe992"
+  ]
  },
+ "own_added_at": "2026-11-28T11:48:04",
+ "own_sha256": "040a4d5e51471608fa2fa2b2f48cde29b97475856c6469ef002045fae47e6c21",
  "seed": 20261128,
  "splits": {
   "LOCK": [

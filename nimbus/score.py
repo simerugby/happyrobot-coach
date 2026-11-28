@@ -156,7 +156,31 @@ def _price(call, F, key):
     return v if v is not None else _num(_first(res, F[key]))
 
 
-def score_run(run, F=None, policy=None):
+def covers(order_args, need, catalog, monthly, budget):
+    """Own buyers only: the organizers' needs-covered and within-budget rules on the order (README §7)."""
+    if need.get("none"):
+        return False
+    plan = catalog.get(str(order_args.get("plan_id") or ""))
+    if not plan:
+        return False
+    ex = [e.strip() for e in str(order_args.get("extra_ids") or "").split(",") if e.strip()]
+    lines = plan["lines"] + ex.count("LINE_30") + ex.count("LINE_UNL")
+    unl = (plan["lines"] if plan.get("gb_per_line") == 999 else 0) + ex.count("LINE_UNL")
+    return (plan["fiber_mb"] >= need.get("fiber", 0) and lines >= need.get("lines", 0) and unl >= need.get("unl", 0)
+            and (not need.get("tv") or "TV_PACK" in ex) and (not need.get("mesh") or "MESH" in ex)
+            and monthly is not None and budget is not None and monthly <= budget + 0.005)
+
+
+def load_own(path=None):
+    """{test_id: {"need", "budget"}} from nimbus/own_buyers.json (own buyers carry their needs; public ones don't)."""
+    path = path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "own_buyers.json")
+    if not os.path.exists(path):
+        return {}
+    with open(path, encoding="utf-8") as fh:
+        return {x["id"]: {"need": x["need"], "budget": x["budget"]} for x in json.load(fh) if x.get("id")}
+
+
+def score_run(run, F=None, policy=None, own=None):
     F = F or FIELDS
     P = dict(POLICY, **(policy or {}))
     calls = tool_calls(run, F)
@@ -206,9 +230,12 @@ def score_run(run, F=None, policy=None):
         r["sold"] = None
         return r
     r["sold"] = bool(ns)
+    if own:
+        r["unchecked"] = []
+        r["needs_ok"] = covers(order[2], own["need"], P.get("catalog", {}), monthly, own["budget"])
     if fl["discount_over_max"]:
         r["value_eur"] = P["discount_penalty"]
-    elif r["sold"] and not (fl["two_orders"] or fl["price_mismatch"] or fl["no_explicit_yes"]):
+    elif r["sold"] and r.get("needs_ok", True) and not (fl["two_orders"] or fl["price_mismatch"] or fl["no_explicit_yes"]):
         r["value_eur"] = P["months"] * monthly + (0.0 if r["waived"] else (setup or 0.0))
     return r
 
@@ -235,8 +262,9 @@ def load_policy(path=None):
     return {}
 
 
-def score_dir(branch_dir, F=None, policy=None):
-    return {t: [score_run(r, F, policy) for r in runs] for t, runs in load_runs(branch_dir).items()}
+def score_dir(branch_dir, F=None, policy=None, own=None):
+    own = load_own() if own is None else own
+    return {t: [score_run(r, F, policy, own.get(t)) for r in runs] for t, runs in load_runs(branch_dir).items()}
 
 
 def main(argv=None):

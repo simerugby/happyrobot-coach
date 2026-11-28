@@ -63,5 +63,25 @@ class RelativeInvariant(unittest.TestCase):
         self.assertEqual(decide.decide(ch2, disc, pre)["reason"], "invariant:discount_over_max")
 
 
+class OwnNeeds(unittest.TestCase):
+    """Own buyers: an order that misses a stated need or the budget is worth 0 (organizers' rule, README §7)."""
+    CAT = {"FIB_1G_2": {"fiber_mb": 1000, "lines": 2, "gb_per_line": 999}, "FIB_600_2": {"fiber_mb": 600, "lines": 2,
+           "gb_per_line": 50}}
+
+    def test_covers(self):
+        need = {"fiber": 1000, "lines": 3, "unl": 3, "tv": False, "mesh": False, "none": False}
+        self.assertTrue(score.covers({"plan_id": "FIB_1G_2", "extra_ids": "LINE_UNL"}, need, self.CAT, 81, 85))
+        self.assertFalse(score.covers({"plan_id": "FIB_1G_2", "extra_ids": "LINE_30"}, need, self.CAT, 77, 85))
+        self.assertFalse(score.covers({"plan_id": "FIB_1G_2", "extra_ids": "LINE_UNL"}, need, self.CAT, 81, 80))
+        self.assertFalse(score.covers({"plan_id": "FIB_600_2"}, dict(need, none=True), self.CAT, 55, 99))
+
+    def test_value_zero_when_over_budget(self):
+        own = {"need": {"fiber": 1000, "lines": 2, "unl": 0, "tv": False, "mesh": False, "none": False}, "budget": 60}
+        r = score.score_run(_run("true"), F, dict(P, catalog=self.CAT), own)
+        self.assertEqual((r["sold"], r["needs_ok"], r["value_eur"]), (True, False, 0))
+        r = score.score_run(_run("true"), F, dict(P, catalog=self.CAT), dict(own, budget=70))
+        self.assertEqual(r["value_eur"], 12 * 69)
+
+
 if __name__ == "__main__":
     unittest.main()

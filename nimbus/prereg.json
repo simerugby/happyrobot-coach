@@ -140,6 +140,11 @@
    "at": "2026-11-28T14:44",
    "change": "CYCLE 3 FAMILY on top of v16 (live since 14:42): forks of coach/r14b-bluewave-on-v15 (= v16 agent + O-70..O-76; same find/replace as the shipped coach/r14b-ship): r21b-duration-on-v16 (scout card a: company_docs 'A discount lasts the 12 months of the commitment. From month 13 the plan returns to its list price.' after L6.3) and r22-no-verify-on-v16 (Carlos: 'Never offer to check or verify something no tool returns; say once what the plan includes from get_catalog and ask the order question.' after L6.4); one shared fresh v16 arm on the r14b branch (dir v16-s5); 3 FRESH repeats x 37 tests, all three launched in the same minute; Holm across the 2 at family alpha 0.05, then D3 tier 2/3; any KEEP ships as its single edit re-applied on the live v16 head (never a merge of a fixture fork)",
    "why": "last cycle that can be decided and read back before 15:40"
+  },
+  {
+   "at": "2026-11-28T14:50",
+   "change": "CYCLE 4 gate design (deep pass B6), computed only from the v15 arm ka-v15-s2 (6 reps), blind to every candidate: informative tests = sell rate on v15 strictly between 10% and 90%, plus the 4 Bluewave tests: P-003, OWN-N11, O-03, O-12, O-13, O-19, O-21, O-23, O-26, O-28, O-34, O-40, O-53, O-55, O-61, O-70, O-73, O-74, O-76 (19) at 3 fresh reps per arm; the other 18 tests (0% or 100% on v15) run at 1 rep per arm as a harm guard only; one shared fresh champion arm; non-binding futility look: a fork whose summed EUR difference at the end of its runs is <= 0 is not shipped; decision by Holm then D3 as adopted",
+   "why": "2,076 of 3,721 gate runs today went to tests that sell under 10% or over 90% whatever the prompt; halves the runs per decision so one more cycle fits before 15:40"
   }
  ],
  "created_at": "2026-11-28T10:43:16",

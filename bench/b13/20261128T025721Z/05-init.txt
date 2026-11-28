@@ -1,0 +1,45 @@
+world: fake (coach.hr on assets.fake_hr)
+v0 required lines: OK v0 carries every required line
+tau 60.00 pairs/min -> tier A, gate on PLATFORM, n_max 120, bundles off, ~60 pairs/decision, 34 decisions in 225 min
+cost: $1.73/iteration (Opus step $0.24 + 650 Haiku conv x $0.00229), $58.77/day over 34 iterations; HR 120 runs/iteration, credits unmeasured (probe K6)
+day cap: $60.00 (DECISIONS M1) -> at most 34 decisions (time fits 225); the loop stops at the cap or when spend + $1.73 would pass it
+{
+ "prereg": {
+  "K": 1,
+  "L_keep": 20,
+  "adversary_models": [
+   "claude-haiku-5-5",
+   "claude-sonnet-5-5"
+  ],
+  "caps": [
+   8,
+   20
+  ],
+  "guard": {
+   "names": [
+    "archetype",
+    "revenue",
+    "regression",
+    "run_fail"
+   ],
+   "panel": {
+    "max_pairs": 120,
+    "rule": "stratified_by_archetype",
+    "seed": "cd3fccf140bb8459",
+    "worlds": 15
+   }
+  },
+  "invariants_hash": "ea9bf6bc2e763efc23c1bd048cb70c32936b8fd4bbc2d629a8c72142f00b0879",
+  "metric": "close",
+  "n_max": 120,
+  "northstars": [
+   "1846d424-c17c-4279-a3c6-612f48268673",
+   "b4862b21-fb97-4435-8856-1712e8e5216a",
+   "12e0c8b2-bad6-40fb-9948-8dec4f65d4d9"
+  ],
+  "policy_hash": "748b45c20a1f061efdbc1d3e875ffa403eda0eb144df2c105b1a1c277106e285",
+  "splits_hash": "cf85e4a0f52b01e37442af789b753e4acae16654cfb10e23758b7602712d376e"
+ },
+ "prereg_hash": "921f4e6314fc8d05b980c5334249536ac3ab360cf9e2fea9df7570fd4549536a"
+}
+ledger: PREREG line appended

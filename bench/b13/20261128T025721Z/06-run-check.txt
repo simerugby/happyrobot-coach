@@ -1,0 +1,12 @@
+world: fake (coach.hr on assets.fake_hr)
+check: no writes
+until 14:15 (hard stop 14:15, STRATEGY §4)
+ports: gate on PlatformSim(adapter, concurrency 10), on the twin in tier C; twin fakeworld.FakeTwin + fake-brain (no model); policy fake policy (assets/fake_hr prices)
+tau 60.00 pairs/min -> tier A, gate on PLATFORM, n_max 120, bundles off, ~60 pairs/decision, 34 decisions in 225 min
+cost: $1.73/iteration (Opus step $0.24 + 650 Haiku conv x $0.00229), $58.77/day over 34 iterations; HR 120 runs/iteration, credits unmeasured (probe K6)
+day cap: $60.00 (DECISIONS M1) -> at most 34 decisions (time fits 225); the loop stops at the cap or when spend + $1.73 would pass it
+pilot: tau from an estimate (pilot not run); a run without --tau or pilot.json first times one batch of v0-vs-v0 pairs on the platform (every cap x adversary model), which sets tier, n_max and cadence
+panel: stratified_by_archetype, seed cd3fccf140bb8459 (PREREG guard.panel): 15 of 66 SELECT worlds x 2 caps x 2 adversaries = 60 scenarios <= n_max 120
+aa: v0 vs v0 on the panel, each scenario once -> AABands and the AA ledger line, before any candidate
+round: TRAIN K=1 on the gate engine -> score -> tag (Haiku) -> drop simulator/unwinnable -> cluster -> propose 8 cards (Opus) -> verify quotes + lint -> twin race 4->2->1 vs placebo -> gate on the round's SELECT panel
+promotion: off (default; --auto-promote turns it on)

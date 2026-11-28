@@ -1,0 +1,27 @@
+world: fake (coach.hr on assets.fake_hr)
+check: no writes
+{
+ "agent_pid": "f7c1bd87-4da5-4709-9471-3d60c8a70639",
+ "cluster": "fake",
+ "engine": "v3",
+ "mode": "branches",
+ "northstars": [
+  "1846d424-c17c-4279-a3c6-612f48268673",
+  "b4862b21-fb97-4435-8856-1712e8e5216a",
+  "12e0c8b2-bad6-40fb-9948-8dec4f65d4d9"
+ ],
+ "outputs": [
+  "amount",
+  "handled",
+  "objections",
+  "outcome",
+  "turns"
+ ],
+ "prompt_pid": "f7c1bd87-4da5-4709-9471-3d60c8a70639",
+ "spec_hash": "1ea3d8d1d0159f861b8a0bf67f18e04909db753ab9ea4bcff6b97985e979d6fb",
+ "tools": [],
+ "workflow_id": "f728b4fa-4248-4e3a-8a5d-2f346baa9455"
+}
+agent: slot main, 3 paragraphs, prompt_hash 84a4321d5ed20e24, model {'type': 'static', 'static': {'id': 'gpt-4.1', 'name': 'GPT-4.1'}}
+production: {"experiment_active": false, "main_id": "eb2083e6-ce16-4dba-8ff1-8e0242af9fc3", "prompt_hash": "84a4321d5ed20e2498ad16bf5fc48d1b1c512f9808360c8f7851290f1c487e50", "traffic": [{"id": "eb2083e6-ce16-4dba-8ff1-8e0242af9fc3", "pct": 100}]}
+mutating calls: n/a

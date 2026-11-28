@@ -1,0 +1,9 @@
+world: fake (coach.hr on assets.fake_hr)
+until +120m (05:57) (hard stop 14:15, STRATEGY §4)
+ports: gate on PlatformSim(adapter, concurrency 10), on the twin in tier C; twin fakeworld.FakeTwin + fake-brain (no model); policy fake policy (assets/fake_hr prices)
+pilot: 5 pairs in 120.328 s on platform -> tau 2.4932/min, cadence {"batch_pairs": 5, "batch_s": 120.328, "decision_min": 24.87}
+tau 2.49 pairs/min -> tier B, gate on PLATFORM, n_max 62, bundles on, ~57 pairs/decision, 9 decisions in 225 min
+cost: $1.73/iteration (Opus step $0.24 + 650 Haiku conv x $0.00229), $15.56/day over 9 iterations; HR 114 runs/iteration, credits unmeasured (probe K6)
+day cap: $60.00 (DECISIONS M1) -> at most 34 decisions (time fits 9); the loop stops at the cap or when spend + $1.73 would pass it
+promotion: off (default; --auto-promote turns it on)
+aa: q95_net {"analytical/price_only": 1.645, "analytical/risk_averse": 1.645, "cooperative/risk_averse": 1.645, "cooperative/value_first": 1.645, "impatient/relationship": 1.645, "impatient/value_first": 1.645, "skeptical/price_only": 1.645, "skeptical/relationship": 1.645}, rho 0.000, 60 pairs; v0 invariant hits 0, A/A sanity ok

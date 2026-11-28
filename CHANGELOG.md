@@ -2,6 +2,14 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v39 · 13:49 · rolled back
+made by:  coach
+evidence: race 12, fork coach/r12-fit (scout C7 bundle): screening vs the concurrent v6 arm was +3,293 gate EUR (CI [-26, +91]); FRESH confirmation (prereg 13:24) r12-fit-s2 vs a fresh v6 arm tests-staging-s2, launched in the same minute, 99 paired runs
+change:   after 'Use get_catalog when you need plan details.': 'Recommend the cheapest plan covering every stated speed and line need; included lines or data beyond that cost nothing. Add extras only for uncovered needs. No commitment without a discount, 12 months with one; no fees beyond the quoted setup.'
+result:   public set (14 of 20: TRAIN+SELECT) 56/99 valued sales, 35,970 EUR (fresh v6) -> 51/99 valued sales, 31,825 EUR, over 198 runs · own buyers own SELECT English 28,233 -> 24,885 EUR over 81 fresh paired runs · regressions: P-003, P-020, O-03, O-13, O-23, O-24, O-26, O-28, O-34, O-53, O-55
+decided:  decide.py ROLLBACK invariant:discount_over_max (a discount above the new 10% max, policy 13:36) on the fresh runs; stage 2 NO_KEEP p=0.82, gate 31,825 vs 35,970 EUR, CI [-136, +38]: the screening win did not replicate
+cost:     198 runs (screening 115 + fresh 99 incl. v6 arm), 50 min
+
 ## v38 · 13:23 · rolled back
 made by:  coach
 evidence: race 11, fork coach/r11-disc-default (tool description only) vs the CONCURRENT v6 arm (tests-staging, prereg 13:17), 113 paired runs

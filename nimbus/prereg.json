@@ -60,6 +60,11 @@
    "at": "2026-11-28T13:12",
    "change": "gate_exclude = OWN-C01..C12 and OWN-N13..N20 (20 tests on buyer simulator gpt-6-luna; the public 20 run on gpt-5.6-luna): report-only, out of the gate",
    "why": "a different simulator measures a different buyer; BUYERS' settings audit and the coach's own read agree; decided before any race 6-9 result was read"
+  },
+  {
+   "at": "2026-11-28T13:15",
+   "change": "message caps unchanged today; transfer guard: a KEEP whose public SELECT EUR (cap 14, like the hidden buyers) is below the champion's on the same pairs runs public SELECT x3 more on both arms before the merge, and merges only if public SELECT is then not below",
+   "why": "78 of 119 own tests allow more than 14 buyer messages, which can reward slow closes; changing caps mid-race would break the pairing of races 7-9 (forks keep the old test versions)"
   }
  ],
  "created_at": "2026-11-28T10:43:16",

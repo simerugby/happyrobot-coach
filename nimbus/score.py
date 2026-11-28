@@ -164,6 +164,8 @@ def covers(order_args, need, catalog, monthly, budget):
     if not plan:
         return False
     ex = [e.strip() for e in str(order_args.get("extra_ids") or "").split(",") if e.strip()]
+    if not plan["lines"] and ("LINE_30" in ex or "LINE_UNL" in ex):
+        return False  # extras table: LINE_30 fits "Any plan with lines"; a 0-line plan takes no extra line (coach 13:52)
     lines = plan["lines"] + ex.count("LINE_30") + ex.count("LINE_UNL")
     unl = (plan["lines"] if plan.get("gb_per_line") == 999 else 0) + ex.count("LINE_UNL")
     return (plan["fiber_mb"] >= need.get("fiber", 0) and lines >= need.get("lines", 0) and unl >= need.get("unl", 0)

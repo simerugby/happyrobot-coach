@@ -32,7 +32,9 @@ def git(*args, inp=None, check=True):
 
 
 def fetch():
-    _, rc, err = git("fetch", "-q", REMOTE, f"+refs/heads/{BRANCH}:{RREF}", check=False)
+    # --no-write-fetch-head: a watcher must never overwrite FETCH_HEAD, or a concurrent `git pull` on main
+    # merges the orphan bus branch ("refusing to merge unrelated histories")
+    _, rc, err = git("fetch", "-q", "--no-write-fetch-head", REMOTE, f"+refs/heads/{BRANCH}:{RREF}", check=False)
     if rc != 0 and "couldn't find remote ref" not in err.lower():
         raise RuntimeError("fetch: " + err.strip())
 

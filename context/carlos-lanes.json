@@ -1,5 +1,5 @@
 {
- "updated": "14:56",
+ "updated": "15:07",
  "cockpit": "https://claude.ai/artifact/YaJF1g8LJhXGhRnT6ErGeP",
  "alerts": [
   {
@@ -39,43 +39,11 @@
    "state": "working"
   },
   {
-   "name": "1 diagnóstico TRAIN · Claude · hecho",
-   "state": "done"
-  },
-  {
-   "name": "10 compradores BlueWave · Fable",
-   "state": "done"
-  },
-  {
    "name": "11 tool de términos · Fable",
    "state": "done"
   },
   {
    "name": "12 tool de plan · Fable",
-   "state": "done"
-  },
-  {
-   "name": "13a auditoría profunda · Codex astra",
-   "state": "done"
-  },
-  {
-   "name": "13b auditoría profunda · Codex sol",
-   "state": "done"
-  },
-  {
-   "name": "13c auditoría profunda · Fable",
-   "state": "done"
-  },
-  {
-   "name": "13d auditoría profunda · Neon xhigh",
-   "state": "done"
-  },
-  {
-   "name": "13e auditoría profunda · DeepSeek v4.1 flash",
-   "state": "done"
-  },
-  {
-   "name": "13f palancas de plataforma (docs) · Fable",
    "state": "done"
   },
   {
@@ -87,48 +55,16 @@
    "state": "working"
   },
   {
-   "name": "2 compradores propios · Fable · hecho",
-   "state": "done"
-  },
-  {
-   "name": "3a auditoría gate · Codex astra · hecho",
-   "state": "done"
-  },
-  {
-   "name": "3b auditoría gate · Codex luna · hecho",
-   "state": "done"
-  },
-  {
-   "name": "4a hipótesis · Fable · hecho",
-   "state": "done"
-  },
-  {
-   "name": "4b hipótesis · Neon · hecho",
-   "state": "done"
-  },
-  {
-   "name": "4c hipótesis · DeepSeek · hecho",
-   "state": "done"
-  },
-  {
-   "name": "5 tests de prompt · bloqueado (permiso)",
-   "state": "done"
-  },
-  {
    "name": "6 film demo · Fable · iterando hasta 15:30",
    "state": "working"
   },
   {
    "name": "7 scout continuo · Fable · hasta 15:30",
-   "state": "working"
+   "state": "done"
   },
   {
    "name": "8 demo (DEMO.md) · Fable · hasta 15:30",
    "state": "working"
-  },
-  {
-   "name": "9 arreglo del gate · Codex astra",
-   "state": "done"
   }
  ],
  "demos": [
@@ -147,12 +83,12 @@
    "done": true
   },
   {
-   "item": "Film renderizado (14:35)",
+   "item": "Film renderizado (15:05)",
    "done": true
   },
   {
    "item": "Film con el último deploy",
-   "done": false
+   "done": true
   },
   {
    "item": "Llamada web ensayada",

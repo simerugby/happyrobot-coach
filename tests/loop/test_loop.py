@@ -440,8 +440,10 @@ class Resume(unittest.TestCase):
                 self.assertEqual(len(sim.log), len(set(sim.log)))           # no run started twice
                 self.assertEqual(sorted(sim.log), sorted(ref_sim.log))
                 self.assertEqual(coach2.verdicts, ref.verdicts)            # same verdicts as the uninterrupted run
+                # NIGHT2 #14: a kill inside a gate adds one ENV_EVENT gate_halted line; everything else matches
                 self.assertEqual([(ln["kind"], ln.get("candidate_id"), ln.get("decision"))
-                                  for ln in ledger.lines], ref_kinds)
+                                  for ln in ledger.lines if ln.get("event") != "gate_halted"], ref_kinds)
+                self.assertLessEqual(sum(ln.get("event") == "gate_halted" for ln in ledger.lines), 1)
 
 
 if __name__ == "__main__":

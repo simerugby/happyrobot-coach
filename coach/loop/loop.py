@@ -9,6 +9,7 @@ import copy
 import dataclasses
 import datetime as _dt
 import os
+import re
 import threading
 import time
 from typing import Any, Callable, Optional
@@ -29,6 +30,9 @@ LINT_MSGS = 5            # lint messages carried per rejected card into the retr
 # Named stop reasons (run()["stop_reason"]); a requested stop carries its signal name (SIGTERM, ...).
 STOP_TIME_BOX, STOP_MAX_ROUNDS, STOP_DECISION_CAP, STOP_BUDGET = "time_box", "max_rounds", "decision_cap", "budget"
 STOP_NO_FINALIST = "no_finalist"
+STOP_LLM_ERROR = "llm_error"   # NIGHT2 #39: a model call kept failing after LLM_RETRIES backed-off retries
+LLM_RETRIES, LLM_BACKOFF_S = 3, 60.0   # NIGHT2 #39: 60 s doubling, 3 retries, then a named stop
+SPEC_JOIN_S = 5.0        # NIGHT2 #45: on a stop, wait this long for a speculation, then abandon its daemon thread
 
 
 @dataclasses.dataclass
@@ -75,12 +79,32 @@ def production_line(prod):
 
 def gate_prereg(prereg, worlds, n_scenarios):
     """The prereg one gate decides on (REVIEW-FINDINGS #4 #40): its guard carries this gate's own coverage,
-    n_min = the panel's scenario count and worlds = the panel's world ids, so L5 answers CONTINUE (no KEEP,
-    no guard rollback) until every panel scenario has run once. Other guard keys pass through unchanged."""
+    n_min = the panel's scenario count, worlds = the panel's world ids and archetypes = the panel's archetypes
+    (NIGHT2 #1), so L5 answers CONTINUE (no KEEP, no guard rollback) until every panel scenario has run once and
+    every archetype has a scored pair. Other guard keys pass through unchanged."""
     g = prereg.get("guard")
     g = dict(g) if isinstance(g, dict) else {"names": g}
-    g.update(n_min=int(n_scenarios), worlds=sorted({w["world_id"] for w in worlds}))
+    g.update(n_min=int(n_scenarios), worlds=sorted({w["world_id"] for w in worlds}),
+             archetypes=sorted({w["archetype"] for w in worlds}))
     return dict(prereg, guard=g)
+
+
+def redact(msg):
+    """NIGHT2 #29: a lint message carried into the proposer's digest never states a policy number (the floor,
+    the ceiling, a discount cap): every number becomes N."""
+    return re.sub(r"\d[\d,]*(?:\.\d+)?", "N", str(msg))
+
+
+def _llm_failure(e):
+    """NIGHT2 #39: 'transient' or 'budget' for a model-call failure, else None. Matched by class name: the loop
+    never imports the brain lane (coach.llm.LLMTransient, LLMError)."""
+    names = {c.__name__ for c in type(e).__mro__}
+    if "LLMError" not in names:
+        return None
+    text = str(e).lower()
+    if "credit" in text or "billing" in text:
+        return "budget"
+    return "transient"
 
 
 def words(paragraphs):
@@ -167,11 +191,25 @@ class Coach:
         self._spec = None
         self._ready = False
         self.replay_only = False   # True: rebuild state from the journal (lock); never start a speculation
+        self.until = None          # run()'s time box: _sequential checks it before every batch (NIGHT2 #42)
+        self._time_halt = self._llm_halt = False
+        self.gated = {}            # champion prompt_hash -> card ids gated on it (NIGHT2 #7: never re-gated)
 
     # ------------------------------------------------------------ plumbing
     def request_stop(self, reason="stop"):
-        """Cooperative stop (SIGTERM, SIGINT, STOP flag): the loop drains to the next safe point."""
+        """Cooperative stop (SIGTERM, SIGINT, STOP flag): the loop drains to the next safe point. NIGHT2 #22 #40:
+        the stop also reaches the simulators, so a platform batch polling or waiting out a 429 ends too."""
         self._stop, self.stop_reason = True, reason
+        for sim in (self.ports.gate_sim, self.ports.twin):
+            fn = getattr(sim, "request_stop", None)
+            if callable(fn):
+                try:
+                    fn()
+                except Exception:   # a simulator that cannot stop still stops at the next batch boundary
+                    pass
+
+    def _past_deadline(self):
+        return self.until is not None and not self.replay_only and _past(self._now(), self.until)
 
     def _now(self):
         t = self.ports.clock() if self.ports.clock else _dt.datetime.now()
@@ -250,17 +288,28 @@ class Coach:
         return {"select": sum(allv) / len(allv) if allv else 0.0,
                 "per_arch": {s: sum(v) / len(v) for s, v in sorted(per.items())}}
 
-    def _sequential(self, gid, champ_arm, cand_arm, *, sim, engine, worlds=None, n_max=None):
+    def _sequential(self, gid, champ_arm, cand_arm, *, sim, engine, worlds=None, n_max=None, cap_to_panel=False):
         """Pairs in batches until the gate decides -> (verdict, hr credits, candidate rates).
         No KEEP before every scenario ran once. At most n_max pairs are scheduled (each env-error pair's one
-        re-queue rides on its slot), so an outage that fails every run cannot spin the gate forever."""
+        re-queue rides on its slot), so an outage that fails every run cannot spin the gate forever.
+        cap_to_panel: n_max is at most the panel's scenario count (watch and bisect, NIGHT2 #43 #46).
+        Below PER_WORLD scenarios per world of room (n_max/2 < worlds x caps x models) each world runs fewer
+        (cap, model) scenarios instead of the panel dropping whole archetypes (NIGHT2 #1).
+        A scenario whose pair was dropped after its re-queue is covered by that failure (NIGHT2 #41): it leaves
+        the gate's coverage (an ENV_EVENT coverage_blocked names it) and its failure reaches guard:run_fail.
+        Past run()'s time box no new batch starts (NIGHT2 #42): the gate halts with stop_reason time_box."""
         pr = self.ports.prereg
         if worlds is None:
             worlds = self.ports.panel(gid) if self.ports.panel else self.ports.worlds["SELECT"]
         caps, advs = pr["caps"], pr["adversary_models"]
         n_max = n_max or pr["n_max"]
-        n_sc = scheduler.n_scenarios(worlds, caps, advs)
+        per_world = scheduler.per_world_for(len(worlds), caps, advs, n_max)
+        n_sc = scheduler.n_scenarios(worlds, caps, advs, per_world)
+        if cap_to_panel:
+            n_max = min(n_max, max(1, n_sc))
         gate_pr = gate_prereg(pr, worlds, n_sc)
+        scen = scheduler.scenarios(worlds, caps, advs, per_world)
+        blocked = set()
         runner = PairRunner(sim, self.ports.score, sleep=self.ports.sleep, should_stop=lambda: self._stop,
                             on_env=lambda ev: self._env(gid, ev))
         reg = (self.journal.once(f"{gid}/reg", lambda: list(self.ports.regressions(champ_arm, cand_arm)))
@@ -274,8 +323,11 @@ class Coach:
             if res is None:
                 if self._stop:
                     raise _Halt()
+                if self._past_deadline():
+                    self._time_halt = True
+                    raise _Halt()
                 fresh = max(0, min(size - len(pending), n_max - next_idx))
-                specs = pending + scheduler.schedule(worlds, caps, advs, fresh, start=next_idx)
+                specs = pending + scheduler.schedule(worlds, caps, advs, fresh, start=next_idx, per_world=per_world)
                 if not specs:
                     res = None
                 else:
@@ -288,7 +340,8 @@ class Coach:
                     res = self.journal.put(key, {"pairs": out["pairs"], "requeue": out["requeue"],
                                                  "dropped": len(out["dropped"]), "next_idx": next_idx + fresh,
                                                  "credits": cr, "failed": out.get("failed", []),
-                                                 "ok_idx": out.get("ok_idx", [])})
+                                                 "ok_idx": out.get("ok_idx", []),
+                                                 "dropped_idx": [d["idx"] for d in out.get("dropped", [])]})
             if res is not None:
                 prev = next_idx
                 pairs += res["pairs"]
@@ -298,8 +351,18 @@ class Coach:
                 pending, next_idx = res["requeue"], res["next_idx"]
                 dropped += res["dropped"]
                 credits += res["credits"]
+                new_block = ({i % n_sc for i in res.get("dropped_idx", [])} - ok_sc - blocked) if n_sc else set()
+                for i in sorted(new_block):
+                    w, cap, adv = scen[i]
+                    self._led(f"{gid}/coverage_blocked/{i}", "ENV_EVENT", event="coverage_blocked",
+                              note=f"{gid}: scenario {w['world_id']}@{cap}@{adv} failed after its re-queue; "
+                                   "it leaves this gate's coverage and its failure reaches guard:run_fail")
+                blocked = (blocked | new_block) - ok_sc
+                if new_block or (blocked and ok_sc & blocked):
+                    live = {scen[i][0]["world_id"] for i in range(n_sc) if i not in blocked}
+                    gate_pr = gate_prereg(pr, [w for w in worlds if w["world_id"] in live], n_sc - len(blocked))
                 b += 1
-            covered = len(ok_sc) >= n_sc and not pending
+            covered = len(ok_sc | blocked) >= n_sc and not pending
             # a pair dropped after its re-queue reaches the gate with its failed arm(s): guard:run_fail sees it
             v = self.ports.decide(pairs + failed, self.ports.aa, gate_pr, reg, n_max)
             exhausted = res is None or (next_idx >= n_max and not pending)
@@ -358,12 +421,23 @@ class Coach:
         t.start()
         self._spec = (n, key, t, box)
 
-    def _join_speculation(self):
+    def _join_speculation(self, timeout=None):
+        """Wait for the speculation; with a timeout (a stop, NIGHT2 #45) a thread still running is abandoned:
+        it is a daemon and its journal key is written only when it finishes, so a resume redoes it."""
         if self._spec:
-            self._spec[2].join()
+            self._spec[2].join(timeout)
             spec, self._spec = self._spec, None
             return spec
         return None
+
+    def _may_speculate(self):
+        """NIGHT2 #45: a speculation is spent money; start one only when the next round can still run: no cap
+        reached, two planned iterations inside the budget, and not past the time box."""
+        if self._cap_reason() or self._stop:
+            return False
+        if self.budget_usd is not None and self.spent_usd() + 2 * self.iter_usd > self.budget_usd + 1e-9:
+            return False
+        return not self._past_deadline()
 
     def _prepare(self, n):
         spec = self._join_speculation()
@@ -376,13 +450,44 @@ class Coach:
                 self.counters["speculation_discarded"] += 1
         elif key not in self.journal and self.journal.keys(f"prep/{n}@"):
             self.counters["speculation_discarded"] += 1   # replay: a speculation made on another champion or input
-        return self.journal.once(key, lambda: self.ports.prepare(champ, ctx))
+        return self.journal.once(key, lambda: self._prepare_call(champ, ctx, n))
+
+    def _prepare_call(self, champ, ctx, n):
+        """NIGHT2 #39: a model-call failure never ends the process. A transient one (529, 429, timeout) gets an
+        ENV_EVENT and LLM_RETRIES retries, LLM_BACKOFF_S doubling; then the run stops (llm_error). A credit or
+        billing refusal stops it at once as the budget stop."""
+        wait = LLM_BACKOFF_S
+        for attempt in range(LLM_RETRIES + 1):
+            try:
+                return self.ports.prepare(champ, ctx)
+            except Exception as e:
+                kind = _llm_failure(e)
+                if kind is None:
+                    raise
+                last = attempt == LLM_RETRIES or kind == "budget"
+                self._led(f"r{n}/llm/{attempt}@{champ['prompt_hash'][:12]}", "ENV_EVENT", event="llm_error",
+                          note=f"round {n} prepare: {type(e).__name__}: {str(e)[:200]}"
+                               + ("" if last else f"; retry {attempt + 1} of {LLM_RETRIES} in {wait:.0f} s"))
+                if last:
+                    self.stop_reason = STOP_BUDGET if kind == "budget" else STOP_LLM_ERROR
+                    self._llm_halt = True
+                    raise _Halt()
+                if self._stop:
+                    raise _Halt()
+                self.ports.sleep(wait)
+                wait *= 2
 
     # ------------------------------------------------------------ the loop
     def spent_usd(self):
-        """Claude spend so far: every journaled prepare, discarded speculations included."""
-        return round(sum(float((self.journal.get(k) or {}).get("cost_usd") or 0.0)
-                         for k in self.journal.keys("prep/")), 6)
+        """Claude spend so far: every journaled prepare, discarded speculations included, plus the twin
+        conversations of gates, watches and bisect tests run on a model-backed twin (NIGHT2 #21 #43 #44)."""
+        prep = sum(float((self.journal.get(k) or {}).get("cost_usd") or 0.0) for k in self.journal.keys("prep/"))
+        twin = sum(float(self.journal.get(k) or 0.0) for k in self.journal.keys("spend/"))
+        return round(prep + twin, 6)
+
+    def _twin_usd(self, sim, pairs):
+        """Claude cost of `pairs` twin pairs (two conversations each) on a model-backed twin, else 0."""
+        return planner.HAIKU_CONV_USD * 2 * int(pairs) if getattr(sim, "name", "") == "twin" else 0.0
 
     def _cap_reason(self):
         if self.max_decisions is not None and self.attempts >= self.max_decisions:
@@ -399,6 +504,8 @@ class Coach:
         if until is None and max_rounds is None:
             raise ValueError("run() needs until or max_rounds: it stops only at the time box or a named stop")
         self.setup()
+        self.until = until
+        self._time_halt = self._llm_halt = False
         n, reason = 1, None
         try:
             while True:
@@ -427,8 +534,13 @@ class Coach:
                         break
         except _Halt:
             self.stopped = True
+            self._halted_gate()
+            if not self._stop and self._time_halt:
+                reason = STOP_TIME_BOX
+            elif not self._stop and self._llm_halt:
+                reason = self.stop_reason
         finally:
-            self._join_speculation()
+            self._join_speculation(SPEC_JOIN_S if (self._stop or self.stopped) else None)
             self.gate_live = None
         if self._stop:
             self.stopped = True
@@ -438,6 +550,20 @@ class Coach:
         return {"rounds": n - 1, "champion": self.champion["id"], "verdicts": len(self.verdicts),
                 "stopped": self.stopped, "stop_reason": self.stop_reason, "counters": dict(self.counters),
                 "spent_usd": self.spent_usd(), "select_coverage": cov() if cov else None}
+
+    def _halted_gate(self):
+        """NIGHT2 #14: a gate a stop or the time box halted between batches gets an ENV_EVENT gate_halted line
+        naming the candidate and its pairs so far (the CHANGELOG shows HALTED, never PENDING for good). The
+        candidate slot keeps the candidate: a resume re-runs the gate from its journal and its once-keyed write
+        is not redone (a reset here would leave the resumed gate running the champion on both arms)."""
+        gid = self.gate_live
+        if not gid or self.replay_only or f"{gid}/verdict" in self.journal:
+            return
+        done = [self.journal.get(k) for k in self.journal.keys(f"{gid}/b")]
+        pairs = sum(len(r.get("pairs", [])) for r in done if isinstance(r, dict))
+        self._led(f"{gid}/halted/{len(done)}", "ENV_EVENT", event="gate_halted",
+                  note=f"gate {gid} halted ({self.stop_reason or STOP_TIME_BOX}) after {len(done)} batches, "
+                       f"{pairs} pairs; its candidate has no verdict")
 
     def rounds_done(self):
         """Rounds whose outcome is journaled: a final VERDICT line or a NO_FINALIST line."""

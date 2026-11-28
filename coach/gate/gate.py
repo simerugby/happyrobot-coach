@@ -1,10 +1,13 @@
 """The keep/rollback gate (STRATEGY §4, S05, S06, G05). Pure: no I/O, no clock, no global randomness.
 
-Run failures (G05 §2): an arm whose Outcome has sold=None or ambiguous=True is a run failure. A pair with a
-failed arm is dropped from the sign test, the archetype and revenue guards and coverage, and counts only in
-guard:run_fail, the one asymmetric place (REVIEW-FINDINGS #1: ambiguity hits both arms alike, and scoring it
-as the candidate's worst case meant a candidate with unpriced sales could never win a pair). n_max counts
-every pair (spend). Candidate invariant violations count on every pair, dropped or not.
+Run failures (G05 §2): an arm whose Outcome has sold=None is a run failure. A pair with a failed arm is
+dropped from the sign test, the archetype and revenue guards and coverage, and counts only in guard:run_fail,
+the one asymmetric place. Ambiguity (an unpriced or disputed sale price, outcome.py) is a price question, not a
+sale question (REVIEW-FINDINGS-NIGHT2 #3): on metric=close a pair is scored whenever both arms have sold in
+{0,1}, and an ambiguous arm drops the pair from the revenue guard only (with remark-only sale signals every
+sale is ambiguous, so dropping those pairs left the gate no pair to KEEP or to roll back on). On
+metric=revenue an ambiguous arm also drops the pair from the sign test. n_max counts every pair (spend).
+Candidate invariant violations count on every pair, dropped or not.
 
 decide() order, first match wins:
   1. any candidate invariant violation            -> ROLLBACK invariant:<first id, sorted>
@@ -14,21 +17,24 @@ decide() order, first match wins:
        spend; an ambiguous arm is left out here because with remark-only sale signals every sale is
        ambiguous, and a candidate that sold more would trip it
   3. L >= L_keep and k > m-k
-       scored pairs < n_min, or a pre-registered world with no scored pair -> CONTINUE (no KEEP before coverage)
+       scored pairs < n_min, or a pre-registered world or archetype with no scored pair -> CONTINUE (no KEEP
+       before coverage; NIGHT2 #1: every pre-registered archetype must be seen)
        guards, in this order (first failure is the reason):
          archetype  net_s = (m_s-k_s)-k_s <= c_s*sqrt(m_s); c_s = aa.q95_net[s], else 1.645
          revenue    cluster-bootstrap lower bound of mean(cand-champ revenue) >= -aa.rev_half_band, else 0
          regression net flips (champ pass->cand fail minus the reverse) <= aa.F95, else 0
          run_fail   net failures (cand-only minus champ-only) <= 1.645*sqrt(m_f); the one place a champion
                     failure counts as environment evidence, so G05 property 3 holds for every other path
-       hold       an archetype with 1..BLIND_M discordant pairs, all lost, sits where the pre-A/A bound
-                  cannot fire -> CONTINUE (INCONCLUSIVE n_max at n_max) until it wins one or trips (B05)
+       hold       an archetype with discordant pairs, all lost, whose net has not passed its bound c_s*sqrt(m_s)
+                  (m_s < c_s^2, so 1..BLIND_M before the A/A, more once an A/A band c_s > 1.645 applies:
+                  REVIEW-FINDINGS-NIGHT2 #4) -> CONTINUE (INCONCLUSIVE n_max at n_max) until it wins one or trips
        all pass                                   -> KEEP
   4. pairs >= n_max                               -> INCONCLUSIVE n_max
   5. otherwise                                    -> CONTINUE
 Before the A/A (aa=None) every margin is the conservative one named above.
 
-Prereg.guard may be a dict carrying {n_min: int, worlds: [world_id], boot: int}; other keys are ignored.
+Prereg.guard may be a dict carrying {n_min: int, worlds: [world_id], archetypes: [name], boot: int}; other
+keys are ignored.
 """
 import math
 
@@ -48,7 +54,12 @@ class GateError(ValueError):
 
 # ------------------------------------------------------------------ helpers
 def _failed(o):
-    return o["sold"] is None or bool(o["ambiguous"])
+    """A run failure: no outcome at all (NIGHT2 #3: ambiguity is a price question, see the module doc)."""
+    return o["sold"] is None
+
+
+def _amb(o):
+    return bool(o["ambiguous"])
 
 
 def _cfg(prereg):
@@ -56,11 +67,13 @@ def _cfg(prereg):
     g = g if isinstance(g, dict) else {}
     n_min = g.get("n_min", 0)
     worlds = g.get("worlds", [])
+    archs = g.get("archetypes", [])
     boot = g.get("boot", BOOT)
     if not (isinstance(n_min, int) and n_min >= 0 and isinstance(boot, int) and boot >= 100
-            and isinstance(worlds, list) and all(isinstance(w, str) for w in worlds)):
+            and isinstance(worlds, list) and all(isinstance(w, str) for w in worlds)
+            and isinstance(archs, list) and all(isinstance(a, str) for a in archs)):
         raise GateError(f"bad Prereg.guard config: {g!r}")
-    return n_min, sorted(set(worlds)), boot
+    return n_min, sorted(set(worlds)), boot, sorted(set(archs))
 
 
 def _sorted_unique(pairs):
@@ -72,8 +85,9 @@ def _sorted_unique(pairs):
 
 
 def _score(pairs, metric):
-    """Per pair: (d in {-1,0,1}, revenue delta, champ_failed, cand_failed, pair); d and the delta are None on
-    a pair with a failed arm (dropped)."""
+    """Per pair: (d in {-1,0,1}, revenue delta, champ_failed, cand_failed, pair). d is None on a pair with a
+    failed arm (dropped), and on metric=revenue also on a pair with an ambiguous arm; the revenue delta is
+    None whenever either arm failed or is ambiguous (NIGHT2 #3)."""
     rows = []
     for p in pairs:
         h, c = p["champion"], p["candidate"]
@@ -81,9 +95,13 @@ def _score(pairs, metric):
         if hf or cf:
             rows.append((None, None, hf, cf, p))
             continue
+        amb = _amb(h) or _amb(c)
         hr, cr = float(h["revenue"]), float(c["revenue"])
-        d = (c["sold"] - h["sold"]) if metric == "close" else (cr > hr) - (cr < hr)
-        rows.append((d, cr - hr, hf, cf, p))
+        if metric == "close":
+            d = c["sold"] - h["sold"]
+        else:
+            d = None if amb else (cr > hr) - (cr < hr)
+        rows.append((d, None if amb else cr - hr, hf, cf, p))
     return rows
 
 
@@ -93,7 +111,9 @@ def _scored(rows):
 
 def _rev_ci(rows, boot):
     by_world = {}
-    for d, dr, hf, cf, p in _scored(rows):
+    for d, dr, hf, cf, p in rows:
+        if dr is None:
+            continue
         s, n = by_world.get(p["world_id"], (0.0, 0))
         by_world[p["world_id"]] = (s + dr, n + 1)
     clusters = [by_world[w] for w in sorted(by_world)]
@@ -101,7 +121,10 @@ def _rev_ci(rows, boot):
 
 
 def _held(per_arch, n):
-    return any(v["k"] == 0 and 1 <= v["m"] <= BLIND_M for v in per_arch.values())
+    """NIGHT2 #4: an archetype that lost every discordant pair and whose net has not passed its bound sits
+    where the bound cannot fire yet (m_s <= c_s^2): with an A/A band c_s above 1.645 that zone is wider than
+    BLIND_M, and a fixed BLIND_M let the A/A loosen the gate exactly there."""
+    return any(v["k"] == 0 and v["m"] >= 1 and v["net"] <= v["bound"] for v in per_arch.values())
 
 
 def _reg_flips(reg):
@@ -136,7 +159,7 @@ def decide(pairs, aa, prereg, reg=None, n_max=None):
 
 
 def _decide(pairs, aa, prereg, reg, n_max):
-    n_min, worlds, boot = _cfg(prereg)
+    n_min, worlds, boot, archs = _cfg(prereg)
     n_max = prereg["n_max"] if n_max is None else n_max
     L_keep = prereg["L_keep"]
     pairs = _sorted_unique(pairs)
@@ -176,14 +199,18 @@ def _decide(pairs, aa, prereg, reg, n_max):
         return out("ROLLBACK", "guard:run_fail")
     if L >= L_keep and k > m - k:
         seen = {r[4]["world_id"] for r in ok}
-        if len(ok) < n_min or any(w not in seen for w in worlds):
+        seen_a = {r[4]["archetype"] for r in ok}
+        if len(ok) < n_min or any(w not in seen for w in worlds) or any(a not in seen_a for a in archs):
             return out("CONTINUE", None) if n < n_max else out("INCONCLUSIVE", "n_max")
         ci = _rev_ci(rows, boot)
         over = [(v["net"] - v["bound"], s) for s, v in per_arch.items() if v["net"] > v["bound"]]
         if over:
             worst = sorted(over, key=lambda t: (-t[0], t[1]))[0][1]  # largest excess, then name
             return out("ROLLBACK", f"guard:archetype:{worst}", ci)
-        if ci[0] is None or ci[0] < -(aa["rev_half_band"] if aa else 0.0):
+        # no revenue-scorable pair (every sale unpriced, NIGHT2 #3) leaves revenue unknown in both arms: the
+        # guard has no evidence of harm and passes; any priced pair brings it back
+        priced = any(r[1] is not None and r[0] is not None for r in rows)
+        if priced and (ci[0] is None or ci[0] < -(aa["rev_half_band"] if aa else 0.0)):
             return out("ROLLBACK", "guard:revenue", ci)
         if flips > (aa["F95"] if aa else 0):
             return out("ROLLBACK", "guard:regression", ci)

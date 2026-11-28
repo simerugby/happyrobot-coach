@@ -1552,5 +1552,209 @@
   "id": "01a221cd-d873-711b-8231-5f5c3846c2b2",
   "branch": "nacho-own-2",
   "source": "platform (Nacho batch 2); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-C01",
+  "lang": "es",
+  "name": "OWN-C01 Comercial de carretera, dos líneas sin límite, le ofrecen menos (ES)",
+  "need": {
+   "fiber": 300,
+   "lines": 2,
+   "unl": 2,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 72,
+  "id": "01a221c3-2ca8-7f63-8327-320db7e01853",
+  "branch": "carlos-own",
+  "source": "platform (Carlos batch 1, merged); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-C02",
+  "lang": "en",
+  "name": "OWN-C02 Wedding videographer, three unlimited lines, wants to sleep on it (EN)",
+  "need": {
+   "fiber": 1000,
+   "lines": 3,
+   "unl": 3,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 85,
+  "id": "01a221c3-4a72-7fe7-a396-85e926733fa6",
+  "branch": "carlos-own",
+  "source": "platform (Carlos batch 1, merged); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-C03",
+  "lang": "es",
+  "name": "OWN-C03 Enfermeros con guardias, muchos gigas, temen la letra pequeña (ES)",
+  "need": {
+   "fiber": 600,
+   "lines": 2,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 58,
+  "id": "01a221c3-6a12-7b29-978e-f15eeed435ac",
+  "branch": "carlos-own",
+  "source": "platform (Carlos batch 1, merged); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-C04",
+  "lang": "en",
+  "name": "OWN-C04 Football household, four phones and sports TV, has a rival quote (EN)",
+  "need": {
+   "fiber": 1000,
+   "lines": 4,
+   "unl": 4,
+   "tv": true,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 105,
+  "id": "01a221c3-8572-7fce-bcb7-f53f68ffce20",
+  "branch": "carlos-own",
+  "source": "platform (Carlos batch 1, merged); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-C05",
+  "lang": "es",
+  "name": "OWN-C05 Tres generaciones en casa, cinco líneas, quiere consultarlo (ES)",
+  "need": {
+   "fiber": 1000,
+   "lines": 5,
+   "unl": 4,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 100,
+  "id": "01a221c3-a40c-77cd-a173-4ee9fe1d1f2b",
+  "branch": "carlos-own",
+  "source": "platform (Carlos batch 1, merged); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-C06",
+  "lang": "en",
+  "name": "OWN-C06 Single dad, first phone for his daughter, wary of contracts (EN)",
+  "need": {
+   "fiber": 600,
+   "lines": 3,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 66,
+  "id": "01a221c3-be33-76eb-a239-dbbcce5d4bdd",
+  "branch": "carlos-own",
+  "source": "platform (Carlos batch 1, merged); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-C07",
+  "lang": "es",
+  "name": "OWN-C07 Jugadora de simuladores de carreras, un giga, tiene otra oferta (ES)",
+  "need": {
+   "fiber": 1000,
+   "lines": 2,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 70,
+  "id": "01a221c3-ddd4-755a-8cca-a8abe10c3f62",
+  "branch": "carlos-own",
+  "source": "platform (Carlos batch 1, merged); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-C08",
+  "lang": "en",
+  "name": "OWN-C08 VR enthusiast, attic setup far from the router, needs time (EN)",
+  "need": {
+   "fiber": 1000,
+   "lines": 2,
+   "unl": 0,
+   "tv": false,
+   "mesh": true,
+   "none": false
+  },
+  "budget": 80,
+  "id": "01a221c3-f9ad-7f59-9cf0-814686d2f065",
+  "branch": "carlos-own",
+  "source": "platform (Carlos batch 1, merged); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-C09",
+  "lang": "es",
+  "name": "OWN-C09 Hermanos que juegan torneos y ven deportes, no se fían de las ofertas (ES)",
+  "need": {
+   "fiber": 1000,
+   "lines": 2,
+   "unl": 2,
+   "tv": true,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 85,
+  "id": "01a221c4-1897-761c-bf97-20141fb0920e",
+  "branch": "carlos-own",
+  "source": "platform (Carlos batch 1, merged); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-C10",
+  "lang": "en",
+  "name": "OWN-C10 Bookkeeper with a garden office, may move premises next year (EN)",
+  "need": {
+   "fiber": 600,
+   "lines": 2,
+   "unl": 0,
+   "tv": false,
+   "mesh": true,
+   "none": false
+  },
+  "budget": 64,
+  "id": "01a221c4-31ee-7ba8-86c1-92f0fa3e63e4",
+  "branch": "carlos-own",
+  "source": "platform (Carlos batch 1, merged); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-C11",
+  "lang": "es",
+  "name": "OWN-C11 Tienda online de cerámica en casa, cuatro líneas, compara con otro operador (ES)",
+  "need": {
+   "fiber": 1000,
+   "lines": 4,
+   "unl": 4,
+   "tv": false,
+   "mesh": true,
+   "none": false
+  },
+  "budget": 98,
+  "id": "01a221c4-50b6-78b4-a5aa-b1b44f459fd3",
+  "branch": "carlos-own",
+  "source": "platform (Carlos batch 1, merged); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-C12",
+  "lang": "en",
+  "name": "OWN-C12 Two architects with a home studio and an intern, want to mull it over (EN)",
+  "need": {
+   "fiber": 1000,
+   "lines": 3,
+   "unl": 3,
+   "tv": false,
+   "mesh": true,
+   "none": false
+  },
+  "budget": 90,
+  "id": "01a221c4-69f9-715a-817e-8b952979f10e",
+  "branch": "carlos-own",
+  "source": "platform (Carlos batch 1, merged); prompt lives on the platform"
  }
 ]

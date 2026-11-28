@@ -135,6 +135,15 @@
   "rule": "r14b-bluewave-on-v15 also KEEPs (besides Holm) iff: summed EUR difference vs ka-v15-s2 on its Bluewave tests O-70 O-73 O-74 O-76 (24 pairs) > 0 AND full-gate EUR difference >= 0 AND no decide.py ROLLBACK AND 0 discount_over_max on the fork AND public SELECT EUR not below the arm",
   "source": "Sime\u00f3n via the companion (14:3x), recorded before any family-1 verdict was computed"
  },
+ "d3_hybrid": {
+  "applies_to": "family 1 (r14b, r17, r18) and the tool family alike",
+  "at": "2026-11-28T14:26",
+  "changelog_label": "a tier-2 ship is logged as 'expected-value ship, P = x'",
+  "status": "ADOPTED 2026-11-28T14:27 (source: Sime\u00f3n 14:2x via the companion), before any family verdict was read",
+  "tier1": "any fork that passes Holm (family alpha 0.05) ships (the best by gate EUR if several)",
+  "tier2": "only if no fork passes tier 1, at the 15:20 decision: the fork with the highest posterior P(true gain > 0) ships if P >= 0.80 under the skeptical empirical prior (normal, mean -20, SD 37 EUR per run, from 37 past candidates, BOTTLENECKS-AND-ROI.md section 7; likelihood: mean EUR difference per pair with its cluster-bootstrap SE by test), AND no decide.py ROLLBACK, AND 0 discount_over_max, AND public SELECT not below the arm, AND own SELECT English not below the arm; otherwise v15 stays",
+  "tier3": "otherwise v15 stays"
+ },
  "gate": "public SELECT + own SELECT; n_max = max_repeats x gate tests",
  "gate_exclude": [
   "01a221c3-2ca8-7f63-8327-320db7e01853",
@@ -362,12 +371,6 @@
   "rule_1": "SUPERSEDED by relative_flag_margin 3 (PR #1, adopted 13:00)",
   "status": "part (2) ADOPTED as prereg stage2 (13:50); part (1) superseded",
   "unchanged": "harm rule, lock rule, transfer guard (public SELECT), gate tests, L_keep 20"
- },
- "proposed_d3_hybrid": {
-  "at": "2026-11-28T14:26",
-  "status": "PROPOSED, pending Sime\u00f3n's word; written before any family verdict was read",
-  "tier1": "any fork that passes Holm (family alpha 0.05) ships (the best by gate EUR if several)",
-  "tier2": "only if no fork passes tier 1, at the 15:20 decision: the fork with the highest posterior P(true gain > 0) ships if P >= 0.80 under the skeptical empirical prior (normal, mean -20, SD 37 EUR per run, from 37 past candidates, BOTTLENECKS-AND-ROI.md section 7; likelihood: mean EUR difference per pair with its cluster-bootstrap SE by test), AND no decide.py ROLLBACK, AND 0 discount_over_max, AND public SELECT not below the arm, AND own SELECT English not below the arm; otherwise v15 stays"
  },
  "proposed_d5": {
   "at": "2026-11-28T13:45",

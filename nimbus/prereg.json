@@ -50,6 +50,11 @@
    "at": "2026-11-28T12:40",
    "change": "v1 stand-in for own LOCK and known-answer runs = v1-own-2 (01a221ee-2b91), replacing v1-own (01a221de-c43a)",
    "why": "v1-own lacks OWN-N13..N20 and OT-09..18; same v1 agent, verified tests-only diff"
+  },
+  {
+   "at": "2026-11-28T12:58",
+   "change": "O-60..O-69 (batch 4, English, PR #11) split by the hash rule (5 own SELECT, 5 own LOCK)",
+   "why": "public-class buyers written by BUYERS without coach results; tests-only merge on the live head"
   }
  ],
  "created_at": "2026-11-28T10:43:16",
@@ -116,7 +121,12 @@
    "01a221d4-ff64-7705-b3ac-d03771699497",
    "01a221d5-3a9a-7614-89c8-20039d6ec15e",
    "01a221d5-76cd-7937-bb45-f095272d42ba",
-   "01a221d5-8a19-7031-a330-aa2ba665b4c0"
+   "01a221d5-8a19-7031-a330-aa2ba665b4c0",
+   "01a221f2-b1eb-7a95-9e56-c7131ec6aef0",
+   "01a221f2-c6e5-7e39-b0b1-096224037e83",
+   "01a221f2-d9f8-7e23-9288-54292e6e4cc2",
+   "01a221f2-edbb-7a57-a7fa-c2ae19613896",
+   "01a221f3-26b9-7348-b641-ca96779ae44a"
   ],
   "SELECT": [
    "01a221bb-3f1c-711a-a6b8-2becf53c221e",
@@ -164,11 +174,16 @@
    "01a221d5-267c-7a27-93dd-571d7f6b125b",
    "01a221d5-4dac-72af-95ad-0ceb706405ba",
    "01a221d5-6171-7aff-a344-64a7d9b1f3bf",
-   "01a221d5-9cb8-790f-abb3-a6ec67d85916"
+   "01a221d5-9cb8-790f-abb3-a6ec67d85916",
+   "01a221f2-8971-775b-b47e-5e9d0aa5a2ef",
+   "01a221f2-9d30-7c5b-9f4c-b04022077fb6",
+   "01a221f3-024f-7dd4-9d2b-96628183e24b",
+   "01a221f3-1535-782c-8ddc-92c42b3befe2",
+   "01a221f3-387f-71f8-a659-2c700539e03f"
   ]
  },
  "own_added_at": "2026-11-28T11:48:04",
- "own_sha256": "59924ff6a44a2a6c4a79176b1de2e7a30938dbfca674b0dbabff21bdf29e22ac",
+ "own_sha256": "a8482c1bf67f677f37553b93022a2a83e8a16383ee2065c8d72c9714a3c29bc1",
  "own_text_changed": {
   "at": "2026-11-28T12:12",
   "rule": "runs of these tests made before 12:12 (old text) are not paired with runs after it; O-28/O-31 champion runs are re-measured on the new text before race 6",

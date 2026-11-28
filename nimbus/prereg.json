@@ -80,6 +80,11 @@
    "at": "2026-11-28T13:17",
    "change": "concurrent champion arm: v6 itself (branch tests-staging, compare_commits champ-v6 -> tests-staging = tests only) runs the r11/r12 test list (33 gate \u00d73 + TRAIN \u00d72) at the same time as r11-disc-default and r12-fit; r11 and r12 are decided against runs/nimbus/tests-staging, not against the older development-branch runs. decide.py(development-branch, tests-staging) is reported as a drift check (v6 then vs v6 now); it changes no past verdict",
    "why": "every candidate decided today lost EUR against champion runs made 11:00-12:30 under lighter platform load; a concurrent arm removes any time or load drift from the comparison. Written before any r11, r12 or tests-staging run was read"
+  },
+  {
+   "at": "2026-11-28T13:17",
+   "change": "r6-nofees (positive gate EUR in race 6, CI [-65, +110]) is re-measured FRESH: 29 on-model gate tests it carries \u00d73, saved under runs/nimbus/coach/r6-nofees-s2, at the same time as the concurrent v6 arm (runs/nimbus/tests-staging); decided by decide.py on those fresh pairs only (race-6 screening runs never enter); if Sime\u00f3n adopts the stage-2 test, its permutation test is applied to these fresh pairs plus 3 more fresh repeats",
+   "why": "screening runs chose the candidate, so only fresh concurrent runs may confirm it"
   }
  ],
  "created_at": "2026-11-28T10:43:16",

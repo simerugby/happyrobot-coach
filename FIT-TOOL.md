@@ -1,7 +1,7 @@
 # recommend_plan · HappyRobot branch `carlos-fit-tool`
 
-Branch `carlos-fit-tool` (id 01a22235-7e7f-7da8-9475-7e5dcbff0e9b), forked from development-branch head 01a221f5 at 13:50, commit 01a22235-7e87-79ec-aff2-0f4b11ed9176. Not merged, not deployed, no adversarial run.
-`compare_commits` 01a221f5 -> 01a22235: tool `recommend_plan` added, node `Recommend plan` (Query Twin with SQL) added, `Prompt` modified. The Prompt entry is the new child tool only: no prompt edit was made and its preview reads the same on both commits (the full-text read is forbidden to this user: component.view).
+Branch `carlos-fit-tool` (id 01a22235-7e7f-7da8-9475-7e5dcbff0e9b), rebased at 14:29 onto ka-v15 (branch 01a2224a-3489, head 01a2224a-3497-7e48-8bce-1e26ec310f02) with no conflicts, commit 01a22258-b0e8-7eb4-96ad-01a22c1ed86a (replaces 01a22235-7e87, which sat on 01a221f5). Not merged, not deployed, no adversarial run.
+`compare_commits` 01a2224a-3497 -> 01a22258-b0e8: tool `recommend_plan` added, node `Recommend plan` (Query Twin with SQL) added, `Prompt` modified. The Prompt entry is the new child tool only: no prompt edit was made, its children are the three original tools plus recommend_plan, and its preview reads as on ka-v15 (the full-text read is forbidden to this user: component.view).
 
 Tool: `recommend_plan(fiber_mb, mobile_lines, unlimited_lines, tv, mesh, monthly_budget)`, silent, sync, result `rows[0]` = `result`, `highest_within_budget`, `cheapest_covering` (each plan_id, plan, extra_ids, list_monthly_fee), `note` ("List fees, not a quote. Call price_quote ... before you say any price.").
 Rule: one candidate per catalog plan whose fiber covers the need; spare lines are free; an extra line only when the plan's own lines fall short (at most one LINE_UNL and one LINE_30, because price_quote counts a repeated extra once); TV_PACK and MESH only when asked; a candidate with an extra line is dropped when a plan without it costs the same or less.

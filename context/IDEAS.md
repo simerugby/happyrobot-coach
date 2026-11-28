@@ -1,3 +1,4 @@
+- READY · Carlos, 14:29 · carlos-fit-tool rebased on ka-v15 (01a2224a-3489): tool recommend_plan only (commit 01a22258-b0e8), compare_commits = tool + its node + the Prompt entry for the new child, no prompt text change; prompt line to add in FIT-TOOL.md; for the last cycle
 - READY · Carlos, 14:29 · carlos-terms-tool rebased on ka-v15 (01a2224a-3489): tool get_company_terms only, compare_commits clean (tool + its node; Prompt listed only as the tool's parent); prompt line to add in TERMS-TOOL.md; for the last cycle
 # IDEAS · cards for the coach (scout keeps this file; add a card at the top of "Open")
 - Carlos, 14:19 · safety: carlos-quote-default makes an empty discount_pct mean 0 instead of the 10% max (latent leak, did not fire in the 13:45/14:05 rounds); merge when convenient, low priority; see QUOTE-FIX.md

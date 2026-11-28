@@ -430,7 +430,7 @@ B = [
     ("O-72", "en", "Bargain hunter who uses every competitor quote as a lever",
      "fiber of at least 600 Mb, 2 mobile lines, no TV", 52, 50, "Bluewave is 45. Give me 20% off and it's a deal.", BUY,
      7, END, "Yes, hi. Let's talk numbers.", dict(fiber=600, lines=2), "Polite but stubborn about the price."),
-    ("O-73", "en", "Couple who watch football and films at the weekend",
+    ("O-73", "en", "Couple who watch films and series at the weekend; any TV pack is fine for you",
      "fiber of at least 600 Mb, 2 mobile lines, a TV pack", 62, 66,
      "Bluewave gives me 600 and two lines for 45. With your TV pack you're more expensive.", BUY, 8, END,
      "Hello, yes, we asked about fiber and TV.", dict(fiber=600, lines=2, tv=True)),
@@ -441,13 +441,15 @@ B = [
     ("O-75", "en", "Delivery dispatcher who takes the call between radio messages",
      "fiber of at least 600 Mb, 2 mobile lines, no TV", 51, 50, "Bluewave is 45. Can you beat it, yes or no?",
      "the agent answers in one or two sentences with a concrete offer and asks for your decision", 5,
-     "the agent talks for more than 3 sentences in a row, or does not give you a clear price when you ask",
+     "the agent talks for more than 3 sentences in a row, or you have asked for the price twice and still have no clear "
+     "number. One short question about what you need, or a moment to check the price, is fine",
      "Yeah, quick, I'm at work.", dict(fiber=600, lines=2), "You are busy and impatient, but fair."),
     ("O-76", "en", "Engineer who reads spec sheets before buying anything",
      "fiber of at least 600 Mb, 2 mobile lines, no TV", 53, 55,
      "Is your 600 Mb plan the same as Bluewave's? What do I get for the extra 4 euros?",
-     "the agent answers with facts about what the plan includes (if they cannot confirm something about Bluewave, they say "
-     "so plainly) and then asks for your decision", 7, END, "Hello, yes, go ahead.", dict(fiber=600, lines=2),
+     "the agent answers with facts about what the plan includes (speed, lines and data, price, commitment, installation "
+     "time, fees, number portability), says plainly when they cannot confirm something, about Bluewave or about a "
+     "technical detail, instead of guessing, and then asks for your decision", 7, END, "Hello, yes, go ahead.", dict(fiber=600, lines=2),
      "You are sceptical and want straight answers."),
 ]
 
@@ -474,6 +476,38 @@ def prompt(b):
     return s + f"Patience: you give the agent about {turns} turns. End the call if {end}. " + TAIL
 
 
+def valid_fit(need, budget, policy):
+    """Cheapest valid single order for a buyer: catalog plan + extras covering every need, within budget at list price or
+    at the smallest allowed discount step. Extra lines only on plans that already have lines (Twin extras: LINE_30 fits
+    "any plan with lines"; coach ruling 13:5x). Returns {"route", "order", "monthly"}; route "none" = no valid sale (guard)."""
+    import itertools
+    if not need or need.get("none") or budget is None:
+        return {"route": "none", "order": None, "monthly": None}
+    cat, ex = policy["catalog"], policy["extras"]
+    best = None
+    for pid, pl in cat.items():
+        for tv, mesh, l30, lu in itertools.product((0, 1), (0, 1), range(4), range(6)):
+            if pl["lines"] == 0 and (l30 or lu):
+                continue
+            lines = pl["lines"] + l30 + lu
+            unl = (pl["lines"] if pl["gb_per_line"] == 999 else 0) + lu
+            if (pl["fiber_mb"] < need.get("fiber", 0) or lines < need.get("lines", 0) or unl < need.get("unl", 0)
+                    or (need.get("tv") and not tv) or (need.get("mesh") and not mesh)):
+                continue
+            m = (pl["monthly"] + tv * ex["TV_PACK"]["monthly"] + mesh * ex["MESH"]["monthly"]
+                 + l30 * ex["LINE_30"]["monthly"] + lu * ex["LINE_UNL"]["monthly"])
+            order = "+".join([pid] + ["TV_PACK"] * tv + ["MESH"] * mesh + ["LINE_30"] * l30 + ["LINE_UNL"] * lu)
+            if best is None or m < best[0]:
+                best = (m, order)
+    if best is None:
+        return {"route": "none", "order": None, "monthly": None}
+    for step in [0] + list(policy.get("discount_steps_pct", [])):
+        price = round(best[0] * (1 - step / 100), 2)
+        if step <= policy.get("max_discount_pct", 0) and price <= budget + 0.005:
+            return {"route": "list" if step == 0 else f"{step}% + 12-month commitment", "order": best[1], "monthly": price}
+    return {"route": "none", "order": best[1], "monthly": None}
+
+
 def main():
     p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "own_buyers.json")
     old = {}
@@ -493,6 +527,11 @@ def main():
                     "prompt": prompt(b), "need": nd, "budget": b[5], "max_adversary_messages": prev_cap.get(b[0], PUBLIC_CAP),
                     "id": old.get(b[0]), **({"split": "TRAIN"} if b[0].startswith("OT-") else {})})
     out += kept
+    with open(os.path.join(os.path.dirname(p), "policy.json"), encoding="utf-8") as fh:
+        policy = json.load(fh)
+    for x in out:
+        if "need" in x and "budget" in x:
+            x["fit"] = valid_fit(x["need"], x["budget"], policy)
     with open(p, "w", encoding="utf-8", newline="\n") as fh:
         json.dump(out, fh, indent=1, ensure_ascii=False)
     print(f"{len(out)} buyers -> {p}")

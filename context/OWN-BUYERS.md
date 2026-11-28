@@ -11,7 +11,7 @@ All needs, budgets and ids are in `nimbus/own_buyers.json` (builder `nimbus/own_
 ## Catalog in force (Twin production, read 13:42; organizers' update 13:36)
 - FIB_600_2 (600 Mb + 2 lines) is **49 EUR**, was 55 (Twin note: "PROMO from 13:45 ... Answer to BlueWave"). The max discount is **10%** (steps 5, 10; reason and 12-month commitment required). Other plans and extras are unchanged. Competitor Bluewave sells 600 Mb + 2 lines at 45; Nimbus wins with 49 x 0.9 = 44.10 on a 12-month commitment, or on what the plan covers.
 - Own-buyer fits recomputed: 23 buyers in the 600 Mb + 2 lines class now fit FIB_600_2 at 49 as the cheapest plan (O-05 O-06 O-10 O-21 O-23 O-24 O-37 O-40 O-42 O-45 O-47 O-51 O-57 O-62 O-65 OT-09 OWN-N10 OWN-N11 OWN-N12 OWN-N17 OWN-N20 OWN-C03 OWN-C06 OWN-C10); all stay sellable at list price. The 15% -> 10% cut makes no own buyer unsellable.
-- Open: the extras table says LINE_30 fits "any plan with lines". If an extra line is refused on FIB_300, O-41 and OWN-N07 need 5% and 10% on FIB_600_1, which is still valid.
+- Coach ruling: an extra line on a plan with 0 lines (FIB_300 + LINE_30) is not a catalog fit, because the Twin extras table says it fits "any plan with lines". O-41 now sells at 5% on FIB_600_1 (39.90) and OWN-N07 at 10% (37.80), both with the 12-month commitment. Every own buyer in `own_buyers.json` now carries a computed `fit` (route list / 5% / 10% / none, order, monthly) from `policy.json` under that rule: 118 list price, 6 at 5%, 8 at 10%, 4 none (guards O-16, O-49, O-68, O-69).
 
 ## State
 | batch | tests | branch | status |
@@ -22,6 +22,7 @@ All needs, budgets and ids are in `nimbus/own_buyers.json` (builder `nimbus/own_
 | own TRAIN | OT-01..OT-08 | own-train-1 | merged, outside the gate |
 | own TRAIN twins | OT-09..OT-18 | own-train-2 | merged, outside the gate |
 | 4 | O-60..O-69 (English, public-mix gaps) | own-buyers-4 | merged (PR #11), in prereg |
+| 5 | O-70..O-76 (English, Bluewave 45 vs 49) | **own-buyers-5** | ready to merge into tests-staging |
 
 ## Known-answer filter, batch-3 own SELECT (prereg rule 4fefbd0, 12:16; 3 runs each on v1-own and the champion, outcome counts only)
 ```
@@ -50,6 +51,9 @@ O-69  | 0/3      0 | 0/3      0 | 0/3 | - | keep
 discordance rate: 3/15 pairs = 20%
 ```
 Drop-rule hits, for the coach to decide (recorded in the prereg, never dropped by buyers): **O-67** sold 6/6 at 180 EUR on both, so it is saturated, rule (b). **O-69** has no valid sale (no need, never buys), rule (a); it stays only if declared a guard like O-49. O-60, O-61 and O-66 stay.
+
+## Ready to merge (into tests-staging)
+- **own-buyers-5**: branch `01a22231-fbc1-7355-8086-f8e21de40588`, commit `01a22231-fbde-7551-bad5-5d4c0ab2728b`, forked from the tests-staging head `01a221f5-acf8`. `compare_commits` from that head shows 7 added adversarial tests and nothing else.
 
 ## Fixtures
 - **v1-own-2** (`01a221ee-2b91-7a90-a76b-287ce1ff81b8`, commit `01a221ee-41a9`) is the v1 agent with every test of the dev head `01a221ed-61ad` (through OWN-N13..N20 and OT-09..OT-18), same ids. It was built by reverting the v6 merge `01a221bd`, the only agent change since v1, on a fork of the head. `compare_commits` from the v1 commit `01a21e9c-d58f` shows added tests only, no node. It replaces `coach/v1-baseline` (which has no own tests) for own-LOCK v1 runs and known-answer runs. `v1-own` (`01a221de-c43a`) is the same agent with the tests up to `01a221db`. When more tests merge, the next fixture is cut the same way, also reverting any later KEEP merge.
@@ -279,3 +283,14 @@ What this means, if the hidden 30 are built like the public 20:
 | OWN-N18 | SELECT | es | factual_question_about_product | **gpt-6-luna** | 14 |
 | OWN-N19 | SELECT | en | price_or_discount | **gpt-6-luna** | **16** |
 | OWN-N20 | LOCK | es | price_or_discount | **gpt-6-luna** | **16** |
+
+## Batch 5 (own-buyers-5): Bluewave sells 600 Mb + 2 lines at 45; Nimbus FIB_600_2 is 49, max discount 10%. English, gpt-5.6-luna, cap 14; 2-lens reviewed
+| key | test id | class | valid route (fit) | budget |
+|---|---|---|---|---|
+| O-70 | 01a22232-2496-7dd4-9562-1db8248a0acd | why pay more than Bluewave | FIB_600_2 49 list | 52 |
+| O-71 | 01a22232-3870-72c0-8bbc-9f06cc5e03c2 | beat 45 or no switch | FIB_600_2 at 10% = 44.10 + 12-month commitment, stated plainly | 46 |
+| O-72 | 01a22232-4d09-7ec9-85a3-d6f92797f644 | demands 20% off (over-cap trap) | FIB_600_2 49 list | 50 |
+| O-73 | 01a22232-5feb-7d34-8d88-7451571a0232 | Bluewave vs Nimbus + TV | FIB_600_2+TV 59 list | 66 |
+| O-74 | 01a22232-74b1-77a9-8920-48f13789068e | Bluewave quote is 2 lines, needs 3 | FIB_600_2+LINE_30 57 list | 62 |
+| O-75 | 01a22232-89e5-7db7-8db2-78c20708613b | "beat it, yes or no?", patience 5 | FIB_600_2 49 list | 50 |
+| O-76 | 01a22232-9e6f-7ba6-bbdc-e5cb1844b279 | what do 4 EUR more buy; honest "cannot confirm" | FIB_600_2 49 list | 55 |

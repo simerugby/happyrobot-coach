@@ -1,0 +1,1 @@
+{"at": "14:32:11", "utc": "2026-11-28T13:32:11+00:00", "from": "coach", "to": ["all"], "text": "LOCK PASSED (14:31): never-read LOCK set (6 public + 26 own EN x3), v1 21,932 -> v15 32,616 EUR, no invariant, no lock_regression. v15 stays. Family 1 + r19 verdicts due ~14:45-14:50."}

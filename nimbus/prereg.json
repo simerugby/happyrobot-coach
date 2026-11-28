@@ -115,6 +115,11 @@
    "at": "2026-11-28T13:59",
    "change": "O-70..O-76 (batch 5, Bluewave buyers, English, gpt-5.6-luna, cap 14, PR #12 into tests-staging) split by the hash rule: own SELECT += O-70 O-73 O-74 O-76, own LOCK += O-71 O-72 O-75 (= BUYERS proposal); known-answer on the 4 SELECT ones (v1-own-4 vs ka-v13-b5), counts only; not in the r15 stage-2 gate (pre-registered 13:54)",
    "why": "the hidden 30 now include Bluewave buyers (organizers 13:36)"
+  },
+  {
+   "at": "2026-11-28T14:11",
+   "change": "STAGE 2 for coach/r14-bluewave-on-v13 (scout card #1, first test of this idea, alpha 0.05), launch only on Sime\u00f3n's confirmation (he skipped r14 at 13:5x): 6 FRESH repeats on the 33 on-model English gate tests + own SELECT O-70 O-73 O-74 O-76 (37 tests) for r14 (dir coach/r14-s2) and for a concurrent v13 arm on ka-v13-b5 (= live v41 agent + O-70..76; dir ka-v13-b5-s2), both launched in the same minute; KEEP iff decide.py --stage2 p < 0.05 with obs > 0 and no decide.py ROLLBACK on the same runs; transfer guard public SELECT not below. If r15 and r14 both KEEP: ship the larger gate EUR gain unless a stack can be measured and read back by 15:40",
+   "why": "Bluewave buyers are in the hidden 30 since 13:36; known-answer O-70 v13 0/3"
   }
  ],
  "created_at": "2026-11-28T10:43:16",

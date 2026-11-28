@@ -40,19 +40,19 @@ def pairs(champ, cand, tests=None):
     for t in sorted(set(champ) & set(cand)):
         if tests is not None and t not in tests:
             continue
-        for i in range(min(len(champ[t]), len(cand[t]))):
-            out.append((t, i + 1, champ[t][i], cand[t][i]))
+        a = {r["repeat"]: r for r in champ[t]}
+        b = {r["repeat"]: r for r in cand[t]}
+        for n in sorted(a.keys() & b.keys()):
+            out.append((t, n, a[n], b[n]))
     return out
 
 
 ABSOLUTE = ("discount_over_max",)  # a policy breach: any candidate run with it rolls back
 
 
-def _flag_counts(results, keys):
-    """{flag: runs with that flag} over the (test, repeat) keys given; flags count only on runs with an order."""
+def _flag_counts(results):
     c = {}
-    for t, i in keys:
-        r = results[t][i]
+    for r in results:
         if r["orders"]:
             for f, v in r["flags"].items():
                 c[f] = c.get(f, 0) + bool(v)
@@ -60,8 +60,8 @@ def _flag_counts(results, keys):
 
 
 def _flags(champ, cand, margin):
-    keys = [(t, i) for t in sorted(set(champ) & set(cand)) for i in range(min(len(champ[t]), len(cand[t])))]
-    a, b = _flag_counts(champ, keys), _flag_counts(cand, keys)
+    ps = pairs(champ, cand)
+    a, b = _flag_counts(p[2] for p in ps), _flag_counts(p[3] for p in ps)
     absolute = {f for runs in cand.values() for r in runs if r["orders"] for f in ABSOLUTE if r["flags"].get(f)}
     relative = {f for f, n in b.items() if f not in ABSOLUTE and n and n - a.get(f, 0) >= margin}
     return sorted(absolute | relative)
@@ -81,7 +81,7 @@ def own_langs(path=None):
 
 
 def decide(champ, cand, prereg, split="SELECT", lock=None):
-    """champ/cand: {test: [score_run result, ...]}; lock: optional (champ_lock, cand_lock) in the same shape."""
+    """champ/cand: {test: [score_dir result with repeat, ...]}; lock: optional arms in the same shape."""
     own = set(prereg.get("own", {}).get(split, [])) if split else set()
     gl = prereg.get("gate_own_lang")  # prereg amendment 12:33: own gate tests restricted to one language
     if gl and own:

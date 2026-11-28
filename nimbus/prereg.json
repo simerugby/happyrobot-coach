@@ -70,6 +70,11 @@
    "at": "2026-11-28T13:40",
    "change": "known-answer filter on batch 4 (v1-own-3 vs v6, 3 each, outcome counts only): O-67 dropped by rule (b) (3/3 at 180 EUR on both), added to gate_exclude; O-69 has no valid sale (rule a) and is declared an invariant guard like O-49 (catches an order pushed on a no-need buyer); O-60, O-61, O-66 stay",
    "why": "filter rule of 12:20, applied blind to every candidate"
+  },
+  {
+   "at": "2026-11-28T14:05",
+   "change": "rule 1: a relative invariant flag rolls back only when candidate - champion flagged paired runs >= relative_flag_margin = 3; discount_over_max is checked on every candidate order, paired or not; pairs are matched by repeat number (PR #1, Carlos, merged on Sime\u00f3n's order, commit 0b8ab79)",
+   "why": "A/A on champ-v6-r5 (200 splits): margin 1 false ROLLBACK 38%, margin 3 false ROLLBACK 0% and false KEEP 0%; adopted before any race 6-10 verdict was computed"
   }
  ],
  "created_at": "2026-11-28T10:43:16",
@@ -243,10 +248,11 @@
   "at": "2026-11-28T13:55",
   "evidence": "python -I nimbus/aa.py (200 random half-splits of v6 runs, ~55 pairs each, all tests): decide.py false ROLLBACK 42.0% (invariant:price_mismatch 84/200), false KEEP 0.0%; KEEP power +1/+2/+3 sales per 20 buyers 1.0/6.0/12.0%. Sign test on price_mismatch-discordant pairs: false ROLLBACK 0.0%. Sign-flip permutation by test on mean EUR difference: false KEEP 4.5%, power 20.0/46.5/77.0%.",
   "keep": "KEEP = decide.py KEEP as now, OR stage 2: the best screened candidate gets 6 fresh gate repeats with a concurrent v6 arm (screening runs never enter stage 2); KEEP if the one-sided sign-flip permutation test by test on the mean EUR difference gives p < 0.05 and decide.py on the fresh runs shows no ROLLBACK (harm, discount_over_max, amended rule 1). One stage-2 test per race.",
-  "rule_1": "discount_over_max stays absolute (any candidate run -> ROLLBACK). Other invariant flags: ROLLBACK only if a one-sided exact sign test on pairs where exactly one arm ordered with that flag gives p < 0.05 (replaces 'more flagged pairs than the champion', which rolls v6 back against itself 42% of the time).",
-  "status": "PROPOSED, not active: needs Sime\u00f3n's yes; written before any race 6-10 verdict was computed",
+  "rule_1": "SUPERSEDED by relative_flag_margin 3 (PR #1, adopted 14:05)",
+  "status": "part (2) stage-2 KEEP still PROPOSED, needs Sime\u00f3n's yes; part (1) superseded",
   "unchanged": "harm rule, lock rule, transfer guard (public SELECT), gate tests, L_keep 20"
  },
+ "relative_flag_margin": 3,
  "seed": 20261128,
  "splits": {
   "LOCK": [

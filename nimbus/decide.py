@@ -136,6 +136,27 @@ def decide(champ, cand, prereg, split="SELECT", lock=None):
     return out("CONTINUE", "need_pairs")
 
 
+def stage2(champ, cand, prereg, split="SELECT", n_perm=20000):
+    """Stage-2 check on FRESH concurrent runs (prereg proposed_amendment part 2, active only on Simeón's yes):
+    one-sided sign-flip permutation test by whole test on the summed EUR difference over the gate pairs, plus the
+    decide() verdict on the same runs, which must not be a ROLLBACK. KEEP when p < 0.05 and no ROLLBACK."""
+    import random
+    v = decide(champ, cand, prereg, split)
+    gate = set(v["per_test_sign"])
+    diffs = []
+    for t in sorted(gate):
+        ps = [p for p in pairs(champ, cand, {t}) if p[2]["sold"] is not None and p[3]["sold"] is not None]
+        if ps:
+            diffs.append(sum(p[3]["value_eur"] - p[2]["value_eur"] for p in ps))
+    obs = sum(diffs)
+    rng = random.Random(SEED)
+    hits = sum(1 for _ in range(n_perm) if sum(x if rng.random() < 0.5 else -x for x in diffs) >= obs) if diffs else n_perm
+    p = (hits + 1) / (n_perm + 1)
+    keep = p < 0.05 and obs > 0 and v["decision"] != "ROLLBACK"
+    return {"stage2_p": p, "stage2_obs_eur": obs, "stage2_tests": len(diffs), "decide": v["decision"],
+            "decide_reason": v["reason"], "stage2": "KEEP" if keep else "NO_KEEP"}
+
+
 def main(argv=None):
     import argparse
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -146,11 +167,18 @@ def main(argv=None):
     ap.add_argument("--lock", nargs=2, metavar=("CHAMP_LOCK_DIR", "CAND_LOCK_DIR"))
     ap.add_argument("--fields")
     ap.add_argument("--policy")
+    ap.add_argument("--stage2", action="store_true", help="stage-2 permutation check on fresh concurrent runs")
     a = ap.parse_args(argv)
     with open(a.prereg, encoding="utf-8") as fh:
         prereg = json.load(fh)
     F, P = score.load_fields(a.fields), score.load_policy(a.policy)
     champ, cand = score.score_dir(a.champion_dir, F, P), score.score_dir(a.candidate_dir, F, P)
+    if a.stage2:
+        s = stage2(champ, cand, prereg, a.split)
+        print(json.dumps(s, sort_keys=True))
+        print(f"STAGE2 {s['stage2']} p={s['stage2_p']:.4f} eur_diff={s['stage2_obs_eur']:+.0f} over {s['stage2_tests']} tests; "
+              f"decide {s['decide']} {s['decide_reason']}")
+        return 0
     lock = (score.score_dir(a.lock[0], F, P), score.score_dir(a.lock[1], F, P)) if a.lock else None
     v = decide(champ, cand, prereg, a.split, lock)
     print(json.dumps(v, sort_keys=True))

@@ -139,6 +139,11 @@ class Decide(unittest.TestCase):
         v = decide.decide(*self.arms(0, 518), PRE)
         self.assertEqual((v["decision"], v["m"], v["k"]), ("KEEP", 18, 18))
 
+    def test_stage2_keeps_a_clear_win_and_not_a_tie_or_harm(self):
+        self.assertEqual(decide.stage2(*self.arms(0, 518), PRE, n_perm=2000)["stage2"], "KEEP")
+        self.assertEqual(decide.stage2(*self.arms(100, 100), PRE, n_perm=2000)["stage2"], "NO_KEEP")
+        self.assertEqual(decide.stage2(*self.arms(518, 0), PRE, n_perm=2000)["stage2"], "NO_KEEP")
+
     def test_rollback_on_clear_harm(self):
         self.assertEqual(decide.decide(*self.arms(518, 0), PRE)["decision"], "ROLLBACK")
 

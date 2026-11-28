@@ -144,6 +144,14 @@ class Decide(unittest.TestCase):
         self.assertEqual(decide.stage2(*self.arms(100, 100), PRE, n_perm=2000)["stage2"], "NO_KEEP")
         self.assertEqual(decide.stage2(*self.arms(518, 0), PRE, n_perm=2000)["stage2"], "NO_KEEP")
 
+    def test_scaled_flag_margin(self):
+        # 18 paired runs with an order: 5% -> ceil(0.9) = 1, so the floor of 3 still decides
+        champ, cand = self.arms(500, 500)
+        for t in ("a", "b", "c"):
+            cand[t][0]["flags"]["price_mismatch"] = True
+        self.assertEqual(decide._flags(champ, cand, 3, 5), ["price_mismatch"])
+        self.assertEqual(decide._flags(champ, cand, 3, 50), [])  # 50% of 18 -> margin 9
+
     def test_rollback_on_clear_harm(self):
         self.assertEqual(decide.decide(*self.arms(518, 0), PRE)["decision"], "ROLLBACK")
 

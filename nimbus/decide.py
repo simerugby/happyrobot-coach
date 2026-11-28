@@ -59,9 +59,13 @@ def _flag_counts(results):
     return c
 
 
-def _flags(champ, cand, margin):
+def _flags(champ, cand, margin, margin_pct=0):
+    """margin_pct (prereg relative_flag_margin_pct, D4 Simeón 13:5x): the margin is max(margin, ceil(pct% of paired runs
+    where either arm ordered)), so it scales with race size (full-size A/A: margin 3 false ROLLBACK 10.5%, scaled 0.0%)."""
     ps = pairs(champ, cand)
     a, b = _flag_counts(p[2] for p in ps), _flag_counts(p[3] for p in ps)
+    n_order = sum(1 for p in ps if p[2]["orders"] or p[3]["orders"])
+    margin = max(margin, -(-margin_pct * n_order // 100))
     absolute = {f for runs in cand.values() for r in runs if r["orders"] for f in ABSOLUTE if r["flags"].get(f)}
     relative = {f for f, n in b.items() if f not in ABSOLUTE and n and n - a.get(f, 0) >= margin}
     return sorted(absolute | relative)
@@ -115,7 +119,7 @@ def decide(champ, cand, prereg, split="SELECT", lock=None):
     if lock:
         champ_all.update({"LOCK:" + t: rs for t, rs in lock[0].items()})
         cand_all.update({"LOCK:" + t: rs for t, rs in lock[1].items()})
-    bad = _flags(champ_all, cand_all, prereg.get("relative_flag_margin", 3))
+    bad = _flags(champ_all, cand_all, prereg.get("relative_flag_margin", 3), prereg.get("relative_flag_margin_pct", 0))
     if bad:
         return out("ROLLBACK", "invariant:" + bad[0])
     if lock:

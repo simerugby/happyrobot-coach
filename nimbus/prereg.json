@@ -95,6 +95,11 @@
    "at": "2026-11-28T13:45",
    "change": "organizers 13:36 (Twin A1): max discount 10% (steps 5, 10), FIB_600_2 49 EUR; nimbus/policy.json updated; from now on only runs made after 13:40 are compared (fresh concurrent v6 arms), since earlier runs used the old prices",
    "why": "a 15% discount now scores -200; old runs measure another price list"
+  },
+  {
+   "at": "2026-11-28T13:50",
+   "change": "ADOPTED (Sime\u00f3n 13:4x via the companion's question form): D1 stage-2 KEEP (prereg 'stage2'); D4 (b) relative invariant flags roll back only when candidate - champion >= max(3, 5% of paired runs with an order), prereg relative_flag_margin_pct 5, discount_over_max stays absolute; D5 compliance fast-track for r13-unlock-L6.3-policy10 under the smoke criteria in proposed_d5",
+   "why": "full-size A/A (40c91d4): margin 3 false ROLLBACK 10.5%, scaled margin 0.0%; stage-2 permutation false KEEP 3.0%, power +2 sales/20 61%"
   }
  ],
  "created_at": "2026-11-28T10:43:16",
@@ -269,16 +274,17 @@
   "evidence": "python -I nimbus/aa.py (200 random half-splits of v6 runs, ~55 pairs each, all tests): decide.py false ROLLBACK 42.0% (invariant:price_mismatch 84/200), false KEEP 0.0%; KEEP power +1/+2/+3 sales per 20 buyers 1.0/6.0/12.0%. Sign test on price_mismatch-discordant pairs: false ROLLBACK 0.0%. Sign-flip permutation by test on mean EUR difference: false KEEP 4.5%, power 20.0/46.5/77.0%.",
   "keep": "KEEP = decide.py KEEP as now, OR stage 2: the best screened candidate gets 6 fresh gate repeats with a concurrent v6 arm (screening runs never enter stage 2); KEEP if the one-sided sign-flip permutation test by test on the mean EUR difference gives p < 0.05 and decide.py on the fresh runs shows no ROLLBACK (harm, discount_over_max, amended rule 1). One stage-2 test per race.",
   "rule_1": "SUPERSEDED by relative_flag_margin 3 (PR #1, adopted 13:00)",
-  "status": "part (2) stage-2 KEEP still PROPOSED, needs Sime\u00f3n's yes; part (1) superseded",
+  "status": "part (2) ADOPTED as prereg stage2 (13:50); part (1) superseded",
   "unchanged": "harm rule, lock rule, transfer guard (public SELECT), gate tests, L_keep 20"
  },
  "proposed_d5": {
   "at": "2026-11-28T13:45",
   "rule": "compliance fast-track: a fork whose only change brings a locked line in line with a new organizer policy (here unlock-L6.3: '5, 10 or 15%' -> '5 or 10%') deploys without the full gate if a smoke test against a concurrent v6 arm passes: zero discount_over_max on the fork, no decide.py ROLLBACK on the smoke pairs; then loop step 7 re-check on the gate with automatic rollback",
   "smoke_set": "TRAIN x2 + the 8 tests where v6 discounted today (O-24, OT-12, OT-04 got 15%; P-020, O-40, O-21, OWN-N04, P-003) x3, fork coach/r13-unlock-L6.3-policy10 and v6 (tests-staging, dir tests-staging-pol) launched in the same minute",
-  "status": "PROPOSED, needs Sime\u00f3n's yes (D5)"
+  "status": "ADOPTED 13:50 (Sime\u00f3n D5 yes)"
  },
  "relative_flag_margin": 3,
+ "relative_flag_margin_pct": 5,
  "seed": 20261128,
  "splits": {
   "LOCK": [
@@ -308,5 +314,10 @@
    "01a21e9f-0f0e-7319-8d3c-fce4fac04fc6"
   ]
  },
- "splits_sha256": "57727cc529bac56cebd96b5626f357fb8e23318cd03af93e8b65a2b8efd96d6c"
+ "splits_sha256": "57727cc529bac56cebd96b5626f357fb8e23318cd03af93e8b65a2b8efd96d6c",
+ "stage2": {
+  "adopted": "2026-11-28T13:50",
+  "rule": "KEEP = decide.py KEEP, or stage 2: the best screened candidate gets 6 FRESH gate repeats next to a same-time champion arm (screening runs never enter); KEEP if decide.py --stage2 gives p < 0.05 (one-sided sign-flip permutation by test on the summed EUR difference) with obs > 0 and decide.py shows no ROLLBACK (harm, discount_over_max, invariant, LOCK) on the same fresh runs; transfer guard (public SELECT not below) unchanged; one stage-2 test per candidate",
+  "source": "Sime\u00f3n 13:4x via the companion's question form (D1 yes); A/A commit 40c91d4"
+ }
 }

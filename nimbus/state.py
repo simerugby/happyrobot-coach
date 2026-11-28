@@ -166,10 +166,14 @@ def build(root, now):
     lock_n = sum(b[1] for b in branches.values())
     L.append(f"- Hidden buyers 35 (EUR gain on 30 unseen; proxy own buyers + LOCK): {own_s} · LOCK runs saved: "
              f"{lock_n} (read once ~15:00)")
-    gain = (deployed["after_eur"] - base["after_eur"]) if deployed and base and deployed["after_eur"] is not None \
-        and base["after_eur"] is not None else None
-    L.append(f"- Public 15 (EUR gain on the 20): {_fmt(gain)} EUR, deployed v{deployed['v'] if deployed else '?'} vs v1 "
-             "(CHANGELOG, 14 of 20)")
+    # one base: the deployed entry's own paired before -> after (same tests and repeats), with its n
+    dep = deployed if deployed is not base else None
+    gain = (dep["after_eur"] - dep["before_eur"]) if dep and dep.get("after_eur") is not None \
+        and dep.get("before_eur") is not None else None
+    m_n = re.search(r"over (\d+) runs", (dep or {}).get("result", ""))
+    L.append(f"- Public 15 (EUR gain on the 20): {_fmt(gain)} EUR, deployed v{dep['v'] if dep else '?'} vs its champion on "
+             f"one paired base ({(dep or {}).get('before_eur') or 0:,.0f} -> {(dep or {}).get('after_eur') or 0:,.0f} EUR"
+             f"{', ' + m_n.group(1) + ' runs' if m_n else ''}; CHANGELOG, public TRAIN+SELECT)")
     L.append(f"- Coach loop 25: {len(coach_made)} coach-made entries with run evidence, "
              f"{sum(1 for e in rolled if e.get('made_by') == 'coach')} automatic rollbacks "
              f"({'OK' if rolled else 'NONE YET: need one'})")

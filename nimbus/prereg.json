@@ -45,6 +45,11 @@
    "at": "2026-11-28T12:37",
    "change": "OWN-N13..N20 (Nacho batch 2, PR #10) split by the hash rule (4 own SELECT, 4 own LOCK)",
    "why": "catalog-grid buyers written without coach results; rebased tests-only merge"
+  },
+  {
+   "at": "2026-11-28T12:40",
+   "change": "v1 stand-in for own LOCK and known-answer runs = v1-own-2 (01a221ee-2b91), replacing v1-own (01a221de-c43a)",
+   "why": "v1-own lacks OWN-N13..N20 and OT-09..18; same v1 agent, verified tests-only diff"
   }
  ],
  "created_at": "2026-11-28T10:43:16",
@@ -55,10 +60,11 @@
   "rule": "each own-SELECT-bound test runs 3x on v1-own and 3x on the champion before its first race, blind to every candidate, outcome counts only; it is dropped if and only if (a) no catalog plan+extras covers its need within budget at <=15% discount (declared invariant guards exempt: O-49), or (b) it sold 6/6 with identical EUR on both branches. 0/6 tests stay. Own-LOCK-bound tests are never run before LOCK.",
   "v1_own": "dev head with the agent reverted to v1 (prompt, first message, tool descriptions); accepted only if compare_commits vs coach/v1-baseline shows tests and nothing else; never merged; stands in for coach/v1-baseline in loop step 9",
   "v1_own_branch": {
-   "commit": "01a221de-d42f-76a2-8648-fd1fe1a0c6a5",
-   "id": "01a221de-c43a-770d-bdb3-d633834dfc81",
+   "commit": "01a221ee-41a9-716a-9356-fc3972902300",
+   "id": "01a221ee-2b91-7a90-a76b-287ce1ff81b8",
+   "name": "v1-own-2",
    "never_merge": true,
-   "verified": "2026-11-28T12:22 by the coach: compare_commits from v1 01a21e9c-d58f lists only adversarial tests, no node"
+   "verified": "2026-11-28T12:40 by the coach: compare_commits from v1 01a21e9c-d58f to 01a221ee-41a9 lists only adversarial tests (O-01..O-59, OT-01..OT-18, OWN-C01..C12, OWN-N01..N20), no node"
   }
  },
  "lock_rule": "LOCK never read; run twice only: ~15:00 champion vs v1, then the final health check",

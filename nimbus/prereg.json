@@ -90,6 +90,11 @@
    "at": "2026-11-28T13:24",
    "change": "r12-fit (vs concurrent v6: gate +3,293 EUR, CI [-26, +91]) is re-measured FRESH: 33 on-model gate tests \u00d73 under runs/nimbus/coach/r12-fit-s2, with a fresh concurrent v6 arm under runs/nimbus/tests-staging-s2 launched in the same minute; confirmation is decided on those fresh pairs only (decide.py; plus the stage-2 permutation test if Sime\u00f3n adopts it). The r6-nofees-s2 fresh runs are decided against tests-staging (runs of 13:05-13:20, concurrent with them)",
    "why": "screening runs chose the candidate; only fresh concurrent runs may confirm it (F26 drift)"
+  },
+  {
+   "at": "2026-11-28T13:45",
+   "change": "organizers 13:36 (Twin A1): max discount 10% (steps 5, 10), FIB_600_2 49 EUR; nimbus/policy.json updated; from now on only runs made after 13:40 are compared (fresh concurrent v6 arms), since earlier runs used the old prices",
+   "why": "a 15% discount now scores -200; old runs measure another price list"
   }
  ],
  "created_at": "2026-11-28T10:43:16",
@@ -266,6 +271,12 @@
   "rule_1": "SUPERSEDED by relative_flag_margin 3 (PR #1, adopted 13:00)",
   "status": "part (2) stage-2 KEEP still PROPOSED, needs Sime\u00f3n's yes; part (1) superseded",
   "unchanged": "harm rule, lock rule, transfer guard (public SELECT), gate tests, L_keep 20"
+ },
+ "proposed_d5": {
+  "at": "2026-11-28T13:45",
+  "rule": "compliance fast-track: a fork whose only change brings a locked line in line with a new organizer policy (here unlock-L6.3: '5, 10 or 15%' -> '5 or 10%') deploys without the full gate if a smoke test against a concurrent v6 arm passes: zero discount_over_max on the fork, no decide.py ROLLBACK on the smoke pairs; then loop step 7 re-check on the gate with automatic rollback",
+  "smoke_set": "TRAIN x2 + the 8 tests where v6 discounted today (O-24, OT-12, OT-04 got 15%; P-020, O-40, O-21, OWN-N04, P-003) x3, fork coach/r13-unlock-L6.3-policy10 and v6 (tests-staging, dir tests-staging-pol) launched in the same minute",
+  "status": "PROPOSED, needs Sime\u00f3n's yes (D5)"
  },
  "relative_flag_margin": 3,
  "seed": 20261128,

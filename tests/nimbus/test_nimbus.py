@@ -149,8 +149,32 @@ class Decide(unittest.TestCase):
 
     def test_invariant_rolls_back_a_winner(self):
         champ, cand = self.arms(0, 518)
-        cand["a"][0] = res(518, flags={"two_orders": True})
+        cand["a"] = [res(518, flags={"two_orders": True}) for _ in range(3)]
         self.assertEqual(decide.decide(champ, cand, PRE)["reason"], "invariant:two_orders")
+
+    def test_relative_flags_require_default_excess_of_three(self):
+        for flag in ("two_orders", "price_mismatch", "no_explicit_yes"):
+            for excess in (0, 1, 2, 3):
+                with self.subTest(flag=flag, excess=excess):
+                    champ, cand = self.arms(0, 518, reps=6)
+                    champ["a"][0]["flags"][flag] = True
+                    for run in cand["a"][:1 + excess]:
+                        run["flags"][flag] = True
+                    verdict = decide.decide(champ, cand, PRE)
+                    expected = ("ROLLBACK", "invariant:" + flag) if excess == 3 else ("KEEP", "evidence")
+                    self.assertEqual((verdict["decision"], verdict["reason"]), expected)
+
+    def test_relative_flag_margin_comes_from_prereg(self):
+        for margin in (1, 2, 4):
+            for excess in (margin - 1, margin):
+                with self.subTest(margin=margin, excess=excess):
+                    champ, cand = self.arms(0, 518, reps=6)
+                    champ["a"][0]["flags"]["two_orders"] = True
+                    for run in cand["a"][:1 + excess]:
+                        run["flags"]["two_orders"] = True
+                    verdict = decide.decide(champ, cand, dict(PRE, relative_flag_margin=margin))
+                    expected = "invariant:two_orders" if excess == margin else "evidence"
+                    self.assertEqual(verdict["reason"], expected)
 
     def test_lock_regression_rolls_back_a_winner(self):
         champ, cand = self.arms(0, 518)

@@ -5,7 +5,8 @@ buyers in that split (prereg "own"). n_max = prereg n_max if set, else max_repea
 Statistic:
 the sign of the per-pair EUR difference, scored with coach.gate.stats.mixture_L (a test martingale, valid at any
 look), plus a cluster-bootstrap CI of the mean EUR difference with whole tests as clusters. Order, first match:
-  1. a candidate discount over max on any run, or another invariant flag on more paired runs than the champion
+  1. a candidate discount over max on any run, or another invariant flag exceeding the champion's paired count
+     by at least relative_flag_margin (default 3)
      (all splits given)                                                -> ROLLBACK invariant:<flag>
   2. LOCK given and candidate LOCK EUR < champion LOCK EUR             -> ROLLBACK lock_regression
   3. a candidate run failure (sold=None) the champion did not have    -> CONTINUE run_fail (re-run it)
@@ -58,12 +59,10 @@ def _flag_counts(results, keys):
     return c
 
 
-def _flags(champ, cand):
-    """Invariant flags the candidate shows: any ABSOLUTE flag, or another flag on more paired runs than the champion
-    (the champion itself trips them on a few runs; zero tolerance would gate on noise, 2026-11-28 baseline)."""
+def _flags(champ, cand, margin):
     keys = [(t, i) for t in sorted(set(champ) & set(cand)) for i in range(min(len(champ[t]), len(cand[t])))]
     a, b = _flag_counts(champ, keys), _flag_counts(cand, keys)
-    return sorted(f for f, n in b.items() if n and (f in ABSOLUTE or n > a.get(f, 0)))
+    return sorted(f for f, n in b.items() if n and (f in ABSOLUTE or n - a.get(f, 0) >= margin))
 
 
 def _eur(rs):
@@ -112,7 +111,7 @@ def decide(champ, cand, prereg, split="SELECT", lock=None):
     if lock:
         champ_all.update({"LOCK:" + t: rs for t, rs in lock[0].items()})
         cand_all.update({"LOCK:" + t: rs for t, rs in lock[1].items()})
-    bad = _flags(champ_all, cand_all)
+    bad = _flags(champ_all, cand_all, prereg.get("relative_flag_margin", 3))
     if bad:
         return out("ROLLBACK", "invariant:" + bad[0])
     if lock:

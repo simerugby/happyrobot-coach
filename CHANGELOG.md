@@ -2,6 +2,14 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v38 · 13:23 · rolled back
+made by:  coach
+evidence: race 11, fork coach/r11-disc-default (tool description only) vs the CONCURRENT v6 arm (tests-staging, prereg 13:17), 113 paired runs
+change:   price_quote description: 'Gets the exact final_monthly_fee and setup_fee_due for one plan plus extras. Always pass discount_pct and setup_waived: 0 and false unless a discount or a setup waiver was agreed.'; discount_pct param description '0 unless a discount was agreed after a price objection'
+result:   public set (14 of 20: TRAIN+SELECT) 56/113 valued sales, 34,726 EUR -> 54/113 valued sales, 32,777 EUR, over 113 runs · own buyers own SELECT English 26,067 -> 24,715 EUR over 81 paired runs · regressions: P-003, P-004, P-010, P-018, O-13, O-15, O-23, O-26, O-40, O-59, O-66
+decided:  decide.py CONTINUE run_fail, gate 10 of 22 discordant won, CI [-66, +43] EUR per pair, point estimate below 0; stopped by the coach
+cost:     113 runs, 16 min
+
 ## v37 · 13:16 · rolled back
 made by:  coach
 evidence: race 6, fork coach/r6-tool-guards vs v6, 133 paired runs

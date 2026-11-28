@@ -10,8 +10,8 @@
 - Deployed: v6 (deployed 11:40), 29,914 EUR vs v1 13,161 EUR (20/42 valued sales, CHANGELOG v1) · rolled back: v17, v16, v15, v14, v13, v12, v11, v10, v9, v8, v7, v5, v4, v3, v2
 - Champion runs (development-branch): 68,308 EUR, 115 valued sales, 211 runs, 324 EUR/run
 - Candidate coach/r4-phase1: +3,437 EUR vs champion over 106 paired runs (65 sales / 106 runs) · IN FLIGHT
+- Candidate coach/r4-short: +2,842 EUR vs champion over 81 paired runs (46 sales / 81 runs) · IN FLIGHT
 - Candidate coach/v12-discovery: +2,634 EUR vs champion over 46 paired runs (55 sales / 72 runs) · IN FLIGHT
-- Candidate coach/r4-short: +1,432 EUR vs champion over 72 paired runs (43 sales / 72 runs) · IN FLIGHT
 
 ## Next actions (context/NEXT.md)
 
@@ -28,6 +28,6 @@
 - Orders with no `price_quote` score 0, though the Northstar passes · `price_quote` accepts any discount · Setup fee waived without being asked
 
 ## Last commits
+- d1ee370 12:10 buyers: own-buyers-3 (O-43..O-59 + 7 fixed batch-2 tests after 2-lens review) and own-train-1 (O
+- 62e6c18 12:10 nimbus: race 4 logged (5 rolled back with evidence); finding 19 (why race 4 lost); race 5 runnin
 - 48103f7 12:05 scout: IDEAS batch 1 (doubt-phrased answers 25/192 vs 200/260, hand-the-exit sentence, surplus-l
-- 4d2c516 12:04 nimbus: race.py names own buyers
-- 50f8923 12:03 nimbus: LOCKED.md, v6's six proven lines (ratchet)

@@ -323,5 +323,100 @@
     "avg": 603
    }
   ]
+ },
+ {
+  "round_time": "12:53",
+  "version": "v6",
+  "note": "same agent v6; the board re-scores every round (our value moved 7,809 -> 7,827 -> 8,280 -> 7,620 -> 7,694 within 12:49-12:53 with no deploy)",
+  "teams": [
+   {
+    "team": "Team 01",
+    "rank": 7,
+    "eur": 6109,
+    "orders": 10,
+    "conv": 45,
+    "avg": 679
+   },
+   {
+    "team": "Team 02",
+    "rank": 9,
+    "eur": 5309,
+    "orders": 9,
+    "conv": 40,
+    "avg": 664
+   },
+   {
+    "team": "Team 03",
+    "rank": 5,
+    "eur": 6484,
+    "orders": 11,
+    "conv": 55,
+    "avg": 589
+   },
+   {
+    "team": "Team 04",
+    "rank": 6,
+    "eur": 6348,
+    "orders": 13,
+    "conv": 60,
+    "avg": 529
+   },
+   {
+    "team": "Team 05",
+    "rank": 11,
+    "eur": 3067,
+    "orders": 10,
+    "conv": 25,
+    "avg": 613
+   },
+   {
+    "team": "Team 06",
+    "rank": 1,
+    "eur": 8450,
+    "orders": 14,
+    "conv": 70,
+    "avg": 604
+   },
+   {
+    "team": "Team 07",
+    "rank": 10,
+    "eur": 4662,
+    "orders": 10,
+    "conv": 35,
+    "avg": 666
+   },
+   {
+    "team": "Team 08",
+    "rank": 4,
+    "eur": 7694,
+    "orders": 12,
+    "conv": 60,
+    "avg": 641
+   },
+   {
+    "team": "Team 09",
+    "rank": 2,
+    "eur": 8343,
+    "orders": 13,
+    "conv": 65,
+    "avg": 642
+   },
+   {
+    "team": "Team 10",
+    "rank": 3,
+    "eur": 7897,
+    "orders": 13,
+    "conv": 65,
+    "avg": 607
+   },
+   {
+    "team": "Team 11",
+    "rank": 8,
+    "eur": 6032,
+    "orders": 10,
+    "conv": 50,
+    "avg": 603
+   }
+  ]
  }
 ]

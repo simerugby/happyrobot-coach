@@ -8,10 +8,7 @@
 
 ## Now
 - Deployed: v41 (deployed 13:56), 16,854 EUR vs v1 13,161 EUR (20/42 valued sales, CHANGELOG v1) · rolled back: v40, v39, v38, v37, v36, v35, v34, v33, v32, v31, v30, v29, v28, v27, v26, v25, v24, v23, v22, v21, v20, v19, v18, v17, v16, v15, v14, v13, v12, v11, v10, v9, v8, v7, v5, v4, v3, v2
-- Champion runs (development-branch): 89,403 EUR, 143 valued sales, 290 runs, 308 EUR/run
-- Candidate coach/r4-phase1: +4,515 EUR vs champion over 106 paired runs (64 sales / 106 runs) · IN FLIGHT
-- Candidate coach/r6-nofees: +766 EUR vs champion over 149 paired runs (77 sales / 149 runs) · IN FLIGHT
-- Candidate champ-v6-r5: +324 EUR vs champion over 231 paired runs (122 sales / 235 runs) · IN FLIGHT
+- No candidate in flight
 
 ## Next actions (context/NEXT.md)
 
@@ -28,6 +25,6 @@
 - Orders with no `price_quote` score 0, though the Northstar passes · `price_quote` accepts any discount · Setup fee waived without being asked
 
 ## Last commits
+- 8503846 13:55 docs: FIT-TOOL.md, recommend_plan tool on HappyRobot branch carlos-fit-tool
+- 16ce380 13:55 state: v13 live
 - dd1450d 13:55 nimbus: v13 deployed (unlock-L6.3: discount 5 or 10%), read back cb3f36d = dev head; champ-v13
-- 10ff7ef 13:53 nimbus prereg: r15 stage 2 (6 fresh reps vs concurrent r13, alpha 0.025)
-- 1ee4b4e 13:53 leaderboard 13:45 round (after rule change): #3, 7,588 EUR, 55%; #1 Team 06 8,691

@@ -4,7 +4,7 @@ close rate (all worlds and price-and-terms feasible ones) and the buyers' walk r
 (seller_weak) 5-20%, seller_strong >= 40% on the same panel.
 
     python -I bench/calibrate.py [--sellers seller_weak,seller_strong] [--split SELECT] [--caps 8,20] [--adversaries M1,M2]
-                                 [--out runs/cal-<time>] [--resume] [--dry]
+                                 [--out runs/cal-<time>] [--resume] [--feasible-only] [--dry]
 
 --dry runs on coach.stubs (no model calls). Live runs use the claude CLI twin, capped host-wide by
 COACH_TWIN_PROCS (bench.procs). Writes <out>/calibration.json and one transcript per conversation.
@@ -72,6 +72,8 @@ def main(argv=None):
     ap.add_argument("--adversaries", default="claude-haiku-5-5", help="buyer models, comma-separated (the loop runs "
                     "claude-haiku-5-5,claude-sonnet-5-5: coach.loop.wiring.ADVERSARY_MODELS)")
     ap.add_argument("--out")
+    ap.add_argument("--feasible-only", action="store_true", help="skip infeasible (walk) worlds: they walk by "
+                    "construction; a panel holds at most coach.loop.panel.WALK_SHARE of them")
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--resume", action="store_true", help="reuse the ok transcripts already in --out")
     a = ap.parse_args(argv)
@@ -81,6 +83,8 @@ def main(argv=None):
     os.makedirs(os.path.join(out, "transcripts"), exist_ok=True)
     sim = ctx.sim("twin", p=None, seed="cal")
     worlds = ctx.worlds(a.split, 8 if a.dry else None)
+    if a.feasible_only:
+        worlds = [w for w in worlds if w.get("expect") != "walk"]
     caps = [int(c) for c in a.caps.split(",")]
     reqs, name_of = [], {}
     for i, name in enumerate(a.sellers.split(",")):

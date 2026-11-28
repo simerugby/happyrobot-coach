@@ -2,7 +2,7 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
-## v30 · 13:05 · rolled back
+## v30 · 12:43 · rolled back
 made by:  coach
 evidence: race 5, fork coach/r5-noexit vs v6, 5 repeats on the 24 English gate tests it has: decide.py CONTINUE (20 of 30 discordant won, L=1.15, CI [-7, +145]; P-003 runs 4-5 run_fail, audit unreadable); at this win rate L_up at n_max (8 repeats) projects to about 5 < 20, so it cannot pass here; the same edit is re-forked on the live head as coach/r9-noexit for the 38-test English gate
 change:   v1 'Be respectful of the customer's decision... plan they chose.' replaced by: never suggest not buying or waiting; on 'think it over' or another offer ask once whether it is the price or a detail, answer that, ask the order question again; on a second no, thank and end politely

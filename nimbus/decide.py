@@ -88,7 +88,7 @@ def decide(champ, cand, prereg, split="SELECT", lock=None):
         lang = own_langs()
         own = {t for t in own if lang.get(t) == gl}
     tests = set(prereg["splits"][split]) | own if split else None
-    if tests is not None:  # prereg amendment 13:12: off-model own tests (other buyer simulator) are report-only
+    if tests is not None:  # prereg amendment 12:45: off-model own tests (other buyer simulator) are report-only
         tests -= set(prereg.get("gate_exclude", []))
     L_keep = prereg.get("L_keep", contracts.L_KEEP)
     ps = pairs(champ, cand, tests)

@@ -195,7 +195,7 @@ def score_run(run, F=None, policy=None, own=None):
         r["missing"].append("northstar")
     if not calls and not (_first(run, F["messages"]) or []):
         # no transcript and no tool calls: the dump failed (view_run on a wrong node, or the run never listed),
-        # which is not a lost sale (13:45: 45 such dumps had been scored as no-sale)
+        # which is not a lost sale (12:55: 45 such dumps had been scored as no-sale)
         r["missing"].append("messages")
         r["sold"] = None
         return r

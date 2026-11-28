@@ -59,7 +59,8 @@ def main(argv=None):
     if os.path.exists(ob):
         lang = {x["id"]: x.get("lang") for x in json.load(open(ob, encoding="utf-8")) if x.get("id")}
     own_sel = set(pre.get("own", {}).get("SELECT", []))
-    own_en = {t for t in own_sel if lang.get(t) == "en"}
+    off = set(pre.get("gate_exclude", []))
+    own_en = {t for t in own_sel if lang.get(t) == "en"} - off
     own_es = {t for t in own_sel if lang.get(t) == "es"}
     best = None
     for c in a.candidates:
@@ -71,7 +72,7 @@ def main(argv=None):
               f"gate eur {v['champ_eur']:.0f} -> {v['cand_eur']:.0f} ci={[round(x) if x is not None else None for x in v['rev_ci']]}")
         print(f"   TRAIN+SELECT {before} -> {after} over {n} paired runs; worse: {', '.join(worse) or 'none'}")
         # report-only splits (prereg amendment 12:30): the hidden set is built like the public 20 (all English)
-        for label, ids in (("public TRAIN+SELECT", pub_ids), ("own SELECT English", own_en), ("own SELECT Spanish", own_es)):
+        for label, ids in (("public TRAIN+SELECT", pub_ids), ("own SELECT English", own_en), ("own SELECT Spanish", own_es), ("own SELECT off-model", own_sel & off)):
             b, a_, _, k = figures(champ, cand, ids)
             print(f"   {label}: {b} -> {a_} over {k} paired runs")
         if v["decision"] == "KEEP" and (best is None or v["cand_eur"] > best[1]):

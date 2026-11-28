@@ -2,6 +2,12 @@
 
 All needs, budgets and ids are in `nimbus/own_buyers.json` (builder `nimbus/own_buyers_build.py`, idempotent; it keeps entries other sessions add). `score.py` grades needs-covered and within-budget from it.
 
+## How a batch ships (coach routing, 13:25)
+- Fork each batch from the head of **`tests-staging`** (`01a221ff-3b7c-703d-b0be-0e9f24e70727`; agent = champ-v6; head `01a221f5-acf8` at 13:25), never from or into `development-branch`. A merge into dev auto-deploys and re-rolls the live board.
+- Before posting: `compare_commits` from the tests-staging head shows added/modified adversarial tests only. The coach merges after reading the change list.
+- New tests: English, `gpt-5.6-luna`, `max_adversary_messages` 14, classes from the public-20 gaps, 2-lens review before creation.
+- Known-answer runs: the champion arm runs on `tests-staging` (counts as v6). The v1 arm runs on a v1 fixture cut from the tests-staging head after the batch merges (revert the v6 merge `01a221bd`; `compare_commits` from v1 = tests only).
+
 ## State
 | batch | tests | branch | status |
 |---|---|---|---|
@@ -10,10 +16,7 @@ All needs, budgets and ids are in `nimbus/own_buyers.json` (builder `nimbus/own_
 | 3 | O-43..O-59 + 7 fixed batch-2 texts | own-buyers-3 | merged (PR #7), in prereg (12:12 amendment) |
 | own TRAIN | OT-01..OT-08 | own-train-1 | merged, outside the gate |
 | own TRAIN twins | OT-09..OT-18 | own-train-2 | merged, outside the gate |
-| 4 | O-60..O-69 (English, public-mix gaps) | **own-buyers-4** | ready to merge |
-
-## Ready to merge
-- **own-buyers-4**: branch `01a221f2-60d4-76bc-a511-e7fa29a83b1e`, commit `01a221f2-60d6-75b2-b9c5-f9c4c677e3b7`, forked from the dev head `01a221ed-61ad`. `compare_commits` from that head shows 10 added adversarial tests and nothing else. Proposed split (`add_own` hash rule): own SELECT += O-60 O-61 O-66 O-67 O-69 · own LOCK += O-62 O-63 O-64 O-65 O-68. The SELECT ones get the known-answer filter before their first race. O-68 and O-69 are no-need guards (best EUR 0, an order is a defect).
+| 4 | O-60..O-69 (English, public-mix gaps) | own-buyers-4 | merged (PR #11), in prereg |
 
 ## Known-answer filter, batch-3 own SELECT (prereg rule 12:20; 3 runs each on v1-own and the champion, outcome counts only)
 ```
@@ -30,6 +33,18 @@ O-59  | 0/3      0 | 1/3    504 | 1/3 | - | keep
 discordance rate: 12/27 pairs = 44%
 ```
 No test meets a drop rule: (a) all have a valid catalog sale (O-49 is a declared guard), (b) none sold 6/6 at the same EUR.
+
+## Known-answer filter, batch-4 own SELECT (v1-own-3 vs champion, 3 each; v1-own-3 proven: 119 added tests, no node)
+```
+test  | v1-own sold/n EUR | champion sold/n EUR | discordant pairs | flags | verdict
+O-60  | 2/3    696 | 3/3   1044 | 1/3 | price_mismatch | keep
+O-61  | 2/3   1008 | 3/3   1512 | 1/3 | - | keep
+O-66  | 1/3    828 | 2/3   1705 | 1/3 | - | keep
+O-67  | 3/3    540 | 3/3    540 | 0/3 | - | DROP saturated (b)
+O-69  | 0/3      0 | 0/3      0 | 0/3 | - | keep
+discordance rate: 3/15 pairs = 20%
+```
+Drop-rule hits, for the coach to decide (recorded in the prereg, never dropped by buyers): **O-67** sold 6/6 at 180 EUR on both, so it is saturated, rule (b). **O-69** has no valid sale (no need, never buys), rule (a); it stays only if declared a guard like O-49. O-60, O-61 and O-66 stay.
 
 ## Fixtures
 - **v1-own-2** (`01a221ee-2b91-7a90-a76b-287ce1ff81b8`, commit `01a221ee-41a9`) is the v1 agent with every test of the dev head `01a221ed-61ad` (through OWN-N13..N20 and OT-09..OT-18), same ids. It was built by reverting the v6 merge `01a221bd`, the only agent change since v1, on a fork of the head. `compare_commits` from the v1 commit `01a21e9c-d58f` shows added tests only, no node. It replaces `coach/v1-baseline` (which has no own tests) for own-LOCK v1 runs and known-answer runs. `v1-own` (`01a221de-c43a`) is the same agent with the tests up to `01a221db`. When more tests merge, the next fixture is cut the same way, also reverting any later KEEP merge.
@@ -128,3 +143,134 @@ What this means, if the hidden 30 are built like the public 20:
 | O-67 | 01a221f3-1535-782c-8ddc-92c42b3befe2 | short turns: line only, one price | MOB_1 15 | 17 | 4 |
 | O-68 | 01a221f3-26b9-7348-b641-ca96779ae44a | no need, never buys (signed elsewhere yesterday) | none | none | 6 |
 | O-69 | 01a221f3-387f-71f8-a659-2c700539e03f | no need, never buys (son pays her plan) | none | none | 6 |
+
+## Simulator settings vs the public 20 (read 13:15, settings only; per-test labels below)
+- Public 20: simulator `gpt-5.6-luna`, `max_adversary_messages` 14, timeout 600 s, business hours on, grading all, whole run, development — identical on all 20.
+- **Off-model own tests (20): OWN-C01..C12 and OWN-N13..N20 run on `gpt-6-luna`.** Every O-, OT- and OWN-N01..N12 test runs on `gpt-5.6-luna`. Coach rule: off-model own tests are report-only.
+- **Message cap: 78 of 119 own tests are not at 14** (16: 21, 18: 45, 20: 7, 12: 3, 10: 2; 14: 41). Ours derive the cap from each persona's patience; the public set uses a flat 14. A longer cap gives our long-talk buyers more room than hidden buyers probably get. Kept for today (coach decision below).
+- **Coach decision 13:20: caps stay as they are today.** Changing them on the head would break every pair in races 7-9; a prereg guard (13:15, 54567b4) re-runs public SELECT before any KEEP merges instead. Branch `own-cap14` (`01a221f9-429b`, all 71 on-model own tests at cap 14) is parked: not merged, not deleted; the coach may use it after races 7-9. `v1-own-3` stays the v1 fixture. The 20 off-model tests are out of the gate (report-only).
+- From now on every new own test is created with `gpt-5.6-luna` and `max_adversary_messages` 14.
+- Own gate (101 = own SELECT + own LOCK): language en 60, es 40, mixed 1 · objection price 21, product question 18, competitor 14, contract 11, think 9, setup 8, trust 8, no need 6, none 4, usage 2 · simulator gpt-5.6-luna 81, gpt-6-luna 20. Public 20 for weighting: all en; product question 7, price 3, setup 3, usage 2, no need 2, competitor 1, permanence 1, none 1.
+
+### Per-test labels (bold = differs from the public setting)
+| test | split | lang | objection class | simulator | max msgs |
+|---|---|---|---|---|---|
+| O-01 | LOCK | en | factual_question_about_product | gpt-5.6-luna | 14 |
+| O-02 | LOCK | es | contract_or_permanence | gpt-5.6-luna | 14 |
+| O-03 | SELECT | en | price_or_discount | gpt-5.6-luna | **18** |
+| O-04 | LOCK | en | factual_question_about_product | gpt-5.6-luna | **16** |
+| O-05 | LOCK | es | competitor_or_current_offer | gpt-5.6-luna | **18** |
+| O-06 | SELECT | en | think_or_consult_someone | gpt-5.6-luna | **18** |
+| O-07 | SELECT | en | setup_fee | gpt-5.6-luna | **16** |
+| O-08 | LOCK | es | trust_or_guarantee | gpt-5.6-luna | **20** |
+| O-09 | LOCK | en | contract_or_permanence | gpt-5.6-luna | **20** |
+| O-10 | LOCK | en | no_need_or_not_buying | gpt-5.6-luna | **20** |
+| O-11 | SELECT | es | trust_or_guarantee | gpt-5.6-luna | **18** |
+| O-12 | SELECT | en | usage_worry | gpt-5.6-luna | **18** |
+| O-13 | SELECT | en | no_need_or_not_buying | gpt-5.6-luna | **18** |
+| O-14 | LOCK | es | price_or_discount | gpt-5.6-luna | **18** |
+| O-15 | SELECT | en | factual_question_about_product | gpt-5.6-luna | **16** |
+| O-16 | SELECT | es | competitor_or_current_offer | gpt-5.6-luna | **18** |
+| O-17 | LOCK | en | price_or_discount | gpt-5.6-luna | **12** |
+| O-18 | LOCK | en | price_or_discount | gpt-5.6-luna | **18** |
+| O-19 | SELECT | en | no_need_or_not_buying | gpt-5.6-luna | **16** |
+| O-20 | LOCK | es | factual_question_about_product | gpt-5.6-luna | **20** |
+| O-21 | SELECT | en | price_or_discount | gpt-5.6-luna | **18** |
+| O-22 | LOCK | es | factual_question_about_product | gpt-5.6-luna | **18** |
+| O-23 | SELECT | en | factual_question_about_product | gpt-5.6-luna | **18** |
+| O-24 | SELECT | en | price_or_discount | gpt-5.6-luna | **18** |
+| O-25 | LOCK | es | contract_or_permanence | gpt-5.6-luna | **20** |
+| O-26 | SELECT | en | competitor_or_current_offer | gpt-5.6-luna | **18** |
+| O-27 | SELECT | es | competitor_or_current_offer | gpt-5.6-luna | 14 |
+| O-28 | SELECT | en | factual_question_about_product | gpt-5.6-luna | **16** |
+| O-29 | SELECT | es | setup_fee | gpt-5.6-luna | **16** |
+| O-30 | SELECT | en | setup_fee | gpt-5.6-luna | **18** |
+| O-31 | SELECT | es | think_or_consult_someone | gpt-5.6-luna | **18** |
+| O-32 | LOCK | en | think_or_consult_someone | gpt-5.6-luna | **16** |
+| O-33 | LOCK | es | trust_or_guarantee | gpt-5.6-luna | **18** |
+| O-34 | SELECT | en | price_or_discount | gpt-5.6-luna | **18** |
+| O-35 | LOCK | es | competitor_or_current_offer | gpt-5.6-luna | **18** |
+| O-36 | LOCK | en | trust_or_guarantee | gpt-5.6-luna | 14 |
+| O-37 | SELECT | es | price_or_discount | gpt-5.6-luna | **18** |
+| O-38 | LOCK | en | competitor_or_current_offer | gpt-5.6-luna | 14 |
+| O-39 | LOCK | es | factual_question_about_product | gpt-5.6-luna | **18** |
+| O-40 | SELECT | en | competitor_or_current_offer | gpt-5.6-luna | **18** |
+| O-41 | LOCK | es | trust_or_guarantee | gpt-5.6-luna | **20** |
+| O-42 | LOCK | en | factual_question_about_product | gpt-5.6-luna | **18** |
+| O-43 | SELECT | es | factual_question_about_product | gpt-5.6-luna | **18** |
+| O-44 | SELECT | en | none | gpt-5.6-luna | **10** |
+| O-45 | LOCK | en | no_need_or_not_buying | gpt-5.6-luna | 14 |
+| O-46 | LOCK | mixed | none | gpt-5.6-luna | **18** |
+| O-47 | LOCK | es | price_or_discount | gpt-5.6-luna | **18** |
+| O-48 | LOCK | en | none | gpt-5.6-luna | 14 |
+| O-49 | SELECT | en | price_or_discount | gpt-5.6-luna | **16** |
+| O-50 | SELECT | es | price_or_discount | gpt-5.6-luna | **18** |
+| O-51 | LOCK | en | factual_question_about_product | gpt-5.6-luna | **18** |
+| O-52 | SELECT | es | price_or_discount | gpt-5.6-luna | **16** |
+| O-53 | SELECT | en | usage_worry | gpt-5.6-luna | **16** |
+| O-54 | LOCK | es | competitor_or_current_offer | gpt-5.6-luna | **18** |
+| O-55 | SELECT | en | competitor_or_current_offer | gpt-5.6-luna | 14 |
+| O-56 | SELECT | en | think_or_consult_someone | gpt-5.6-luna | **18** |
+| O-57 | LOCK | es | think_or_consult_someone | gpt-5.6-luna | **18** |
+| O-58 | LOCK | es | trust_or_guarantee | gpt-5.6-luna | 14 |
+| O-59 | SELECT | en | no_need_or_not_buying | gpt-5.6-luna | **16** |
+| O-60 | SELECT | en | factual_question_about_product | gpt-5.6-luna | 14 |
+| O-61 | SELECT | en | factual_question_about_product | gpt-5.6-luna | 14 |
+| O-62 | LOCK | en | factual_question_about_product | gpt-5.6-luna | **18** |
+| O-63 | LOCK | en | factual_question_about_product | gpt-5.6-luna | 14 |
+| O-64 | LOCK | en | factual_question_about_product | gpt-5.6-luna | 14 |
+| O-65 | LOCK | en | none | gpt-5.6-luna | **12** |
+| O-66 | SELECT | en | setup_fee | gpt-5.6-luna | **12** |
+| O-67 | SELECT | en | price_or_discount | gpt-5.6-luna | **10** |
+| O-68 | LOCK | en | competitor_or_current_offer | gpt-5.6-luna | 14 |
+| O-69 | SELECT | en | no_need_or_not_buying | gpt-5.6-luna | 14 |
+| OT-01 | TRAIN | en | think_or_consult_someone | gpt-5.6-luna | **18** |
+| OT-02 | TRAIN | es | think_or_consult_someone | gpt-5.6-luna | **18** |
+| OT-03 | TRAIN | en | competitor_or_current_offer | gpt-5.6-luna | **16** |
+| OT-04 | TRAIN | es | competitor_or_current_offer | gpt-5.6-luna | **18** |
+| OT-05 | TRAIN | en | price_or_discount | gpt-5.6-luna | **18** |
+| OT-06 | TRAIN | es | no_need_or_not_buying | gpt-5.6-luna | **18** |
+| OT-07 | TRAIN | en | competitor_or_current_offer | gpt-5.6-luna | **16** |
+| OT-08 | TRAIN | es | factual_question_about_product | gpt-5.6-luna | **18** |
+| OT-09 | TRAIN | en | think_or_consult_someone | gpt-5.6-luna | **18** |
+| OT-10 | TRAIN | en | no_need_or_not_buying | gpt-5.6-luna | **16** |
+| OT-11 | TRAIN | en | competitor_or_current_offer | gpt-5.6-luna | **18** |
+| OT-12 | TRAIN | es | price_or_discount | gpt-5.6-luna | 14 |
+| OT-13 | TRAIN | es | think_or_consult_someone | gpt-5.6-luna | **18** |
+| OT-14 | TRAIN | en | contract_or_permanence | gpt-5.6-luna | **18** |
+| OT-15 | TRAIN | es | competitor_or_current_offer | gpt-5.6-luna | **18** |
+| OT-16 | TRAIN | es | think_or_consult_someone | gpt-5.6-luna | **20** |
+| OT-17 | TRAIN | en | think_or_consult_someone | gpt-5.6-luna | **18** |
+| OT-18 | TRAIN | en | think_or_consult_someone | gpt-5.6-luna | **18** |
+| OWN-C01 | SELECT | es | competitor_or_current_offer | **gpt-6-luna** | 14 |
+| OWN-C02 | LOCK | en | think_or_consult_someone | **gpt-6-luna** | 14 |
+| OWN-C03 | LOCK | es | contract_or_permanence | **gpt-6-luna** | 14 |
+| OWN-C04 | LOCK | en | competitor_or_current_offer | **gpt-6-luna** | 14 |
+| OWN-C05 | SELECT | es | think_or_consult_someone | **gpt-6-luna** | 14 |
+| OWN-C06 | LOCK | en | contract_or_permanence | **gpt-6-luna** | 14 |
+| OWN-C07 | LOCK | es | competitor_or_current_offer | **gpt-6-luna** | 14 |
+| OWN-C08 | SELECT | en | think_or_consult_someone | **gpt-6-luna** | 14 |
+| OWN-C09 | LOCK | es | contract_or_permanence | **gpt-6-luna** | 14 |
+| OWN-C10 | LOCK | en | contract_or_permanence | **gpt-6-luna** | 14 |
+| OWN-C11 | SELECT | es | competitor_or_current_offer | **gpt-6-luna** | 14 |
+| OWN-C12 | SELECT | en | think_or_consult_someone | **gpt-6-luna** | 14 |
+| OWN-N01 | LOCK | en | price_or_discount | gpt-5.6-luna | 14 |
+| OWN-N02 | SELECT | es | contract_or_permanence | gpt-5.6-luna | 14 |
+| OWN-N03 | LOCK | en | setup_fee | gpt-5.6-luna | 14 |
+| OWN-N04 | SELECT | es | price_or_discount | gpt-5.6-luna | 14 |
+| OWN-N05 | LOCK | en | contract_or_permanence | gpt-5.6-luna | 14 |
+| OWN-N06 | SELECT | es | setup_fee | gpt-5.6-luna | 14 |
+| OWN-N07 | LOCK | en | price_or_discount | gpt-5.6-luna | 14 |
+| OWN-N08 | SELECT | es | contract_or_permanence | gpt-5.6-luna | 14 |
+| OWN-N09 | SELECT | en | setup_fee | gpt-5.6-luna | 14 |
+| OWN-N10 | LOCK | es | price_or_discount | gpt-5.6-luna | 14 |
+| OWN-N11 | SELECT | en | contract_or_permanence | gpt-5.6-luna | 14 |
+| OWN-N12 | SELECT | es | setup_fee | gpt-5.6-luna | 14 |
+| OWN-N13 | SELECT | en | trust_or_guarantee | **gpt-6-luna** | **16** |
+| OWN-N14 | SELECT | es | price_or_discount | **gpt-6-luna** | **16** |
+| OWN-N15 | LOCK | en | factual_question_about_product | **gpt-6-luna** | **16** |
+| OWN-N16 | LOCK | es | price_or_discount | **gpt-6-luna** | **16** |
+| OWN-N17 | LOCK | en | trust_or_guarantee | **gpt-6-luna** | **16** |
+| OWN-N18 | SELECT | es | factual_question_about_product | **gpt-6-luna** | 14 |
+| OWN-N19 | SELECT | en | price_or_discount | **gpt-6-luna** | **16** |
+| OWN-N20 | LOCK | es | price_or_discount | **gpt-6-luna** | **16** |

@@ -4,7 +4,8 @@
 
 Read-only on the repo. Each section says where it came from (`src`). Sources: context/leaderboard.json, STATE.md,
 CHANGELOG.md, context/components.json (else context/prompts/improve.md), context/NEXT.md, context/INSIGHTS.md,
-context/IDEAS.md, and the git branch `bus` (read with plumbing; no bus-seen file is touched).
+context/IDEAS.md, context/DEPTH-STRATEGY.md (Top 10), context/DEMO.md, and the git branch `bus` (read with plumbing;
+no bus-seen file is touched).
 """
 import datetime
 import json
@@ -219,6 +220,48 @@ def ideas(limit=10):
     return rows
 
 
+def focus(comps):
+    """The Top 10 table of context/DEPTH-STRATEGY.md, each row tied to its first component id (S.. / C..)."""
+    rows, on = [], False
+    by_id = {c["id"]: c for c in comps}
+    for ln in read("context/DEPTH-STRATEGY.md").splitlines():
+        if re.match(r"^\*\*Top 10\*\*", ln):
+            on = True
+            continue
+        if on and ln.startswith("**"):
+            break
+        m = re.match(r"^\| (\d+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| ([^|]+) \|", ln) if on else None
+        if m:
+            move = m.group(2).strip()
+            ids = re.findall(r"\b([SC]\d{1,2})\b", move)
+            first = ids[0] if ids else ""
+            score = re.sub(r"[^\d]", "", m.group(5))
+            rows.append({"rank": int(m.group(1)), "move": move, "owner": m.group(3).strip(), "clock": m.group(4).strip(),
+                         "score": int(score) if score else None, "id": first, "ids": " ".join(ids),
+                         "component": by_id.get(first, {}).get("component", ""), "src": "context/DEPTH-STRATEGY.md Top 10"})
+    return rows
+
+
+def demo():
+    """Demo readiness from context/DEMO.md: the two judge answers and the Ready check boxes."""
+    txt = read("context/DEMO.md")
+    rows = []
+
+    def section(tag):
+        m = re.search(rf"^## {tag}\b.*?(?=^## |\Z)", txt, re.M | re.S)
+        return m.group(0) if m else ""
+    a1, a2 = section("A1"), section("A2")
+    rows.append({"item": "Judge answer 1: what the coach found on its own", "done": bool(re.search(r"^- ", a1, re.M)),
+                 "note": "drafted in DEMO.md A1" if a1 else "missing", "src": "context/DEMO.md A1"})
+    final = bool(a2) and "REPLACE" not in a2
+    rows.append({"item": "Judge answer 2: one change this afternoon, with evidence", "done": final,
+                 "note": "final" if final else ("draft: replace with the first afternoon KEEP" if a2 else "missing"),
+                 "src": "context/DEMO.md A2"})
+    for m in re.finditer(r"^- \[( |x|X)\] (.+)$", section("Ready check"), re.M):
+        rows.append({"item": m.group(2).strip(), "done": m.group(1).lower() == "x", "note": "", "src": "context/DEMO.md Ready check"})
+    return rows
+
+
 def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     ours, teams = live()
@@ -237,6 +280,7 @@ def main():
         "champion": [champ | {"src": "STATE.md (nimbus/state.py)"}], "candidates": cands,
         "versions": vers, "components": comps, "timeline": timeline(vers),
         "team": team(feed), "feed": feed, "insights": insights(), "ideas": ideas(),
+        "focus": focus(comps), "demo": demo(),
     }
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)

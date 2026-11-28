@@ -55,13 +55,55 @@
    "at": "2026-11-28T12:58",
    "change": "O-60..O-69 (batch 4, English, PR #11) split by the hash rule (5 own SELECT, 5 own LOCK)",
    "why": "public-class buyers written by BUYERS without coach results; tests-only merge on the live head"
+  },
+  {
+   "at": "2026-11-28T13:12",
+   "change": "gate_exclude = OWN-C01..C12 and OWN-N13..N20 (20 tests on buyer simulator gpt-6-luna; the public 20 run on gpt-5.6-luna): report-only, out of the gate",
+   "why": "a different simulator measures a different buyer; BUYERS' settings audit and the coach's own read agree; decided before any race 6-9 result was read"
+  },
+  {
+   "at": "2026-11-28T13:15",
+   "change": "message caps unchanged today; transfer guard: a KEEP whose public SELECT EUR (cap 14, like the hidden buyers) is below the champion's on the same pairs runs public SELECT x3 more on both arms before the merge, and merges only if public SELECT is then not below",
+   "why": "78 of 119 own tests allow more than 14 buyer messages, which can reward slow closes; changing caps mid-race would break the pairing of races 7-9 (forks keep the old test versions)"
+  },
+  {
+   "at": "2026-11-28T13:40",
+   "change": "known-answer filter on batch 4 (v1-own-3 vs v6, 3 each, outcome counts only): O-67 dropped by rule (b) (3/3 at 180 EUR on both), added to gate_exclude; O-69 has no valid sale (rule a) and is declared an invariant guard like O-49 (catches an order pushed on a no-need buyer); O-60, O-61, O-66 stay",
+   "why": "filter rule of 12:20, applied blind to every candidate"
   }
  ],
  "created_at": "2026-11-28T10:43:16",
  "gate": "public SELECT + own SELECT; n_max = max_repeats x gate tests",
+ "gate_exclude": [
+  "01a221c3-2ca8-7f63-8327-320db7e01853",
+  "01a221c3-4a72-7fe7-a396-85e926733fa6",
+  "01a221c3-6a12-7b29-978e-f15eeed435ac",
+  "01a221c3-8572-7fce-bcb7-f53f68ffce20",
+  "01a221c3-a40c-77cd-a173-4ee9fe1d1f2b",
+  "01a221c3-be33-76eb-a239-dbbcce5d4bdd",
+  "01a221c3-ddd4-755a-8cca-a8abe10c3f62",
+  "01a221c3-f9ad-7f59-9cf0-814686d2f065",
+  "01a221c4-1897-761c-bf97-20141fb0920e",
+  "01a221c4-31ee-7ba8-86c1-92f0fa3e63e4",
+  "01a221c4-50b6-78b4-a5aa-b1b44f459fd3",
+  "01a221c4-69f9-715a-817e-8b952979f10e",
+  "01a221cd-d4bc-7e64-947d-f77971b733fb",
+  "01a221cd-d528-78cb-8381-143c93d8050e",
+  "01a221cd-d5cb-7e85-a327-21ada4d43933",
+  "01a221cd-d676-7d4c-8a19-516a19cce919",
+  "01a221cd-d6f5-724e-a4b4-7c5753a6b2b1",
+  "01a221cd-d76a-734e-a733-a6f753df7c92",
+  "01a221cd-d7f6-73a5-8d6d-bfa0d108843d",
+  "01a221cd-d873-711b-8231-5f5c3846c2b2",
+  "01a221f3-1535-782c-8ddc-92c42b3befe2"
+ ],
  "gate_own_lang": "en",
  "known_answer_filter": {
   "at": "2026-11-28T12:20",
+  "guards": [
+   "O-49",
+   "O-69"
+  ],
   "rule": "each own-SELECT-bound test runs 3x on v1-own and 3x on the champion before its first race, blind to every candidate, outcome counts only; it is dropped if and only if (a) no catalog plan+extras covers its need within budget at <=15% discount (declared invariant guards exempt: O-49), or (b) it sold 6/6 with identical EUR on both branches. 0/6 tests stay. Own-LOCK-bound tests are never run before LOCK.",
   "v1_own": "dev head with the agent reverted to v1 (prompt, first message, tool descriptions); accepted only if compare_commits vs coach/v1-baseline shows tests and nothing else; never merged; stands in for coach/v1-baseline in loop step 9",
   "v1_own_branch": {
@@ -196,6 +238,14 @@
    "O-39",
    "O-42"
   ]
+ },
+ "proposed_amendment": {
+  "at": "2026-11-28T13:55",
+  "evidence": "python -I nimbus/aa.py (200 random half-splits of v6 runs, ~55 pairs each, all tests): decide.py false ROLLBACK 42.0% (invariant:price_mismatch 84/200), false KEEP 0.0%; KEEP power +1/+2/+3 sales per 20 buyers 1.0/6.0/12.0%. Sign test on price_mismatch-discordant pairs: false ROLLBACK 0.0%. Sign-flip permutation by test on mean EUR difference: false KEEP 4.5%, power 20.0/46.5/77.0%.",
+  "keep": "KEEP = decide.py KEEP as now, OR stage 2: the best screened candidate gets 6 fresh gate repeats with a concurrent v6 arm (screening runs never enter stage 2); KEEP if the one-sided sign-flip permutation test by test on the mean EUR difference gives p < 0.05 and decide.py on the fresh runs shows no ROLLBACK (harm, discount_over_max, amended rule 1). One stage-2 test per race.",
+  "rule_1": "discount_over_max stays absolute (any candidate run -> ROLLBACK). Other invariant flags: ROLLBACK only if a one-sided exact sign test on pairs where exactly one arm ordered with that flag gives p < 0.05 (replaces 'more flagged pairs than the champion', which rolls v6 back against itself 42% of the time).",
+  "status": "PROPOSED, not active: needs Sime\u00f3n's yes; written before any race 6-10 verdict was computed",
+  "unchanged": "harm rule, lock rule, transfer guard (public SELECT), gate tests, L_keep 20"
  },
  "seed": 20261128,
  "splits": {

@@ -1,0 +1,153 @@
+{
+ "what": "Every fact Pablo can reach through a tool, verbatim, plus what no tool exposes. Built by the scout for DEPTH S15.",
+ "sources": [
+  {
+   "table": "catalog + extras (via get_catalog)",
+   "read": "2026-11-28 13:05, view_run 688838c1 (TRAIN P-013, live v6), node 'Read catalog' variables rows.0",
+   "node_sql": "SELECT (SELECT json_agg(c ORDER BY c.monthly_fee) FROM catalog c) AS plans, (SELECT json_agg(e ORDER BY e.monthly_fee) FROM extras e) AS extras",
+   "rows": {
+    "extras": [
+     {
+      "extra_id": "MESH",
+      "fits": "Big homes and remote workers",
+      "monthly_fee": 5,
+      "name": "WiFi mesh (2 extra points)"
+     },
+     {
+      "extra_id": "LINE_30",
+      "fits": "Any plan with lines",
+      "monthly_fee": 8,
+      "name": "Extra mobile line 30GB"
+     },
+     {
+      "extra_id": "TV_PACK",
+      "fits": "Families and sports fans",
+      "monthly_fee": 10,
+      "name": "TV pack (sports and movies)"
+     },
+     {
+      "extra_id": "LINE_UNL",
+      "fits": "Heavy mobile users",
+      "monthly_fee": 12,
+      "name": "Extra unlimited line"
+     }
+    ],
+    "plans": [
+     {
+      "fiber_mb": 0,
+      "lines": 1,
+      "mobile_gb_per_line": 50,
+      "monthly_fee": 15,
+      "name": "Mobile Only",
+      "notes": "No fiber. For people who only need a phone line",
+      "plan_id": "MOB_1",
+      "setup_fee": 0
+     },
+     {
+      "fiber_mb": 300,
+      "lines": 0,
+      "mobile_gb_per_line": 0,
+      "monthly_fee": 29,
+      "name": "Fiber 300",
+      "notes": "Fiber only. Fine for 1-2 people who browse and stream",
+      "plan_id": "FIB_300",
+      "setup_fee": 0
+     },
+     {
+      "fiber_mb": 600,
+      "lines": 1,
+      "mobile_gb_per_line": 30,
+      "monthly_fee": 42,
+      "name": "Fiber 600 + 1 Line",
+      "notes": "Most common for singles and couples",
+      "plan_id": "FIB_600_1",
+      "setup_fee": 0
+     },
+     {
+      "fiber_mb": 600,
+      "lines": 2,
+      "mobile_gb_per_line": 50,
+      "monthly_fee": 55,
+      "name": "Fiber 600 + 2 Lines",
+      "notes": "Couples or small families",
+      "plan_id": "FIB_600_2",
+      "setup_fee": 0
+     },
+     {
+      "fiber_mb": 1000,
+      "lines": 2,
+      "mobile_gb_per_line": 999,
+      "monthly_fee": 69,
+      "name": "Fiber 1G + 2 Unlimited",
+      "notes": "Remote work and gaming. 999 = unlimited",
+      "plan_id": "FIB_1G_2",
+      "setup_fee": 49
+     },
+     {
+      "fiber_mb": 1000,
+      "lines": 4,
+      "mobile_gb_per_line": 999,
+      "monthly_fee": 89,
+      "name": "Fiber 1G + 4 Unlimited",
+      "notes": "Families with teenagers. 999 = unlimited",
+      "plan_id": "FIB_1G_4",
+      "setup_fee": 49
+     }
+    ]
+   },
+   "columns_seen": {
+    "plans": [
+     "plan_id",
+     "name",
+     "fiber_mb",
+     "lines",
+     "mobile_gb_per_line",
+     "monthly_fee",
+     "setup_fee",
+     "notes"
+    ],
+    "extras": [
+     "extra_id",
+     "name",
+     "monthly_fee",
+     "fits"
+    ]
+   },
+   "no_column_for": [
+    "TV channel list",
+    "mesh installation or coverage",
+    "calls or SMS",
+    "VAT or taxes",
+    "upload speed",
+    "commitment or cancellation",
+    "price changes"
+   ]
+  },
+  {
+   "table": "price_quote output (node 'Compute quote', get_node_schema on development-branch 13:05)",
+   "fields": [
+    "plan_id",
+    "list_fee",
+    "discount_pct",
+    "final_monthly_fee",
+    "setup_fee_due"
+   ],
+   "rules": [
+    "list_fee = plan monthly_fee + sum of the extras' monthly_fee",
+    "discount_pct = the value passed, or discount_policy.max_pct (id 1) when it is empty: an empty discount_pct silently returns the maximum discount (latent: 0 of 6,185 saved price_quote calls left it empty)",
+    "final_monthly_fee = round(list_fee * (100 - discount_pct) / 100, 2); no cap on discount_pct (FINDINGS 2)",
+    "setup_fee_due = 0 when setup_waived is 'true', else the plan's setup_fee"
+   ]
+  },
+  {
+   "table": "company_docs",
+   "read": null,
+   "status": "PENDING: query_twin needs Simeón's approval; no tool exposes this table to Pablo, so its facts reach him only through the prompt. Coach read it at 10:50 (FINDINGS 5: no commitment on base plans, no other fees, 48 h install, free portability, 49 setup on 1 Gb)"
+  },
+  {
+   "table": "discount_policy",
+   "read": null,
+   "status": "PENDING (same approval). nimbus/policy.json holds the coach's 10:50 read: max 15%, steps 5/10/15, reason + 12-month commitment required, setup can be waived"
+  }
+ ]
+}

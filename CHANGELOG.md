@@ -2,6 +2,12 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v30 · 13:05 · rolled back
+made by:  coach
+evidence: race 5, fork coach/r5-noexit vs v6, 5 repeats on the 24 English gate tests it has: decide.py CONTINUE (20 of 30 discordant won, L=1.15, CI [-7, +145]; P-003 runs 4-5 run_fail, audit unreadable); at this win rate L_up at n_max (8 repeats) projects to about 5 < 20, so it cannot pass here; the same edit is re-forked on the live head as coach/r9-noexit for the 38-test English gate
+change:   v1 'Be respectful of the customer's decision... plan they chose.' replaced by: never suggest not buying or waiting; on 'think it over' or another offer ask once whether it is the price or a detail, answer that, ask the order question again; on a second no, thank and end politely
+result:   public set (14 of 20: TRAIN+SELECT) 100/181 valued sales, 60,215 EUR -> 101/181 valued sales, 64,964 EUR, over 362 runs · own buyers own SELECT English 30,248 -> 37,026 EUR over 93 paired runs · regressions: P-003 (run_fail), P-013, P-014, P-016, OWN-N04, OWN-N06, OWN-N11, O-03, O-23, O-24, OWN-C11, O-28
+
 ## v29 · 12:38 · rolled back
 made by:  coach
 evidence: race 5, fork coach/r5-stack (nodoubt + noexit) vs v6, 131 paired runs: decide.py CONTINUE (12 of 24 discordant won, CI [-50, +113]), TRAIN+SELECT +1%, own Spanish -23%; dropped (noexit alone is stronger)

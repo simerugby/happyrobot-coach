@@ -1,0 +1,15 @@
+# QUOTE-FIX · price_quote no longer defaults an empty discount to the policy max
+- HappyRobot branch `carlos-quote-default` (01a2224b-286f-73d5-9bd2-8f5c3b4c15f6), forked from development-branch head 01a22248-d051-7d0a-8a8f-d0c9c724f22a (v15, still the head at 14:19).
+- Commit 01a2224b-2872-78b9-9036-85171f2612e8; `compare_commits` head -> commit lists one object: node "Compute quote" (01a21e9c-d45d-790e-b765-9fc0d9d6bb32) modified.
+- Old: `COALESCE(p.disc::numeric, (SELECT max_pct FROM discount_policy WHERE id = 1)) AS discount_pct`
+- New: `LEAST(COALESCE(p.disc::numeric, 0), (SELECT max_pct FROM discount_policy WHERE id = 1)) AS discount_pct`
+- Rest of the SQL, maxRows 1, environment production and the 5 output columns (plan_id, list_fee, discount_pct, final_monthly_fee, setup_fee_due) are unchanged; read back from the commit.
+- Tests: single `test_node` runs on the fork, FIB_600_2, no extras, setup_waived empty (read-only SELECT on the Twin).
+  - discount empty -> list_fee 49, discount_pct 0, final_monthly_fee 49, setup_fee_due 0
+  - discount 10 -> list_fee 49, discount_pct 10, final_monthly_fee 44.1, setup_fee_due 0
+  - discount 15 -> list_fee 49, discount_pct 10 (capped), final_monthly_fee 44.1, setup_fee_due 0
+- Saved node tests were refused (`custom-test.manage`), so a temporary input preset fed `test_node`; it was deleted before the commit.
+- Conditions: (1) get_catalog, price_quote, create_order keep their names and parameters, no tool or prompt touched; (2) create_order untouched, still one; (3) sales still go only through create_order at the price price_quote returns; (4) no outside call, the node still reads only the Twin.
+- Expected effect: a quote with no discount_pct is priced at list instead of 10% off (FIB_600_2: 49.00 instead of 44.10, +58.80 EUR per 12-month sale), and a discount above the max can no longer produce the -200 over-max order.
+- Not measured: how many current quotes omit discount_pct, and whether list-price quotes lose price-sensitive sales; no adversarial run was made (ungated, fast-track is the captain's call).
+- Not done here: no merge, no deploy, development-branch untouched.

@@ -167,6 +167,7 @@
  "final_ship_check": {
   "at": "2026-11-28T14:51",
   "note": "point estimate on 24 pairs, as weak as D2; chosen because these tests have the shape of the real board buyers; the v16 board round is a health check only",
+  "result": "14:59: 24 pairs OB-01..OB-08 x3, launched together: v15 17 sales 10,313 EUR vs v16 19 sales 11,516 EUR (+1,203), v16 0 over-cap; v16 not below v15 -> v16 stays as the final candidate",
   "rule": "BUYERS' 8 board-shape tests (cap 6, 5 Bluewave mentions) run 3 reps each on a v15 fixture and on the final candidate's fixture (v16, or v16 + a cycle-3/4 KEEP), launched in the same minute; if the candidate's summed EUR on those 24 pairs is strictly below v15's, the 15:40 final deploy is v15 (re-deploy of champ-v15's prompt by PR, logged as a coach-made rollback); otherwise the candidate stays",
   "source": "companion plan from Nacho's board-scorer aggregates (13:45 round: 11/20 buyers mention a competitor, mean 4.7 buyer messages, 6 of 7 competitor wins at list price), recorded before any board-shape run"
  },

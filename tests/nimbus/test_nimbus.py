@@ -166,6 +166,18 @@ class Decide(unittest.TestCase):
         cand["train-x"] = [res(9999)] * 3
         self.assertEqual(decide.decide(champ, cand, PRE)["pairs"], 18)
 
+    def test_gate_includes_own_select_and_derives_n_max(self):
+        pre = {"splits": dict(PRE["splits"]), "L_keep": 20, "max_repeats": 6, "own": {"SELECT": ["o1"], "LOCK": ["o2"]}}
+        champ, cand = self.arms(0, 518, reps=1)
+        for t in ("o1", "o2"):
+            champ[t], cand[t] = [res(0)], [res(518)]
+        v = decide.decide(champ, cand, pre)
+        self.assertEqual((v["pairs"], v["n_max"]), (7, 42))
+
+    def test_no_pairs_is_not_inconclusive(self):
+        pre = {"splits": dict(PRE["splits"]), "L_keep": 20, "max_repeats": 6, "own": {"SELECT": [], "LOCK": []}}
+        self.assertEqual(decide.decide({}, {}, pre)["reason"], "need_pairs")
+
     def test_run_fail_continues(self):
         champ, cand = self.arms(0, 518)
         cand["a"][0] = res(0, sold=None)
@@ -190,12 +202,19 @@ class Changelog(unittest.TestCase):
             self.assertLess(text.index("## v2"), text.index("## v1 · 10:00 · starting agent"))
             self.assertIn("made by:  coach\nevidence: 5 of 8", text)
             self.assertIn("change:   prompt: close step\n", text)
-            self.assertIn("result:   public set 4/60 -> 9/60, over 60 runs · regressions: none\n", text)
-            self.assertIn("result:   public set 4/60 sales, 2,072 EUR, over 60 runs\n", text)
+            self.assertIn("result:   public set (14 of 20: TRAIN+SELECT) 4/60 -> 9/60, over 60 runs"
+                          " · regressions: none\n", text)
+            self.assertIn("## v1 · 10:00 · starting agent\n"
+                          "result:   public set (14 of 20: TRAIN+SELECT) baseline 4/60 sales, 2,072 EUR, over 60 runs\n",
+                          text)
             with self.assertRaises(FileExistsError):
                 changelog.init(p, "8", "10:00", "x", 1)
         finally:
             shutil.rmtree(d)
+
+    def test_own_buyers_figure(self):
+        e = changelog.entry(4, "13:10", "deployed", "coach", "e", "c", "9/42", "12/42", 42, "none", own="3/27 -> 7/27")
+        self.assertIn("over 42 runs · own buyers 3/27 -> 7/27 · regressions: none\n", e)
 
     def test_rejects_bad_fields(self):
         with self.assertRaises(ValueError):
@@ -229,6 +248,48 @@ class Prereg(unittest.TestCase):
             self.assertEqual(prereg.main([src, "--out", out]), 2)
         finally:
             shutil.rmtree(d)
+
+
+class PreregOwn(unittest.TestCase):
+    def setUp(self):
+        self.d = tempfile.mkdtemp()
+        self.out = os.path.join(self.d, "prereg.json")
+        self.cl = os.path.join(self.d, "CHANGELOG.md")
+        pub = [{"id": f"t{i}"} for i in range(20)]
+        src = os.path.join(self.d, "tests.json")
+        with open(src, "w", encoding="utf-8") as fh:
+            json.dump(pub, fh)
+        self.assertEqual(prereg.main([src, "--out", self.out]), 0)
+        self.all = os.path.join(self.d, "tests-all.json")
+        with open(self.all, "w", encoding="utf-8") as fh:
+            json.dump(pub + [{"id": f"own{i}"} for i in range(5)], fh)
+
+    def tearDown(self):
+        shutil.rmtree(self.d)
+
+    def own(self):
+        return prereg.main([self.all, "--own", "--out", self.out, "--changelog", self.cl])
+
+    def test_adds_own_split_once(self):
+        self.assertEqual(self.own(), 0)
+        with open(self.out, encoding="utf-8") as fh:
+            p = json.load(fh)
+        self.assertEqual((len(p["own"]["SELECT"]), len(p["own"]["LOCK"])), (3, 2))
+        self.assertEqual(sorted(p["own"]["SELECT"] + p["own"]["LOCK"]), [f"own{i}" for i in range(5)])
+        self.assertEqual(self.own(), 2)
+
+    def test_refuses_after_first_change(self):
+        changelog.init(self.cl, "8", "10:00", "4/42", 42)
+        changelog.add(self.cl, "8", "11:50", "deployed", "coach", "e", "c", "4/42", "8/42", 42, "none")
+        self.assertEqual(self.own(), 2)
+
+    def test_refuses_list_without_public_tests(self):
+        with open(self.all, "w", encoding="utf-8") as fh:
+            json.dump([{"id": "own1"}], fh)
+        self.assertEqual(self.own(), 2)
+
+    def test_initial_prereg_refuses_own_mixed_in(self):
+        self.assertEqual(prereg.main([self.all, "--out", os.path.join(self.d, "p2.json")]), 2)
 
 
 if __name__ == "__main__":

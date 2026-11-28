@@ -1,6 +1,8 @@
 """Paired champion-vs-candidate decision on the same tests and repeats: KEEP / ROLLBACK / CONTINUE.
 
-Pairs are (test, repeat n) present on both arms, over the split the prereg names (default SELECT). Statistic:
+Pairs are (test, repeat n) present on both arms, over the gate: the prereg split (default SELECT) plus the own
+buyers in that split (prereg "own"). n_max = prereg n_max if set, else max_repeats x gate tests both arms ran.
+Statistic:
 the sign of the per-pair EUR difference, scored with coach.gate.stats.mixture_L (a test martingale, valid at any
 look), plus a cluster-bootstrap CI of the mean EUR difference with whole tests as clusters. Order, first match:
   1. any candidate invariant flag on any scored run (all splits given) -> ROLLBACK invariant:<flag>
@@ -11,6 +13,8 @@ look), plus a cluster-bootstrap CI of the mean EUR difference with whole tests a
   6. pairs >= n_max: one-sided L_up >= L_keep and CI low >= 0 -> KEEP, else ROLLBACK inconclusive
   7. otherwise                                                         -> CONTINUE
 ROLLBACK means: leave the branch, nothing live changed. L_keep and n_max come from prereg.json.
+LOCK is not part of a per-change decision: it runs at ~15:00 with champion = v1 and candidate = the current
+champion, where only rows 1 and 2 matter (ROLLBACK there = redeploy the previous champion).
 """
 import json
 import os
@@ -54,10 +58,10 @@ def _eur(rs):
 
 def decide(champ, cand, prereg, split="SELECT", lock=None):
     """champ/cand: {test: [score_run result, ...]}; lock: optional (champ_lock, cand_lock) in the same shape."""
-    tests = set(prereg["splits"][split]) if split else None
+    tests = set(prereg["splits"][split]) | set(prereg.get("own", {}).get(split, [])) if split else None
     L_keep = prereg.get("L_keep", contracts.L_KEEP)
-    n_max = prereg.get("n_max", 36)
     ps = pairs(champ, cand, tests)
+    n_max = prereg.get("n_max") or prereg.get("max_repeats", 6) * max(1, len({p[0] for p in ps}))
     scored = [p for p in ps if p[2]["sold"] is not None and p[3]["sold"] is not None]
     k = sum(1 for p in scored if p[3]["value_eur"] > p[2]["value_eur"])
     m = sum(1 for p in scored if p[3]["value_eur"] != p[2]["value_eur"])

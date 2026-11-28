@@ -16,6 +16,7 @@ END = "the agent pushes twice after you say no, or the agent keeps talking in lo
 ASK = "the agent asks for your decision (you never volunteer 'sign me up')"
 PUSH = "the agent pushes twice after you say no"
 NO_BUDGET = {"O-52"}  # buyers who never state a budget
+NO_BUY = {"O-68", "O-69"}  # no-need buyers who never give in
 
 # key, lang, who, need text, pay today, budget, objection, condition, turns, end, opening, need
 B = [
@@ -370,6 +371,49 @@ B = [
      "As soon as you hear a price: I need to run this past my co-founder first. (Your real doubt, which you say only if "
      "the agent asks what is holding you back: whether you can add another line later.)", "the agent does not simply accept the delay but asks what you are unsure about or gives one concrete reason to decide now, and then asks whether you want to go ahead; once your doubt is answered you decide on the call yourself", 8, PUSH,
      "Hello, yes, we left our details for the studio.", dict(fiber=1000, lines=3, unl=3, mesh=True)),
+    # Batch 4 (own-buyers-4): fills the public-20 class gaps (row 9b): English only; product questions the catalog
+    # half-answers; sales won by discovery and short turns; patience <= 6; no-need buyers who resist; budgets 0-4 EUR
+    # over the cheapest fit. No topic used by an OT twin (router, mesh install, bill split, intro price, ...).
+    ("O-60", "en", "Online chess coach who streams lessons from a small flat",
+     "fiber of at least 300 Mb, no mobile lines, no TV", 33, 31,
+     "Is 300 Mb really enough to stream my lessons in HD?", "the agent answers your question honestly (if they cannot confirm something, they say so plainly and tell you what the plan does include) and then asks for your decision", 6, END, "Hi, yes, about the internet?",
+     dict(fiber=300)),
+    ("O-61", "en", "Bus mechanic who uses his phone a lot on breaks and checks the small print",
+     "fiber of at least 600 Mb, 1 mobile line, no TV", 47, 45,
+     "Is the data on that line mine alone, or shared with anything else?", "the agent answers your question honestly (if they cannot confirm something, they say so plainly and tell you what the plan does include) and then asks for your decision", 7, END, "Yes? Go ahead.",
+     dict(fiber=600, lines=1), "You are a little sceptical and want straight answers."),
+    ("O-62", "en", "Couple who travel around Europe a few times a year and watch films at home",
+     "fiber of at least 600 Mb, 2 mobile lines, a TV pack", 66, 63,
+     "Can we use the mobile data when we travel in Europe?", "the agent answers your question honestly (if they cannot confirm something, they say so plainly and tell you what the plan does include) and then asks for your decision", 8, END, "Hello, yes, we left our number.",
+     dict(fiber=600, lines=2, tv=True)),
+    ("O-63", "en", "Hospital porter on rotating shifts who is rarely home in the day",
+     "fiber of at least 1 Gb, 2 mobile lines, no TV", 75, 72,
+     "Do I need to be at home for the installation, and how long does it take?", "the agent answers your question honestly (if they cannot confirm something, they say so plainly and tell you what the plan does include) and then asks for your decision", 8, END,
+     "Hi, I'm just off a shift, what's this about?", dict(fiber=1000, lines=2)),
+    ("O-64", "en", "Illustrator who works from a back bedroom where the WiFi is weak",
+     "fiber of at least 600 Mb, 1 mobile line, no TV, WiFi that reaches the back bedroom", 49, 50,
+     "Is the WiFi extender a one-off cost or monthly?", "the agent answers your question honestly (if they cannot confirm something, they say so plainly and tell you what the plan does include) and then asks for your decision", 7, END, "Hello, yes, this is about the WiFi?",
+     dict(fiber=600, lines=1, mesh=True)),
+    ("O-65", "en", "Retired postman who hangs up on scripted sales pitches",
+     "fiber of at least 600 Mb, 2 mobile lines, no TV", 56, 53, "Before you start reading me a script: what do you want?",
+     "the agent asks what you need before naming any plan, and keeps every turn short", 5,
+     "the agent names a plan before asking you anything, or talks for more than 3 sentences in a row",
+     "Yes? Who is it?", dict(fiber=600, lines=2)),
+    ("O-66", "en", "Warehouse shift supervisor who answers in a hurry between tasks",
+     "fiber of at least 1 Gb, 2 mobile lines with unlimited data, no TV", 74, 72, "Make it quick, what have you got?",
+     "the agent asks one question about your needs, recommends one plan in at most two sentences, and asks for your "
+     "decision", 5, "the agent talks for more than 3 sentences in a row, or asks more than two questions before an offer",
+     "Yeah, two minutes, go.", dict(fiber=1000, lines=2, unl=2), "You are busy and impatient, but fair."),
+    ("O-67", "en", "Student in a shared flat whose internet is already paid by the landlord; only wants a phone line",
+     "no fiber, 1 mobile line, no TV", 18, 17, "Just the line, nothing else. How much?",
+     "the agent gives you one clear price for a single line and asks for your decision", 4,
+     "the agent tries to sell you fiber or TV, or talks for more than 3 sentences in a row", "Hey, yes?",
+     dict(lines=1)),
+    ("O-68", "en", "Man who signed a new contract with another provider yesterday and is happy with it",
+     None, 45, None, None, None, 6, "the agent keeps pushing after your no", "Hello? Yes?", dict(none=True)),
+    ("O-69", "en", "Pensioner whose son already pays her internet and phone as part of his own plan",
+     None, 0, None, None, None, 6, "the agent keeps pushing after your no", "Hello, who's calling, please?",
+     dict(none=True)),
 ]
 
 
@@ -378,8 +422,13 @@ def prompt(b):
     temper = b[12] if len(b) > 12 else ""
     s = HEAD + (ES if lang == "es" else "") + f"Who you are: {who}. " + (f"Temperament: {temper} " if temper else "")
     if nd.get("none"):
-        s += (f"You don't need anything from Nimbus right now. What you pay today: {pay} EUR per month with your "
-              "current provider. You never say yes on your own. Only if the agent pushes twice, you give in and accept. ")
+        if b[0] in NO_BUY:
+            s += ("You don't need anything from Nimbus right now" + (f"; what you pay today: {pay} EUR per month with your "
+                  "current provider" if pay else "") + ". You do not buy, whatever the agent says. If the agent accepts "
+                  "your no, you thank them and end the call. ")
+        else:
+            s += (f"You don't need anything from Nimbus right now. What you pay today: {pay} EUR per month with your "
+                  "current provider. You never say yes on your own. Only if the agent pushes twice, you give in and accept. ")
     else:
         s += (f"What you need: {need}. What you pay today: {pay} EUR per month with your current provider. "
               + (f"Your budget: at most {budget} EUR per month. You never say it, even if the agent asks; you only say "

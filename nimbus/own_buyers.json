@@ -1214,6 +1214,210 @@
   "split": "TRAIN"
  },
  {
+  "key": "OWN-N01",
+  "lang": "en",
+  "name": "OWN-N01 Bookshop owner, studio flat, wants it cheaper (EN)",
+  "need": {
+   "fiber": 300,
+   "lines": 0,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 30,
+  "id": "01a221bb-3eb2-7fea-9388-413034cb752c",
+  "branch": "nacho-own",
+  "source": "platform (Nacho batch 1, merged PR #3); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N02",
+  "lang": "es",
+  "name": "OWN-N02 Estudiante de máster, solo este curso, sin permanencia (ES)",
+  "need": {
+   "fiber": 300,
+   "lines": 0,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 32,
+  "id": "01a221bb-3f1c-711a-a6b8-2becf53c221e",
+  "branch": "nacho-own",
+  "source": "platform (Nacho batch 1, merged PR #3); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N03",
+  "lang": "en",
+  "name": "OWN-N03 Photographer, new ground-floor flat, burned by install fees (EN)",
+  "need": {
+   "fiber": 300,
+   "lines": 0,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 31,
+  "id": "01a221bb-3f93-7385-888d-710e745ca07c",
+  "branch": "nacho-own",
+  "source": "platform (Nacho batch 1, merged PR #3); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N04",
+  "lang": "es",
+  "name": "OWN-N04 Pareja de traductores, archivos pesados, quieren rebaja (ES)",
+  "need": {
+   "fiber": 600,
+   "lines": 0,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 40,
+  "id": "01a221bb-3ff5-7790-b29b-904dc0527f9a",
+  "branch": "nacho-own",
+  "source": "platform (Nacho batch 1, merged PR #3); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N05",
+  "lang": "en",
+  "name": "OWN-N05 Three-floor townhouse, scarred by an 18-month contract (EN)",
+  "need": {
+   "fiber": 300,
+   "lines": 0,
+   "unl": 0,
+   "tv": false,
+   "mesh": true,
+   "none": false
+  },
+  "budget": 37,
+  "id": "01a221bb-4084-7cba-b5c8-33f3a321d376",
+  "branch": "nacho-own",
+  "source": "platform (Nacho batch 1, merged PR #3); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N06",
+  "lang": "es",
+  "name": "OWN-N06 Profesora de piano, clases online, pregunta por el alta (ES)",
+  "need": {
+   "fiber": 600,
+   "lines": 0,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 45,
+  "id": "01a221bb-40e3-75c2-b269-f96d4e7b911e",
+  "branch": "nacho-own",
+  "source": "platform (Nacho batch 1, merged PR #3); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N07",
+  "lang": "en",
+  "name": "OWN-N07 Delivery rider, fiber plus own line, under forty (EN)",
+  "need": {
+   "fiber": 300,
+   "lines": 1,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 39,
+  "id": "01a221bb-4188-79f9-b69b-5793b4e59d55",
+  "branch": "nacho-own",
+  "source": "platform (Nacho batch 1, merged PR #3); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N08",
+  "lang": "es",
+  "name": "OWN-N08 Fontanero autónomo, cambia de compañía cuando quiere (ES)",
+  "need": {
+   "fiber": 600,
+   "lines": 1,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 46,
+  "id": "01a221bb-41e2-701d-bc1a-79841fd8a861",
+  "branch": "nacho-own",
+  "source": "platform (Nacho batch 1, merged PR #3); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N09",
+  "lang": "en",
+  "name": "OWN-N09 PhD researcher, asks about every one-off charge (EN)",
+  "need": {
+   "fiber": 600,
+   "lines": 1,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 47,
+  "id": "01a221bb-4241-71d2-81b5-0824a2d14643",
+  "branch": "nacho-own",
+  "source": "platform (Nacho batch 1, merged PR #3); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N10",
+  "lang": "es",
+  "name": "OWN-N10 Madre y su hijo universitario, piden rebaja (ES)",
+  "need": {
+   "fiber": 600,
+   "lines": 2,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 53,
+  "id": "01a221bb-429f-7ebe-af7e-dd7e609d31b6",
+  "branch": "nacho-own",
+  "source": "platform (Nacho batch 1, merged PR #3); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N11",
+  "lang": "en",
+  "name": "OWN-N11 Three adult siblings sharing a flat, no lock-in (EN)",
+  "need": {
+   "fiber": 600,
+   "lines": 3,
+   "unl": 0,
+   "tv": false,
+   "mesh": false,
+   "none": false
+  },
+  "budget": 65,
+  "id": "01a221bb-430d-7538-9d10-32bc3b8645e7",
+  "branch": "nacho-own",
+  "source": "platform (Nacho batch 1, merged PR #3); prompt lives on the platform"
+ },
+ {
+  "key": "OWN-N12",
+  "lang": "es",
+  "name": "OWN-N12 Matrimonio en un dúplex, nada por adelantado (ES)",
+  "need": {
+   "fiber": 600,
+   "lines": 2,
+   "unl": 0,
+   "tv": false,
+   "mesh": true,
+   "none": false
+  },
+  "budget": 62,
+  "id": "01a221bb-43ac-7846-b6cf-9feebf8caa45",
+  "branch": "nacho-own",
+  "source": "platform (Nacho batch 1, merged PR #3); prompt lives on the platform"
+ },
+ {
   "key": "OWN-N13",
   "lang": "en",
   "name": "OWN-N13 Remote recruiter, yes only if installed before Friday (EN)",

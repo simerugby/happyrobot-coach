@@ -2,6 +2,12 @@
 
 One entry per change your coach deployed or rolled back, newest first. Judges read this for the coach-loop mark (25%).
 
+## v31 · 13:05 · rolled back
+made by:  coach
+evidence: race 8, fork coach/r8-unknown vs v6, 115 paired runs: decide.py CONTINUE run_fail (platform-failed runs), but 8 of 26 discordant gate pairs won and the EUR CI per pair is [-179, -35], entirely below 0; stopped by the coach with no repeats spent (no path to KEEP)
+change:   after L6.4 (unchanged): 'A question you have no information on counts as answered once you have said so; it never stops you from asking that question, and the customer decides.'
+result:   public set (14 of 20: TRAIN+SELECT) 59/115 valued sales, 38,157 EUR -> 38/115 valued sales, 25,338 EUR, over 230 runs · own buyers own SELECT English 23,761 -> 12,062 EUR over 69 paired runs · regressions: P-007, P-013, P-014, P-016, P-018, OWN-N09, OWN-N11, O-03, O-12, O-15, O-23, O-24, O-28, O-30, O-40, O-44, O-53, O-56
+
 ## v30 · 12:43 · rolled back
 made by:  coach
 evidence: race 5, fork coach/r5-noexit vs v6, 5 repeats on the 24 English gate tests it has: decide.py CONTINUE (20 of 30 discordant won, L=1.15, CI [-7, +145]; P-003 runs 4-5 run_fail, audit unreadable); at this win rate L_up at n_max (8 repeats) projects to about 5 < 20, so it cannot pass here; the same edit is re-forked on the live head as coach/r9-noexit for the 38-test English gate

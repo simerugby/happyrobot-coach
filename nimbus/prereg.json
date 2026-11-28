@@ -150,6 +150,11 @@
    "at": "2026-11-28T15:03",
    "change": "r21b EXTENSION (declared after its 3-rep look: Holm fail p=0.14, D3 P=0.67, gate +4,834): 3 more FRESH reps (n=4..6) for r21b-duration-on-v16 and the v16 arm v16-s5, launched together, on the cycle-4 informative gate (19 tests x3) + the 18 saturated tests x1 (harm guard); the ONLY decision rule is D3 tier 2 at ~15:20 on all paired runs (P(gain>0) >= 0.80 under the prior N(-20, 37^2), no ROLLBACK, 0 over-cap, public SELECT and own EN not below the arm); Holm is not re-applied; otherwise v16 is final",
    "why": "a Bayesian posterior stays valid under optional stopping given its prior; declared before any extension run so the look is on record"
+  },
+  {
+   "at": "2026-11-28T15:05",
+   "change": "LAST-CYCLE FAMILY (persuasion sprint, Sime\u00f3n): r23-one-question-on-v16 and r24-holding-back-on-v16, each REPLACES the v1 sentence 'Don't pressure them for a yes: let them decide in their own time.' (forks of the v16 fixture 01a2224b-7e6e); fresh repeats n=4..6 on the cycle-4 informative gate (19 tests x3) + saturated tests x1 (n=4), paired against the v16 arm v16-s5 repeats 4..6 launched 2 minutes earlier; Holm across r23/r24 at family alpha 0.05, then D3 tier 2 at ~15:20 (same checks; price_mismatch watched first: decide.py's scaled invariant margin applies); a fork with summed EUR difference <= 0 is not shipped; at most one KEEP ships by 15:40 (the larger gate gain vs r21b's extension), no stack",
+   "why": "5 of 19 lost real-board calls ended on an accepted 'I'll think about it'"
   }
  ],
  "created_at": "2026-11-28T10:43:16",

@@ -47,7 +47,7 @@ def lift(b, d, champ, rng):
     """Arm B with +d sales per 20 runs on average: each unsold run becomes a sale with probability q."""
     sold_val = {t: statistics.median([r["value_eur"] for r in rs if r["value_eur"] > 0])
                 for t, rs in champ.items() if any(r["value_eur"] > 0 for r in rs)}
-    n = sum(len(rs) for rs in b.values())
+    n = sum(len(rs) for t, rs in b.items() if t in champ)  # gate runs only
     lost = [(t, i) for t, rs in b.items() for i, r in enumerate(rs) if r["value_eur"] <= 0 and t in sold_val]
     q = min(1.0, d * n / 20 / max(1, len(lost)))
     out = {t: [dict(r) for r in rs] for t, rs in b.items()}
@@ -55,6 +55,20 @@ def lift(b, d, champ, rng):
         if rng.random() < q:
             out[t][i].update(value_eur=sold_val[t], sold=True)
     return out
+
+
+def flag_sign_p(a, b, flag="price_mismatch"):
+    """One-sided exact sign test over pairs (all tests) where exactly one arm ordered with the flag: p of B >= observed."""
+    from math import comb
+    x = y = 0
+    for t in sorted(set(a) & set(b)):
+        for i in range(min(len(a[t]), len(b[t]))):
+            fa = bool(a[t][i]["orders"] and a[t][i]["flags"].get(flag))
+            fb = bool(b[t][i]["orders"] and b[t][i]["flags"].get(flag))
+            x += fb and not fa
+            y += fa and not fb
+    n = x + y
+    return sum(comb(n, j) for j in range(x, n + 1)) / 2 ** n if n else 1.0
 
 
 def perm_p(a, b, rng, n_perm=2000):
@@ -81,16 +95,17 @@ def main(argv=None):
     F = score.load_fields(os.path.join(ROOT, "nimbus", "fields.json"))
     P = score.load_policy(os.path.join(ROOT, "nimbus", "policy.json"))
     g = gate_tests(pre)
-    champ = {t: [r for r in rs if r["sold"] is not None] for t, rs in score.score_dir(a.champion_dir, F, P).items() if t in g}
+    full = {t: [r for r in rs if r["sold"] is not None] for t, rs in score.score_dir(a.champion_dir, F, P).items()}
+    champ = {t: rs for t, rs in full.items() if t in g}  # lift and power read the gate tests
     reps = sorted(len(rs) for rs in champ.values())
     print(f"champion {a.champion_dir}: {len(champ)} gate tests, runs per test {reps[0]}-{reps[-1]}, splits {a.splits}")
-    print("lift (+sales/20) | pairs | decide KEEP | decide ROLLBACK | ROLLBACK reasons | perm p<0.05")
+    print("lift (+sales/20) | pairs | decide KEEP | decide ROLLBACK | ROLLBACK reasons | perm p<0.05 | price_mismatch sign p<0.05")
     for d in [int(x) for x in a.lifts.split(",")]:
         rng = random.Random(SEED + d)
-        keep = rb = perm = pairs = 0
+        keep = rb = perm = pairs = sig = 0
         reasons = {}
         for _ in range(a.splits):
-            A, B = split(champ, rng)
+            A, B = split(full, rng)  # every test, as in a real decision: invariant flags count over all paired runs
             if d:
                 B = lift(B, d, champ, rng)
             v = decide.decide(A, B, pre)
@@ -99,10 +114,11 @@ def main(argv=None):
             if v["decision"] == "ROLLBACK":
                 rb += 1
                 reasons[v["reason"]] = reasons.get(v["reason"], 0) + 1
-            perm += perm_p(A, B, rng) < 0.05
+            perm += perm_p({t: A[t] for t in A if t in g}, {t: B[t] for t in B if t in g}, rng) < 0.05
+            sig += flag_sign_p(A, B) < 0.05
         n = a.splits
         print(f"+{d} | {pairs / n:.0f} | {keep / n:.1%} | {rb / n:.1%} | "
-              f"{', '.join(f'{k} {v}' for k, v in sorted(reasons.items())) or '-'} | {perm / n:.1%}")
+              f"{', '.join(f'{k} {v}' for k, v in sorted(reasons.items())) or '-'} | {perm / n:.1%} | {sig / n:.1%}")
     return 0
 
 

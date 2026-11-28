@@ -239,6 +239,14 @@
    "O-42"
   ]
  },
+ "proposed_amendment": {
+  "at": "2026-11-28T13:55",
+  "evidence": "python -I nimbus/aa.py (200 random half-splits of v6 runs, ~55 pairs each, all tests): decide.py false ROLLBACK 42.0% (invariant:price_mismatch 84/200), false KEEP 0.0%; KEEP power +1/+2/+3 sales per 20 buyers 1.0/6.0/12.0%. Sign test on price_mismatch-discordant pairs: false ROLLBACK 0.0%. Sign-flip permutation by test on mean EUR difference: false KEEP 4.5%, power 20.0/46.5/77.0%.",
+  "keep": "KEEP = decide.py KEEP as now, OR stage 2: the best screened candidate gets 6 fresh gate repeats with a concurrent v6 arm (screening runs never enter stage 2); KEEP if the one-sided sign-flip permutation test by test on the mean EUR difference gives p < 0.05 and decide.py on the fresh runs shows no ROLLBACK (harm, discount_over_max, amended rule 1). One stage-2 test per race.",
+  "rule_1": "discount_over_max stays absolute (any candidate run -> ROLLBACK). Other invariant flags: ROLLBACK only if a one-sided exact sign test on pairs where exactly one arm ordered with that flag gives p < 0.05 (replaces 'more flagged pairs than the champion', which rolls v6 back against itself 42% of the time).",
+  "status": "PROPOSED, not active: needs Sime\u00f3n's yes; written before any race 6-10 verdict was computed",
+  "unchanged": "harm rule, lock rule, transfer guard (public SELECT), gate tests, L_keep 20"
+ },
  "seed": 20261128,
  "splits": {
   "LOCK": [

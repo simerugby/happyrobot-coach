@@ -1,0 +1,111 @@
+/* Team 8 stage deck: Swiss Proof style (paper, ink, strict grid, flush left) + Signal Room components (readouts, waveform, dot fields), one accent: orange */
+:root {
+  --paper: #F0F0EB;
+  --press: #E5E5DE;
+  --ink: #121212;
+  --graphite: #5C5C56;
+  --hair: #BDBDB4;
+  --orange: #D97757;
+  --display: 'Archivo', Arial, sans-serif;
+  --mono: 'IBM Plex Mono', 'Courier New', monospace;
+}
+body { font-family: var(--display); color: var(--ink); }
+
+section { box-sizing: border-box; padding: 128px 128px 160px; background: var(--paper); color: var(--ink); display: flex; flex-direction: column; gap: 40px; }
+section.dark { background: var(--ink); color: var(--paper); }
+section.accent { background: var(--orange); color: var(--ink); }
+
+/* top strip and footer source line */
+.strip { display: flex; justify-content: space-between; align-items: baseline; gap: 32px; border-bottom: 4px solid var(--ink); padding-bottom: 16px; }
+.dark .strip { border-bottom: 4px solid var(--paper); }
+.strip-t { font-family: var(--mono); font-size: 24px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--graphite); }
+.dark .strip-t { color: var(--hair); }
+.foot { position: absolute; left: 128px; bottom: 64px; width: 1664px; font-family: var(--mono); font-size: 24px; line-height: 1.3; color: var(--graphite); }
+.dark .foot { color: var(--hair); }
+
+.kicker { font-family: var(--mono); font-size: 24px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--graphite); }
+.dark .kicker { color: var(--hair); }
+.title { font-family: var(--display); font-size: 72px; font-weight: 800; line-height: 1.02; letter-spacing: -2px; }
+
+/* slide 1: the result */
+.hero-row { display: flex; align-items: flex-end; gap: 72px; }
+.hero-num { font-family: var(--display); font-size: 360px; font-weight: 800; line-height: 0.82; letter-spacing: -14px; color: var(--orange); white-space: nowrap; animation: rise 800ms ease-out both; }
+.hero-side { width: 640px; display: flex; flex-direction: column; gap: 28px; border-top: 4px solid var(--ink); padding-top: 20px; }
+.say { font-family: var(--display); font-size: 36px; font-weight: 500; line-height: 1.22; }
+.readout { display: flex; flex-direction: column; gap: 8px; animation: rise 700ms ease-out both; animation-delay: calc(var(--i) * 180ms + 300ms); }
+.r-k { font-family: var(--mono); font-size: 24px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--graphite); }
+.r-v { font-family: var(--mono); font-size: 56px; font-weight: 500; line-height: 1; font-variant-numeric: tabular-nums; }
+.meter { height: 18px; background: var(--press); }
+.fill-hair { height: 18px; background: var(--hair); }
+.fill-ink { height: 18px; background: var(--ink); }
+.flag { align-self: flex-start; font-family: var(--mono); font-size: 24px; letter-spacing: 1.5px; text-transform: uppercase; border: 2px solid var(--ink); padding: 10px 16px; }
+
+/* slide 2: the loop orbit */
+.orbit-host { position: relative; width: 1664px; height: 590px; }
+.station { position: absolute; width: 240px; font-family: var(--display); font-size: 32px; font-weight: 700; line-height: 1.05; }
+.st-c { text-align: center; }
+.st-r { text-align: right; }
+.orbit-core { position: absolute; left: 490px; top: 300px; width: 240px; text-align: center; font-family: var(--mono); font-size: 24px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--graphite); }
+.ro-col { position: absolute; left: 1290px; top: 40px; width: 374px; display: flex; flex-direction: column; gap: 28px; border-top: 4px solid var(--ink); padding-top: 20px; }
+.ro { display: flex; flex-direction: column; gap: 6px; }
+.ro-v { font-family: var(--mono); font-size: 28px; font-weight: 600; line-height: 1.15; }
+.ro-k { font-family: var(--display); font-size: 28px; line-height: 1.2; }
+.ro-note { font-family: var(--display); font-size: 28px; line-height: 1.25; color: var(--graphite); }
+
+/* slide 3: what the coach found */
+.found-row { display: flex; gap: 72px; align-items: flex-start; }
+.found-left { width: 960px; display: flex; flex-direction: column; gap: 36px; }
+.grp { display: flex; flex-direction: column; gap: 14px; border-top: 4px solid var(--ink); padding-top: 14px; }
+.grp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; }
+.grp-label { font-family: var(--display); font-size: 32px; font-weight: 600; line-height: 1.15; width: 460px; }
+.count { display: flex; align-items: baseline; gap: 14px; }
+.big-n { font-family: var(--display); font-size: 96px; font-weight: 800; line-height: 0.9; letter-spacing: -3px; }
+.of { font-family: var(--mono); font-size: 28px; color: var(--graphite); }
+.legend { font-family: var(--mono); font-size: 24px; color: var(--graphite); }
+.card { box-sizing: border-box; background: var(--press); border: 2px solid var(--ink); padding: 36px; display: flex; flex-direction: column; gap: 20px; }
+.judge { width: 632px; }
+.line-n { display: flex; align-items: baseline; gap: 18px; border-top: 2px solid var(--hair); padding-top: 14px; }
+.ln-v { font-family: var(--mono); font-size: 48px; font-weight: 600; width: 150px; font-variant-numeric: tabular-nums; }
+.ln-k { font-family: var(--display); font-size: 28px; line-height: 1.2; }
+.punch { font-family: var(--display); font-size: 32px; font-weight: 700; line-height: 1.2; }
+
+/* slide 4: one change, with its evidence */
+.quote { font-family: var(--display); font-size: 76px; font-weight: 700; line-height: 1.05; letter-spacing: -2px; }
+.stats { display: flex; gap: 32px; }
+.stat { flex: 1; box-sizing: border-box; background: var(--press); border-top: 6px solid var(--ink); padding: 28px 32px; display: flex; flex-direction: column; gap: 10px; animation: rise 600ms ease-out both; animation-delay: calc(var(--i) * 150ms + 200ms); }
+.stat-v { font-family: var(--mono); font-size: 60px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.stat-k { font-family: var(--display); font-size: 26px; line-height: 1.25; color: var(--graphite); }
+.dotrow { display: flex; align-items: center; gap: 16px; }
+.dotlab { font-family: var(--mono); font-size: 24px; width: 64px; }
+.path { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.chip { font-family: var(--mono); font-size: 24px; letter-spacing: 1.5px; text-transform: uppercase; border: 2px solid var(--ink); padding: 8px 14px; }
+.chip-ship { background: var(--orange); border: 2px solid var(--orange); color: var(--ink); }
+.arrow { font-family: var(--mono); font-size: 28px; color: var(--graphite); }
+
+/* slide 5: live call */
+.call-title { font-family: var(--display); font-size: 80px; font-weight: 800; line-height: 1; letter-spacing: -2px; color: var(--paper); }
+.wave-host { position: relative; width: 1664px; height: 240px; }
+.playhead { position: absolute; left: 0px; top: 0px; width: 4px; height: 240px; background: var(--paper); animation: sweep 16s linear infinite; }
+.call-legend { display: flex; gap: 40px; font-family: var(--mono); font-size: 24px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--hair); }
+.lg-p { color: var(--orange); }
+.cues { display: flex; gap: 16px; }
+.cue { flex: 1; box-sizing: border-box; border-top: 3px solid var(--hair); padding-top: 12px; display: flex; flex-direction: column; gap: 6px; }
+.cue-n { font-family: var(--mono); font-size: 24px; color: var(--orange); }
+.cue-t { font-family: var(--display); font-size: 26px; line-height: 1.2; color: var(--paper); }
+.call-rule { font-family: var(--mono); font-size: 28px; color: var(--paper); }
+
+/* slide 6: limits */
+.limits { display: flex; gap: 32px; }
+.limit { flex: 1; box-sizing: border-box; background: var(--press); border: 2px solid var(--ink); padding: 32px; display: flex; flex-direction: column; gap: 18px; }
+.limit-v { font-family: var(--mono); font-size: 52px; font-weight: 600; line-height: 1.05; }
+.limit-fill { font-family: var(--mono); font-size: 32px; font-weight: 600; line-height: 1.15; }
+.limit-t { font-family: var(--display); font-size: 28px; line-height: 1.25; }
+.limit-s { font-family: var(--mono); font-size: 24px; line-height: 1.3; color: var(--graphite); }
+
+/* slide 7: close */
+.close-t { font-family: var(--display); font-size: 124px; font-weight: 800; line-height: 1; letter-spacing: -4px; color: var(--ink); }
+.close-l { animation: rise 700ms ease-out both; animation-delay: calc(var(--i) * 260ms); }
+.close-s { font-family: var(--mono); font-size: 28px; color: var(--ink); }
+
+@keyframes rise { from { opacity: 0; transform: translateY(32px); } to { opacity: 1; transform: translateY(0px); } }
+@keyframes sweep { from { transform: translateX(0px); } to { transform: translateX(1660px); } }

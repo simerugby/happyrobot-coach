@@ -2,7 +2,7 @@
 
 Each line: the finding, the evidence (run ids on the Nimbus workflow), and what the coach did with it. TRAIN runs are cited by content; SELECT runs only by outcome. Baseline = `development-branch` at commit 01a21e9c-d58f, 42 runs (TRAIN+SELECT ×3), 10:45–10:52.
 
-## Hurdle-path table · live v6, TRAIN + own TRAIN (OT-01..18) by content (scout C6, 13:15)
+## Hurdle-path table · live v6, TRAIN + own TRAIN (OT-01..18) by content (scout C6, 13:00)
 `python -I nimbus/hurdles.py runs/nimbus/development-branch runs/nimbus/champ-v6-r5 runs/nimbus/coach/v6-rules-yes`: 84 unique runs (deduplicated by run id), 41 lost. The row is the hurdle open when the sale died. Regex coding, spot-checked on P-014 and P-008. EUR at stake = lost runs x (12 x last quoted monthly + setup due). Public-20 prevalence comes from the class counts in context/OWN-BUYERS.md (mix.py plus the classifier; no persona text).
 
 | death hurdle | lost / runs | distinct buyers | EUR at stake | winnable (true answer exists) | seen in public TRAIN | public-20 prevalence | top paths · run ids |

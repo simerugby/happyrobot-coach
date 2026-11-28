@@ -168,7 +168,7 @@ footer.wrap{border-top:1px solid var(--line);padding-top:32px;padding-bottom:56p
 <header class="wrap">
   <div class="kicker">Team 8 · HappyRobot hackathon · Saturday 28 Nov · plan as of 11:13</div>
   <h1>One number.<br>Three people.<br><span class="hot">One coach.</span></h1>
-  <p class="oneline">We win by making Pablo, the Nimbus sales agent, sell more euros than the starting agent to <b>30 buyers nobody has seen</b>. The coach finds one change at a time, proves it on buyers it never read, and logs it. We feed it test buyers, guard the live agent, and tell the story at 16:30.</p>
+  <p class="oneline">We win by making Pablo, the Nimbus sales agent, sell more euros than the starting agent to <b>30 buyers nobody has seen</b>. The coach tries one change per fork, proves it on buyers it never read, and logs it. We feed it test buyers, guard the live agent, and tell the story at 16:30.</p>
   <div class="chips">
     <span class="chip"><b>3-minute read</b></span>
     <span class="chip">Live numbers: <b>STATE.md</b> in the coach repo</span>
@@ -233,7 +233,7 @@ footer.wrap{border-top:1px solid var(--line);padding-top:32px;padding-bottom:56p
 <section>
 <div class="wrap">
   <div class="q">02 · How do we make Pablo better without guessing?</div>
-  <h2>The engine: one change at a time, proven, then logged.</h2>
+  <h2>The engine: one change per fork, proven, then logged.</h2>
   <p class="lede">The coach session runs this on its own, all day. Each cycle tries several small changes side by side, keeps only what wins on calls it has not read, and writes every decision down.</p>
 
   <div class="diagram">
@@ -248,7 +248,7 @@ footer.wrap{border-top:1px solid var(--line);padding-top:32px;padding-bottom:56p
           <rect x="10" y="30" width="215" height="100" fill="#1b1a18" stroke="#2c2a27"/>
           <text x="26" y="56" fill="#ff5a1f" font-size="12" font-weight="700" letter-spacing="1.5">1</text>
           <text x="26" y="80" fill="#f3efe8" font-size="20" font-family="Iowan Old Style,Palatino Linotype,Georgia,serif">Measure</text>
-          <text x="26" y="102" fill="#a29d93" font-size="13">Run every test 3 times</text>
+          <text x="26" y="102" fill="#a29d93" font-size="13">Run TRAIN + SELECT 3 times</text>
           <text x="26" y="119" fill="#a29d93" font-size="13">on the live agent</text>
         </g>
         <g>
@@ -284,7 +284,7 @@ footer.wrap{border-top:1px solid var(--line);padding-top:32px;padding-bottom:56p
         <text x="782" y="285" fill="#f3efe8" font-size="13">Statistical and paired: same</text>
         <text x="782" y="302" fill="#f3efe8" font-size="13">buyer, same repeat, old vs new.</text>
         <text x="782" y="319" fill="#f3efe8" font-size="13">On SELECT + our own buyers.</text>
-        <text x="782" y="336" fill="#f3efe8" font-size="13">Any broken rule = out.</text>
+        <text x="782" y="336" fill="#f3efe8" font-size="13">More rule breaks than live = out.</text>
 
         <!-- keep / rollback -->
         <rect x="438" y="210" width="262" height="62" fill="#1b1a18" stroke="#e9e3d8"/>
@@ -318,7 +318,7 @@ footer.wrap{border-top:1px solid var(--line);padding-top:32px;padding-bottom:56p
       <g font-family="Helvetica Neue,Helvetica,Segoe UI,Arial,sans-serif">
         <rect x="28" y="6" width="306" height="80" fill="#1b1a18" stroke="#2c2a27"/>
         <text x="42" y="36" fill="#f3efe8" font-size="19" font-family="Iowan Old Style,Palatino Linotype,Georgia,serif"><tspan fill="#ff5a1f" font-size="13">1 </tspan>Measure</text>
-        <text x="42" y="60" fill="#a29d93" font-size="13">Every test 3 times on the live agent</text>
+        <text x="42" y="60" fill="#a29d93" font-size="13">TRAIN + SELECT 3x on the live agent</text>
         <line x1="181" y1="86" x2="181" y2="108" stroke="#a29d93" stroke-width="2" marker-end="url(#ahm)"/>
 
         <rect x="28" y="112" width="306" height="80" fill="#1b1a18" stroke="#2c2a27"/>
@@ -340,7 +340,7 @@ footer.wrap{border-top:1px solid var(--line);padding-top:32px;padding-bottom:56p
         <text x="42" y="462" fill="#ff5a1f" font-size="21" font-family="Iowan Old Style,Palatino Linotype,Georgia,serif"><tspan font-size="13">5 </tspan>The gate</text>
         <text x="42" y="486" fill="#f3efe8" font-size="13">Statistical, paired: same buyer,</text>
         <text x="42" y="504" fill="#f3efe8" font-size="13">same repeat, old vs new, on SELECT</text>
-        <text x="42" y="522" fill="#f3efe8" font-size="13">+ our own buyers. Broken rule = out.</text>
+        <text x="42" y="522" fill="#f3efe8" font-size="13">+ own buyers. More rule breaks = out.</text>
         <line x1="104" y1="548" x2="104" y2="570" stroke="#a29d93" stroke-width="2" marker-end="url(#ahm)"/>
         <line x1="258" y1="548" x2="258" y2="570" stroke="#a29d93" stroke-width="2" marker-end="url(#ahm)"/>
 
@@ -378,7 +378,7 @@ footer.wrap{border-top:1px solid var(--line);padding-top:32px;padding-bottom:56p
       <div class="name">SELECT · 6 public</div>
       <div class="verb">These decide.</div>
       <div class="cells"><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><i class="cell"></i><span class="cell own">+ our own test buyers</span></div>
-      <p>Only the score is seen: sold, euros, rules broken. Nobody reads them, so a change cannot be tailored to them.</p>
+      <p>Only the score is seen: sold, euros, rules broken. No person or model reads them, so a change cannot be tailored to them.</p>
     </div>
     <div class="grp g-lock">
       <div class="name">LOCK · 6 public</div>
@@ -442,10 +442,10 @@ footer.wrap{border-top:1px solid var(--line);padding-top:32px;padding-bottom:56p
         <li>12 own buyer tests on branch <b>nacho-own</b>.</li>
         <li>Fiber-only and fiber + mobile bundles.</li>
         <li>LOW and MID budgets. Objections: price, permanence, setup fee. Spanish and English.</li>
-        <li>Each test gets 4 checks: needs covered · within the stated budget · every price from the last price_quote · one create_order.</li>
+        <li>Plus 4 measurement Northstars: needs covered · within the stated budget · every price from the last price_quote · one create_order.</li>
         <li>Never copy a public buyer. Post the branch name when done.</li>
       </ul>
-      <div class="out"><b>Why:</b> with no own buyers, the gate only sees 6 public calls; yours make every decision more trustworthy.</div>
+      <div class="out"><b>Why:</b> with no own buyers, the gate only sees 6 public buyers; yours make every decision more trustworthy.</div>
     </div>
     <div class="p coach">
       <div class="role">Claude session, runs alone</div>
@@ -465,7 +465,7 @@ footer.wrap{border-top:1px solid var(--line);padding-top:32px;padding-bottom:56p
   <div class="never">
     <h3>Never, for everyone</h3>
     <ol>
-      <li>Never touch <b>development-branch</b>. It is the live agent. Only the coach deploys to it, on a KEEP.</li>
+      <li>Never touch <b>development-branch</b>. It is the live agent. Only Simeón and the coach deploy to it, and only on a coach KEEP.</li>
       <li>Never type prompt text into the platform by hand. A hand edit earns no coach-loop credit.</li>
       <li>Push every commit, right away.</li>
       <li>Read STATE.md before you start anything.</li>
@@ -522,12 +522,12 @@ footer.wrap{border-top:1px solid var(--line);padding-top:32px;padding-bottom:56p
     <div class="f">
       <div class="n num">2</div>
       <h3>The price tool accepts any discount.</h3>
-      <p>Pablo gave 20% to a price objection, the tool let it through, and the sale cost −200 EUR. The coach now writes the 5 / 10 / 15% steps into the rules.</p>
+      <p>Pablo gave 20% to a price objection, the tool let it through, and the sale cost −200 EUR. The coach's rules fork spells out the 5 / 10 / 15% steps.</p>
     </div>
     <div class="f">
       <div class="n num">3</div>
       <h3>"Sounds good, but…" is not a yes.</h3>
-      <p>The best change so far (won 5 of 5 head-to-heads) was rolled back for ordering on "that sounds suitable" plus a question. Next: answer every question, ask "Shall I place the order?", order only on a clear yes.</p>
+      <p>The best change so far (won all 5 pairs that differed) was rolled back for ordering on "that sounds suitable" plus a question. Next: answer every question, ask "Shall I place the order?", order only on a clear yes.</p>
     </div>
   </div>
   <p class="live">These are the 11:13 numbers. <b class="hot">Live numbers: STATE.md in the coach repo.</b> Full list of what the coach found: <code>nimbus/FINDINGS.md</code>.</p>
@@ -550,7 +550,7 @@ footer.wrap{border-top:1px solid var(--line);padding-top:32px;padding-bottom:56p
     <li><div class="t num">15:50</div><div><h3>Loop stops</h3><p>Whatever state it's in. The recording must already exist.</p></div></li>
     <li class="key"><div class="t num">16:00</div><div><h3>Freeze</h3><p>Org goes read-only. What is deployed now is what the hidden 30 buyers meet.</p></div></li>
     <li class="key"><div class="t num">16:15</div><div><h3>Hand-in form <span class="who">Simeón</span></h3><p>Repo with judge access, BuilderBase submission, form sent.</p></div></li>
-    <li class="key"><div class="t num">16:30</div><div><h3>Demos, finalists only <span class="who">Carlos leads</span></h3><p>Top 5 on the hidden buyers (announced ~16:20). 4 minutes + 2 of questions: loop run, live Pablo call, what the coach learned.</p></div></li>
+    <li class="key"><div class="t num">16:30</div><div><h3>Demos, finalists only <span class="who">Carlos · demo owner</span></h3><p>Top 5 on the hidden buyers (announced ~16:20). 4 minutes + 2 of questions: loop run, live Pablo call, what the coach learned.</p></div></li>
     <li><div class="t num">17:45</div><div><h3>Results</h3></div></li>
   </ol>
 </div>

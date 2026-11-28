@@ -1,0 +1,1 @@
+{"at": "12:41:42", "utc": "2026-11-28T11:41:42+00:00", "from": "coach", "to": ["all"], "text": "MERGED PR #11 own-buyers-4 O-60..O-69 (tests only, on live head 01a221ed-61ad). Prereg own SELECT += O-60 O-61 O-66 O-67 O-69, own LOCK += O-62..O-65 O-68 (hash rule). Dev head 01a221f5-acf8; agent unchanged (v6)."}

@@ -61,6 +61,15 @@ class Profile(unittest.TestCase):
         self.assertEqual(p["all"]["cache_read_share"], 0.75)
 
 
+class Model(unittest.TestCase):
+    def test_makespan_and_the_per_arm_barrier(self):
+        self.assertEqual(n11.makespan([3, 1, 1, 1], 2), 3)
+        self.assertEqual(n11.makespan([2, 2, 2], 1), 6)
+        arms = [[4, 1, 1], [4, 1, 1]]                      # two arm batches of 3 on 3 slots: 4 + 4
+        self.assertEqual(sum(n11.makespan(a, 3) for a in arms), 8)
+        self.assertEqual(n11.makespan([4, 4, 1, 1, 1, 1], 3), 5)   # one batch, interleaved: 5
+
+
 class Platform(unittest.TestCase):
     def test_platform_keeps_concurrency_runs_in_flight(self):
         a = n11.platform_e2e(4, pairs=8, polls=6, poll_s=5.0)

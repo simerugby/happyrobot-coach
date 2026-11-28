@@ -5,6 +5,8 @@
                                                                 one race stage on the real twin (COACH_LLM=cli)
     python -I bench/n11.py platform [--concurrency 4 10 20] [--pairs 40] [--polls 18] [--poll-s 5]
                                                                 PlatformSim over the fake HappyRobot, virtual clock
+    python -I bench/n11.py model --run runs/n11-race-serial-p6 [--slots 3 5 8 16]
+                                                                serial vs parallel race on measured turn counts
     python -I bench/n11.py gate [--concurrency 10] [--batch 5] [--first 27] [--pairs 54]
                                                                 a gate's pairs in loop batches, 60-120 s runs, virtual clock
     python -I bench/n11.py row --json A.json [B.json ...]       append the N11 row to bench/results.tsv
@@ -208,6 +210,42 @@ def race_stage(mode, *, procs, arms, n_worlds, out_dir, prompts=None):
     return m
 
 
+def makespan(durations, slots):
+    """Wall time of one simulator batch: jobs in submission order, each on the first free of `slots`."""
+    import heapq
+    free = [0.0] * max(1, slots)
+    end = 0.0
+    for d in durations:
+        t = heapq.heappop(free) + d
+        end = max(end, t)
+        heapq.heappush(free, t)
+    return end
+
+
+def race_model(run_dir, slots_list, sec_per_turn=None):
+    """Serial vs parallel race-stage wall time from a race run's measured turn counts: each conversation lasts
+    turns x sec_per_turn (default: the run's own measured turns per slot-second), scheduled on `slots`
+    conversation slots (processes / 2). Isolates scheduling from the host's latency drift."""
+    recs = load_records(run_dir)
+    span = (max(_ts(r["t1"]) for r in recs) - min(_ts(r["t0"]) for r in recs)).total_seconds()
+    meta = json.load(open(os.path.join(run_dir, "race.json"), encoding="utf-8"))
+    spt = sec_per_turn or span * (meta["procs"] // 2) / sum(len(r["turns"]) for r in recs)
+    groups = collections.OrderedDict()
+    for r in sorted(recs, key=lambda r: r["req_id"]):
+        g = "placebo" if "-placebo-" in r["req_id"] else arm_hash(r)
+        groups.setdefault(g, []).append(len(r["turns"]) * spt)
+    order = [g for g in groups if g != "placebo"] + ["placebo"]
+    inter = [groups[g][i] for i in range(max(len(v) for v in groups.values())) for g in order if i < len(groups[g])]
+    out = []
+    for slots in slots_list:
+        ser = sum(makespan(groups[g], slots) for g in order)
+        par = makespan(inter, slots)
+        out.append({"slots": slots, "procs": 2 * slots, "serial_min": round(ser / 60, 2),
+                    "parallel_min": round(par / 60, 2), "speedup": round(ser / par, 3), "sec_per_turn": round(spt, 2),
+                    "conversations": len(recs)})
+    return out
+
+
 # ------------------------------------------------------------------ PlatformSim over the fake, virtual clock
 def _fake_platform(concurrency, poll_s, run_s):
     """(PlatformSim, slot, clock) over the fake HappyRobot on a virtual clock (each poll sleep advances it by
@@ -305,6 +343,9 @@ def main(argv=None):
     q.add_argument("--pairs", type=int, default=40)
     q.add_argument("--polls", type=int, default=18)
     q.add_argument("--poll-s", type=float, default=5.0)
+    mo = sub.add_parser("model")
+    mo.add_argument("--run", required=True)
+    mo.add_argument("--slots", type=int, nargs="+", default=[3, 5, 8, 16])
     g = sub.add_parser("gate")
     g.add_argument("--concurrency", type=int, default=10)
     g.add_argument("--batch", type=int, nargs="+", default=[5])
@@ -330,6 +371,9 @@ def main(argv=None):
     elif a.cmd == "platform":
         for c in a.concurrency:
             print(json.dumps(platform_e2e(c, pairs=a.pairs, polls=a.polls, poll_s=a.poll_s), sort_keys=True))
+    elif a.cmd == "model":
+        for m in race_model(a.run, a.slots):
+            print(json.dumps(m, sort_keys=True))
     elif a.cmd == "gate":
         for b in a.batch:
             rows = [gate_batches(a.concurrency, batch_pairs=b, n_pairs=a.pairs, seed=sd, first=a.first) for sd in range(a.seeds)]

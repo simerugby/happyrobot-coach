@@ -8,7 +8,10 @@
 
 ## Now
 - Deployed: v6 (deployed 11:40), 29,914 EUR vs v1 13,161 EUR (20/42 valued sales, CHANGELOG v1) · rolled back: v12, v11, v10, v9, v8, v7, v5, v4, v3, v2
-- No candidate in flight
+- Champion runs (development-branch): 44,758 EUR, 79 valued sales, 139 runs, 322 EUR/run
+- Candidate coach/v12-discovery: +2,634 EUR vs champion over 46 paired runs (55 sales / 72 runs) · IN FLIGHT
+- Candidate coach/r4-phase1: +1,546 EUR vs champion over 95 paired runs (60 sales / 95 runs) · IN FLIGHT
+- Candidate coach/r4-lines: +1,494 EUR vs champion over 101 paired runs (56 sales / 101 runs) · IN FLIGHT
 
 ## Next actions (context/NEXT.md)
 
@@ -25,6 +28,6 @@
 - Orders with no `price_quote` score 0, though the Northstar passes · `price_quote` accepts any discount · Setup fee waived without being asked
 
 ## Last commits
+- 9afdf62 11:58 buyers: own buyers batch 2 O-25..O-42 (18 tests) on HappyRobot branch own-buyers-2 (commit 01a22
+- 58982ac 11:58 scout: all 8 v6 TRAIN tests read; added redundant-line, needless-discount ideas
 - 2d752bd 11:57 scout: v6 TRAIN read, 4 of 4 losses are 'can't confirm, won't order'; ideas ranked
-- 2451bc3 11:55 state: own buyers in the gate, race 4 running
-- bd1fa24 11:54 nimbus: teammates' own buyers merged tests-only (PR #3 #4, rebased first); prereg own split amen

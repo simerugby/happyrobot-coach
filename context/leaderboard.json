@@ -608,5 +608,100 @@
     "avg": 554
    }
   ]
+ },
+ {
+  "round_time": "14:16-14:17",
+  "version": "v15",
+  "note": "first board round on v15 (r15 'no other fees', deployed 14:12)",
+  "teams": [
+   {
+    "team": "Team 01",
+    "rank": 8,
+    "eur": 5357,
+    "orders": 10,
+    "conv": 50,
+    "avg": 536
+   },
+   {
+    "team": "Team 02",
+    "rank": 10,
+    "eur": 4899,
+    "orders": 7,
+    "conv": 35,
+    "avg": 700
+   },
+   {
+    "team": "Team 03",
+    "rank": 2,
+    "eur": 6651,
+    "orders": 11,
+    "conv": 55,
+    "avg": 605
+   },
+   {
+    "team": "Team 04",
+    "rank": 9,
+    "eur": 5076,
+    "orders": 11,
+    "conv": 50,
+    "avg": 508
+   },
+   {
+    "team": "Team 05",
+    "rank": 11,
+    "eur": 4373,
+    "orders": 10,
+    "conv": 40,
+    "avg": 572
+   },
+   {
+    "team": "Team 06",
+    "rank": 1,
+    "eur": 8691,
+    "orders": 15,
+    "conv": 70,
+    "avg": 621
+   },
+   {
+    "team": "Team 07",
+    "rank": 5,
+    "eur": 5696,
+    "orders": 9,
+    "conv": 45,
+    "avg": 633
+   },
+   {
+    "team": "Team 08",
+    "rank": 4,
+    "eur": 6429,
+    "orders": 10,
+    "conv": 50,
+    "avg": 643
+   },
+   {
+    "team": "Team 09",
+    "rank": 3,
+    "eur": 6637,
+    "orders": 11,
+    "conv": 50,
+    "avg": 664
+   },
+   {
+    "team": "Team 10",
+    "rank": 6,
+    "eur": 5570,
+    "orders": 9,
+    "conv": 45,
+    "avg": 619
+   },
+   {
+    "team": "Team 11",
+    "rank": 7,
+    "eur": 5542,
+    "orders": 10,
+    "conv": 50,
+    "avg": 554
+   }
+  ]
  }
 ]

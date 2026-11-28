@@ -8,3 +8,4 @@
 | 12:55 | 12:53 (v6; re-scored inside the round with no deploy: 7,809 -> 8,280 -> 7,620 -> 7,694) | 4 of 11 | 7,694 | 12 | 60% | Team 06 8,450 | -756 | agrees (same v6; 5 readings mean ~7,885) |
 | 13:53 | 13:45-13:51 (first round after the 13:36 rule change; v6 still live) | 3 of 11 | 7,588 | 11 | 55% | Team 06 8,691 | -1,103 | new prices and buyers; most teams fell (Team 10 7,897 -> 6,085, Team 11 6,032 -> 5,112); we rose #4 -> #3 |
 | 14:07 | 14:05-14:06 (first round on v13, deployed 13:55) | 11 of 11 | 3,696 | 7 | 35% | Team 06 8,691 | -4,995 | DISAGREES: the v13 smoke vs v6 was 13,905 -> 16,854 EUR on 40 runs; v6 was 7,588 (11/20) at 13:45; under diagnosis (platform failures? new buyers?) |
+| 14:22 | 14:16-14:17 (first round on v15, deployed 14:12) | 4 of 11 | 6,429 | 10 | 50% | Team 06 8,691 | -2,262 | up from 3,696 (v13 draw); gate said v15 > v13 (p = 0.0072): agrees in direction |

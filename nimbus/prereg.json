@@ -85,6 +85,11 @@
    "at": "2026-11-28T13:17",
    "change": "r6-nofees (positive gate EUR in race 6, CI [-65, +110]) is re-measured FRESH: 29 on-model gate tests it carries \u00d73, saved under runs/nimbus/coach/r6-nofees-s2, at the same time as the concurrent v6 arm (runs/nimbus/tests-staging); decided by decide.py on those fresh pairs only (race-6 screening runs never enter); if Sime\u00f3n adopts the stage-2 test, its permutation test is applied to these fresh pairs plus 3 more fresh repeats",
    "why": "screening runs chose the candidate, so only fresh concurrent runs may confirm it"
+  },
+  {
+   "at": "2026-11-28T13:24",
+   "change": "r12-fit (vs concurrent v6: gate +3,293 EUR, CI [-26, +91]) is re-measured FRESH: 33 on-model gate tests \u00d73 under runs/nimbus/coach/r12-fit-s2, with a fresh concurrent v6 arm under runs/nimbus/tests-staging-s2 launched in the same minute; confirmation is decided on those fresh pairs only (decide.py; plus the stage-2 permutation test if Sime\u00f3n adopts it). The r6-nofees-s2 fresh runs are decided against tests-staging (runs of 13:05-13:20, concurrent with them)",
+   "why": "screening runs chose the candidate; only fresh concurrent runs may confirm it (F26 drift)"
   }
  ],
  "created_at": "2026-11-28T10:43:16",

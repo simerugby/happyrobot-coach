@@ -26,11 +26,11 @@ decide() order, first match wins:
                   cannot fire -> CONTINUE (INCONCLUSIVE n_max at n_max) until it wins one or trips (B05)
        all pass                                   -> KEEP
   4. pairs >= n_max                               -> INCONCLUSIVE n_max
+  5. otherwise                                    -> CONTINUE
 At pairs >= n_max (the pre-registered horizon, one fixed look) L in 2 and 3 is the one-sided half in the
 data's direction, L_up when k > m-k, L_harm when k < m-k (stats: each a test martingale for its own one-sided
 null). N1 2026-11-28, B04: power at +20 pts 78.1% -> 81.9%, A/A false keeps 0.6%/0.5% -> 0.63%/0.57%
 (coach.gate.sim, 4000 trials, seed 0); before n_max the two-sided L decides, so early stops are unchanged.
-  5. otherwise                                    -> CONTINUE
 Before the A/A (aa=None) every margin is the conservative one named above.
 
 Prereg.guard may be a dict carrying {n_min: int, worlds: [world_id], boot: int}; other keys are ignored.

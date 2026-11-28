@@ -3,7 +3,7 @@
     width.procs_for(free_bytes, total_bytes) -> even process count that keeps host memory load <= TARGET_LOAD
     width.twin_procs(ram=width.ram)          -> (n, source): COACH_TWIN_PROCS=<n> wins, else (unset or "auto")
                                                 the free-RAM count, else DEFAULT
-    width.install()                          -> (cap, source): bench.procs' host-wide budget at that count, the
+    width.install()                          -> (cap, source): coach.procs' host-wide budget at that count, the
                                                 one cap on seller + buyer processes and single-shot CLI calls
 
 coach.py run builds the twin with 16 conversation slots (CliBackend.capacity), i.e. up to 32 claude processes
@@ -18,7 +18,7 @@ PER_PROC_MB = 225     # NIGHT-PLAN width rule / SPIKE §3: ~225 MB per claude pr
 TARGET_LOAD = 0.80    # NIGHT-PLAN width rule: host memory load 70-85%; aim inside the band, not at its edge
 FLOOR = 2             # one conversation (seller + buyer) always fits
 CEILING = 16          # SPIKE §3: 16 processes measured safe at 6.6 GB
-DEFAULT = 6           # bench/procs.py DEFAULT_LIMIT, when RAM cannot be read
+DEFAULT = 6           # coach/procs.py DEFAULT_LIMIT, when RAM cannot be read
 
 
 def ram():
@@ -71,9 +71,6 @@ def install():
     """The host-wide cap for this process (idempotent: a cap installed first, e.g. by bench/rehearsal.py, stays).
     -> (cap, source)."""
     n, src = twin_procs()
-    try:
-        from bench import procs
-    except ImportError:  # a product-only tree without bench/: uncapped, said out loud
-        return None, "uncapped (bench/procs.py absent)"
+    from coach import procs
     b = procs.install(n)
     return b.limit, (src if b.limit == n else "an earlier cap")

@@ -16,7 +16,7 @@ S06_MEAN_PAIRS = 56.8        # CONTRACT L5 S06 cross-check: mean pairs for a +20
 DAY_MINUTES = 225            # STRATEGY §6: iteration 1 at 10:30, hard stop 14:15
 TWIN_CONV_PER_MIN_PER_PROC = 75 / 17.18 / 6   # runs/b14-r2: 75 gate conversations in 17.18 min at 6 CLI
                              # processes, the next round's race in parallel (SPIKE §3's 36.5/min assumed 16)
-TWIN_PROCS = 6               # bench/procs.py DEFAULT_LIMIT; COACH_TWIN_PROCS overrides
+TWIN_PROCS = 6               # coach/procs.py DEFAULT_LIMIT; COACH_TWIN_PROCS overrides
 VETO_PAIRS = 20              # STRATEGY §4 tier C: 20-pair platform veto per KEEP
 SPEARMAN_MIN = 0.5           # STRATEGY §4 tier C, B15
 OPUS_STEP_USD = 0.24         # S07 §2: one diagnose-and-edit step

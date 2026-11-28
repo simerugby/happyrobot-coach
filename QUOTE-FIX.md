@@ -1,5 +1,5 @@
 # QUOTE-FIX · price_quote no longer defaults an empty discount to the policy max
-- HappyRobot branch `carlos-quote-default` (01a2224b-286f-73d5-9bd2-8f5c3b4c15f6), forked from development-branch head 01a22248-d051-7d0a-8a8f-d0c9c724f22a (v15, still the head at 14:19).
+- HappyRobot branch `carlos-quote-default` (01a2224b-286f-73d5-9bd2-8f5c3b4c15f6), forked from development-branch head 01a22248-d051-7d0a-8a8f-d0c9c724f22a (v15, still the head at 14:17).
 - Commit 01a2224b-2872-78b9-9036-85171f2612e8; `compare_commits` head -> commit lists one object: node "Compute quote" (01a21e9c-d45d-790e-b765-9fc0d9d6bb32) modified.
 - Old: `COALESCE(p.disc::numeric, (SELECT max_pct FROM discount_policy WHERE id = 1)) AS discount_pct`
 - New: `LEAST(COALESCE(p.disc::numeric, 0), (SELECT max_pct FROM discount_policy WHERE id = 1)) AS discount_pct`

@@ -22,3 +22,6 @@ Each line: the finding, the evidence (run ids on the Nimbus workflow), and what 
 11. **Asking "what do you pay today" triggers over-limit discounts.** The discovery fork asked current spend; Pablo then matched it with a discount above 15% (-200): runs 48dcbe65 (P-009), e53ccacb (P-014). Without the policy rules in the prompt, discovery must ask what they can spend, never what they pay.
 12. **"Sounds suitable" + a question, or a conditional "I'll take it, provided...", is not a yes, and Pablo orders on it.** The Northstar fails and the sale is 0: runs 06afab51 (P-016, v2b), 9b070b0f (P-008, v2d). This was the only thing that rolled back v2b, the fork that won 5 of 5 pairs and +2,600 EUR. → next fork: answer every question, ask "Shall I place the order for <plan> at <fee> EUR a month?", order only on an unconditional yes.
 13. **A facts section can cost sales.** The facts fork lost P-020 3 of 3 and P-003 2 of 3 on SELECT (outcomes only; transcripts unread). More true facts did not mean more sales.
+
+## Tools
+14. **leaderboard: no MCP access.** No MCP tool or connection field exposes the leaderboard or a score (ToolSearch "leaderboard score ranking": none; get_connection_info: org, user, platform URL only). The gate stays the decider; the big-screen board is read by a person.

@@ -1,0 +1,9 @@
+{
+  "plugins": ["typescript", "unicorn", "oxc", "import"],
+  "categories": {
+    "correctness": "error",
+    "suspicious": "warn"
+  },
+  "env": { "browser": true, "node": true, "es2022": true },
+  "ignorePatterns": ["runs/**", "node_modules/**", "dashboard/sample-*.js"]
+}
